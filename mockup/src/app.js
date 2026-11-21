@@ -208,12 +208,13 @@ function viewHome() {
     </div>
   </section>
   <section class="tiles" aria-label="Indices">${MKT.indices.map(x => `<div class="tile ${x.neutral ? 'n' : x.c >= 0 ? 'u' : 'd'}"><div class="nm">${esc(x.name)}</div><div class="v num">${fmt(x.v)}</div><div class="c num ${x.neutral ? 'flat' : tone(x.c)}">${sgn(x.c, 2, '%')}</div>${spark(x.p.slice(N - 60))}</div>`).join('')}</section>
+  <section class="explore">${[['brief', 'Market brief', 'Today in plain words, 3 minutes'], ['market', 'Market analysis', 'Trend, breadth, VIX, valuation'], ['sectors', 'Sector analysis', 'Returns, strength, rotation'], ['options', 'Options data', 'Open interest, PCR, volatility'], ['stocks', 'All stocks', 'Filter and research yourself']].map(([h, t, d]) => `<a class="card ex" href="#${h}"><b>${t} →</b><span>${d}</span></a>`).join('')}</section>
   <div class="grid">
-    <section class="card c8" id="sectors">
+    <section class="card c8" id="home-sectors">
       <div class="card-h"><div><h2>Sector moves</h2><div class="sub">NSE sector indices. Tap a sector to see its stocks.</div></div>
         <div class="seg" role="group" aria-label="Period">${PERIODS.map((p, i) => `<button data-per="${i}" aria-pressed="${state.secPer === i}">${p}</button>`).join('')}</div></div>
       <ul class="heat">${secs.map(([n, v]) => `<li><button class="cell ${heatClass(v[state.secPer], PSCALE[state.secPer])}" data-sector="${esc(n)}"><span class="cn">${esc(n)}</span><span class="cv num">${sgn(v[state.secPer], 2, '%')}</span></button></li>`).join('')}</ul>
-      <div class="legend"><span>Deeper colour means a bigger move for the period.</span></div>
+      <div class="legend"><span>Deeper colour means a bigger move for the period.</span><a href="#sectors">Full sector analysis →</a></div>
     </section>
     <section class="card c4" id="breadth">
       <div class="card-h"><div><h2>${term('Breadth', 'How many stocks rose versus fell. Strong breadth means the move was broad, not carried by a few heavyweights.')}</h2><div class="sub">All NSE stocks</div></div></div>
@@ -417,6 +418,280 @@ function viewCompany(slug) {
   $('#crumbSec').onclick = goSec; $('#allPeers').onclick = goSec;
 }
 
+/* ---------- analytics on the sample data ---------- */
+const SECLVL = {'PSU Bank': 7480, 'Metal': 10210, 'Realty': 1012, 'Financial Services': 27340, 'Auto': 27150, 'Private Bank': 28960, 'Energy': 36410, 'Infrastructure': 9620, 'FMCG': 56120, 'Pharma': 23050, 'IT': 37880, 'Media': 1612};
+const SHORT = {'Financial Services': 'Fin. services', 'Infrastructure': 'Infra', 'Private Bank': 'Pvt bank', 'PSU Bank': 'PSU bank'};
+const COLORS = ['#2B5CA6', '#C0612B', '#2E8B6E', '#8A4FB0', '#B0892B'];
+const ret = (p, d) => (p[N - 1] / p[N - 1 - d] - 1) * 100;
+function sma(p, n) { const o = new Float64Array(p.length).fill(NaN); let s = 0; for (let i = 0; i < p.length; i++) { s += p[i]; if (i >= n) s -= p[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+const SEC = Object.keys(PROF).map(name => {
+  const v = MKT.sectors[name], p = path(hash('sec' + name), SECLVL[name], v[0], v[3], PROF[name][5] * .7);
+  const s = {name, p, r: {d1: ret(p, 1), w1: ret(p, 5), m1: ret(p, 21), m3: ret(p, 63), m6: ret(p, 125), y1: ret(p, 250)}};
+  MKT.sectors[name] = [s.r.d1, s.r.w1, s.r.m1, s.r.y1];
+  return s;
+});
+let AN = null;
+function analytics() {
+  if (AN) return AN;
+  const W = 250, i0 = N - W;
+  STOCKS.forEach(s => { s.ma200 = sma(s.p, 200); s.ma50 = sma(s.p, 50); });
+  const a200 = [], adl = [], hi = [], lo = []; let cum = 0;
+  for (let i = i0 - 1; i < N; i++) {
+    let up = 0, dn = 0, ab = 0, h = 0, l = 0;
+    for (const s of STOCKS) {
+      const p = s.p;
+      if (p[i] > p[i - 1]) up++; else if (p[i] < p[i - 1]) dn++;
+      if (p[i] > s.ma200[i]) ab++;
+      let mx = -Infinity, mn = Infinity; for (let j = i - 251; j < i; j++) { if (p[j] > mx) mx = p[j]; if (p[j] < mn) mn = p[j]; }
+      if (p[i] >= mx) h++; if (p[i] <= mn) l++;
+    }
+    cum += up - dn; a200.push(ab / STOCKS.length * 100); adl.push(cum); hi.push(h); lo.push(l);
+  }
+  const pad = arr => { const o = new Float64Array(N).fill(NaN); arr.slice(1).forEach((v, k) => { o[i0 + k] = v; }); return o; };
+  const nif = IDX.nifty.p;
+  SEC.forEach(sc => {
+    const st = STOCKS.filter(x => x.sector === sc.name); sc.n = st.length;
+    sc.a50 = st.filter(x => x.p[N - 1] > x.ma50[N - 1]).length / st.length * 100;
+    const pes = st.map(x => x.pe).sort((a, b) => a - b); sc.pe = pes[Math.floor(pes.length / 2)];
+    sc.pe5 = sc.pe * (0.82 + 0.36 * rng(hash('pe5' + sc.name))());
+    const rs = Array.from({length: N}, (_, i) => sc.p[i] / nif[i]), m = sma(rs, 50), ratio = rs.map((x, i) => 100 * x / m[i]);
+    sc.rrg = [20, 15, 10, 5, 0].map(b => { const i = N - 1 - b; return [ratio[i], 100 * ratio[i] / ratio[i - 10]]; });
+  });
+  AN = {a200: pad(a200), adl: pad(adl), hi: hi.slice(-30), lo: lo.slice(-30), ma50: sma(nif, 50), ma200: sma(nif, 200)};
+  return AN;
+}
+
+/* ---------- generic charts sized to their box ---------- */
+function frame(box) { const W = Math.max(300, Math.round(box.clientWidth || 640)); return {W, small: W < 500}; }
+function multiChart(box, list, days, opts = {}) {
+  box._margs = [list, days, opts]; box.className = 'chart-box';
+  const {W, small} = frame(box), H = opts.h || (small ? 210 : 260), L = 8, R = 56, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
+  const ds = DATES.slice(N - days);
+  const ser = list.map(s => { let v = Array.from(s.vals.slice(s.vals.length - days)); if (opts.rebase) { const b = v.find(x => !isNaN(x)); v = v.map(x => x / b * 100); } return Object.assign({}, s, {v}); });
+  let lo = Infinity, hi = -Infinity; ser.forEach(s => s.v.forEach(x => { if (!isNaN(x)) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }));
+  if (opts.ref != null) { lo = Math.min(lo, opts.ref); hi = Math.max(hi, opts.ref); }
+  const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
+  const X = i => L + i * pw / (days - 1), Y = v => T + (hi - v) / (hi - lo) * ph;
+  const dp = opts.dp != null ? opts.dp : hi >= 100 ? 0 : 1, ticks = niceTicks(lo, hi, 4);
+  const xt = (small ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => Math.round(f * (days - 1)));
+  const d = v => { let s = '', pen = false; v.forEach((x, i) => { if (isNaN(x)) { pen = false; return; } s += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(x).toFixed(1); pen = true; }); return s; };
+  const legend = list.length > 1 ? `<div class="legend">${ser.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
+  box.innerHTML = legend + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Chart')}">
+    ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${fmt(v, dp)}${opts.suf || ''}</text>`).join('')}
+    ${opts.ref != null ? `<line class="gl0" stroke-dasharray="4 4" x1="${L}" x2="${W - R}" y1="${Y(opts.ref)}" y2="${Y(opts.ref)}"/>` : ''}
+    ${xt.map((i, j) => `<text class="tk" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${dlabel(ds[i], days > 300)}</text>`).join('')}
+    ${ser.map(s => `<path d="${d(s.v)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 1.8}" ${s.dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>`).join('')}
+    <line class="cross" y1="${T}" y2="${T + ph}" visibility="hidden"/>
+    <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/></svg><div class="tip"></div>`;
+  const svg = box.querySelector('svg'), cross = svg.querySelector('.cross'), tip = box.querySelector('.tip');
+  const move = ev => {
+    const rc = svg.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * W, i = Math.max(0, Math.min(days - 1, Math.round((x - L) / pw * (days - 1))));
+    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
+    tip.innerHTML = `${dlabel(ds[i], true)}` + ser.map(s => isNaN(s.v[i]) ? '' : `<br><i style="background:${s.color}"></i>${esc(s.name)} <b>${fmt(s.v[i], opts.tdp != null ? opts.tdp : dp + 1)}${opts.suf || ''}</b>`).join('');
+    tip.style.left = Math.min(Math.max(X(i) / W * 100, 18), 82) + '%'; tip.style.top = (legend ? 30 : 0) + 'px'; tip.style.opacity = 1;
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip.style.opacity = 0; });
+}
+/* vertical bars; rows: [{label, v, color}] or grouped: [{label, a, b}] */
+function barChart(box, rows, opts = {}) {
+  box._bargs = [rows, opts]; box.className = 'chart-box';
+  const {W, small} = frame(box), H = opts.h || (small ? 200 : 230), L = 8, R = 52, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
+  const vals = rows.flatMap(r => opts.group ? [r.a, r.b] : [r.v]);
+  let lo = opts.floor != null ? opts.floor : Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * .06; hi += pad; if (lo < 0 && opts.floor == null) lo -= pad; const base = opts.floor != null ? lo : 0;
+  const Y = v => T + (hi - v) / (hi - lo) * ph, gw = pw / rows.length, ticks = niceTicks(lo, hi, 4);
+  const every = Math.ceil(rows.length / (small ? 6 : 12));
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Bar chart')}">`;
+  ticks.filter(v => v >= lo).forEach(v => { s += `<line class="${v ? 'gl' : 'gl0'}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${fmt(v, opts.dp || 0)}${opts.suf || ''}</text>`; });
+  if (opts.marker != null) { const mi = rows.findIndex(r => r.label === opts.marker); if (mi >= 0) { const mx = L + mi * gw + gw / 2; s += `<line x1="${mx}" x2="${mx}" y1="${T}" y2="${T + ph}" stroke="var(--ink)" stroke-dasharray="3 3"/><text class="tk" x="${mx + 4}" y="${T + 10}" style="fill:var(--ink);font-weight:600">${esc(opts.markerLabel || '')}</text>`; } }
+  rows.forEach((r, i) => {
+    const gx = L + i * gw;
+    const bars = opts.group ? [[r.a, opts.colors[0], gx + gw * .14], [r.b, opts.colors[1], gx + gw * .5]] : [[r.v, r.color || (r.v >= 0 ? 'var(--up)' : 'var(--down)'), gx + gw * .2]];
+    const bw = opts.group ? gw * .36 : gw * .6;
+    bars.forEach(([v, c, x]) => { const a = Math.min(Y(base), Y(v)), h = Math.max(Math.abs(Y(v) - Y(base)), 1); s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${esc(r.label)}: ${fmt(v, opts.dp || 0)}${opts.suf || ''}</title></rect>`; });
+    if (i % every === 0 || (i === rows.length - 1 && i % every > every / 2)) s += `<text class="tk" x="${(gx + gw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(r.label)}</text>`;
+  });
+  box.innerHTML = s + '</svg>';
+}
+function rangeBar(label, v, lo, hi, mid, dp, suf = '') {
+  const pos = x => Math.max(0, Math.min(100, (x - lo) / (hi - lo) * 100)), pct = Math.round(pos(v));
+  return `<div class="rb"><div class="rb-h"><span>${label}</span><b class="num">${fmt(v, dp)}${suf}</b></div>
+    <div class="rb-bar"><span class="rb-mid" style="left:${pos(mid)}%"></span><i style="left:${pos(v)}%"></i></div>
+    <div class="rb-ends num"><span>10Y low ${fmt(lo, dp)}${suf}</span><span>median ${fmt(mid, dp)}${suf}</span><span>high ${fmt(hi, dp)}${suf}</span></div>
+    <div class="rb-note">Higher than ${pct}% of the 10-year range</div></div>`;
+}
+const segBtns = (attr, items, cur) => `<div class="seg" role="group">${items.map(([v, l]) => `<button data-${attr}="${v}" aria-pressed="${String(v) === String(cur)}">${l}</button>`).join('')}</div>`;
+
+/* ---------- market analysis ---------- */
+const MONTHLY = [['Dec', -16200, 24100], ['Jan', -21400, 31800], ['Feb', -9800, 19400], ['Mar', 4200, 12100], ['Apr', 11800, 6900], ['May', 7400, 9800], ['Jun', -3100, 17600], ['Jul', -12600, 26300], ['Aug', -18900, 29400], ['Sep', -6400, 21200], ['Oct', 2900, 15800], ['Nov', -3076, 12938]];
+const VAL = {pe: [22.4, 17.1, 28.6, 21.8], pb: [3.62, 2.55, 4.41, 3.35], dy: [1.24, 0.98, 1.71, 1.29]};
+function viewMarket() {
+  const A = analytics(), nif = IDX.nifty, last = nif.p[N - 1], m200 = A.ma200[N - 1], m50 = A.ma50[N - 1];
+  const vix = IDX.vix.p.slice(N - 250), vlo = Math.min(...vix), vhi = Math.max(...vix), vpct = (IDX.vix.v - vlo) / (vhi - vlo) * 100;
+  const f10 = MKT.flows.reduce((a, r) => a + r[1], 0), a200 = A.a200[N - 1];
+  const reg = [
+    ['Trend', last > m200 ? 'Above 200-day avg' : 'Below 200-day avg', `Nifty is ${sgn((last / m200 - 1) * 100, 1, '%')} from its 200-day average and ${sgn((last / m50 - 1) * 100, 1, '%')} from its 50-day.`, last > m200 ? 'up' : 'down'],
+    ['Breadth', fmt(a200, 0) + '% above 200-day', `Share of stocks above their own 200-day average. Above 50% means most stocks are in longer uptrends.`, a200 >= 50 ? 'up' : 'down'],
+    ['Volatility', 'VIX ' + fmt(IDX.vix.v, 2), `India VIX is in the ${vpct < 33 ? 'lower' : vpct < 66 ? 'middle' : 'upper'} third of its 1-year range (${fmt(vlo, 1)} to ${fmt(vhi, 1)}).`, 'flat'],
+    ['Valuation', 'P/E ' + fmt(VAL.pe[0], 1), `Nifty P/E is ${VAL.pe[0] > VAL.pe[3] ? 'above' : 'below'} its 10-year median of ${fmt(VAL.pe[3], 1)}.`, 'flat'],
+    ['FII flows', sgn(f10, 0) + ' cr', 'Net FII cash buying over the last 10 sessions.', tone(f10)]
+  ];
+  app.innerHTML = `
+  <div class="page-h"><div><h1>Market analysis</h1><p>The whole market in one place: trend, breadth, volatility, valuation and money flows. Updated every evening.</p></div></div>
+  <section class="regime">${reg.map(([k, v, d, t]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="${t === 'flat' ? '' : t}">${v}</b><p>${d}</p></div>`).join('')}</section>
+  <div class="grid">
+    <section class="card c12"><div class="card-h"><div><h2>Nifty 50 and its moving averages</h2><div class="sub">Daily close with 50-day and 200-day averages</div></div>${segBtns('mt', [[125, '6M'], [250, '1Y'], [750, '3Y']], 250)}</div><div id="mTrend"></div></section>
+    <section class="card c6"><div class="card-h"><div><h2>${term('Stocks above 200-day average', 'Share of stocks trading above their own 200-day moving average. Rising means the uptrend is spreading.')}</h2><div class="sub">% of stocks, last 12 months</div></div></div><div id="mA200"></div></section>
+    <section class="card c6"><div class="card-h"><div><h2>${term('Advance-decline line', 'Running total of rising stocks minus falling stocks each day. If it rises with the index, the rally is broad.')}</h2><div class="sub">Cumulative, last 12 months</div></div></div><div id="mAdl"></div></section>
+    <section class="card c6"><div class="card-h"><div><h2>New 52-week highs and lows</h2><div class="sub">Number of stocks, last 30 sessions</div></div><div class="keys"><span><i style="background:var(--up)"></i>Highs</span><span><i style="background:var(--down)"></i>Lows</span></div></div><div id="mHL"></div></section>
+    <section class="card c6"><div class="card-h"><div><h2>${term('India VIX', 'Expected Nifty volatility over the next 30 days, from option prices. Often called the fear gauge.')}</h2><div class="sub">Last 12 months</div></div></div><div id="mVix"></div></section>
+    <section class="card c6"><div class="card-h"><div><h2>Nifty 50 valuation</h2><div class="sub">Today against the last 10 years</div></div></div>
+      ${rangeBar('Price / earnings (P/E)', ...VAL.pe.slice(0, 3), VAL.pe[3], 1)}${rangeBar('Price / book (P/B)', ...VAL.pb.slice(0, 3), VAL.pb[3], 2)}${rangeBar('Dividend yield', ...VAL.dy.slice(0, 3), VAL.dy[3], 2, '%')}</section>
+    <section class="card c6"><div class="card-h"><div><h2>FII and DII, month by month</h2><div class="sub">Net cash-market flows, ₹ crore, last 12 months</div></div><div class="keys"><span><i style="background:#2B5CA6"></i>FII</span><span><i style="background:#D7A64A"></i>DII</span></div></div><div id="mMon"></div></section>
+  </div>
+  <p class="facts">Breadth charts in this mockup are worked out from the ${STOCKS.length} sample stocks. The live site uses every NSE stock. All numbers are sample data.</p>`;
+  const trend = d => multiChart($('#mTrend'), [{name: 'Nifty 50', vals: nif.p, color: '#24272B'}, {name: '50-day average', vals: A.ma50, color: '#2B5CA6', w: 1.4}, {name: '200-day average', vals: A.ma200, color: '#C0612B', w: 1.4}], d, {label: 'Nifty 50 with moving averages'});
+  trend(250);
+  app.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { app.querySelectorAll('[data-mt]').forEach(x => x.setAttribute('aria-pressed', x === b)); trend(+b.dataset.mt); });
+  multiChart($('#mA200'), [{name: '% above 200-day', vals: A.a200, color: '#2B5CA6'}], 249, {ref: 50, suf: '%', dp: 0, tdp: 1, label: 'Percent of stocks above 200-day average'});
+  multiChart($('#mAdl'), [{name: 'A/D line', vals: A.adl, color: '#2E8B6E'}], 249, {label: 'Advance-decline line', dp: 0, tdp: 0});
+  barChart($('#mHL'), A.hi.map((h, i) => ({label: dlabel(DATES[N - 30 + i]), a: h, b: -A.lo[i]})), {group: true, colors: ['var(--up)', 'var(--down)'], label: 'New highs and lows'});
+  multiChart($('#mVix'), [{name: 'India VIX', vals: IDX.vix.p, color: '#8A4FB0'}], 250, {dp: 0, tdp: 2, label: 'India VIX'});
+  barChart($('#mMon'), MONTHLY.map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], label: 'Monthly FII and DII flows'});
+}
+
+/* ---------- sector analysis ---------- */
+const secState = {sort: 'm1', dir: -1, pick: null, days: 125};
+function viewSectors() {
+  analytics();
+  if (!secState.pick) { const by = [...SEC].sort((a, b) => b.r.m6 - a.r.m6); secState.pick = new Set([by[0].name, by[1].name, by[by.length - 1].name]); }
+  const cols = [['d1', '1D', 3], ['w1', '1W', 5], ['m1', '1M', 8], ['m3', '3M', 12], ['m6', '6M', 16], ['y1', '1Y', 20]];
+  const val = (s, k) => k === 'a50' ? s.a50 : k === 'pe' ? s.pe : k === 'name' ? s.name : s.r[k];
+  const rows = [...SEC].sort((a, b) => { const x = val(a, secState.sort), y = val(b, secState.sort); return typeof x === 'string' ? secState.dir * x.localeCompare(y) : secState.dir * (x - y); });
+  const thS = (k, l) => `<th data-ss="${k}" ${secState.sort === k ? `aria-sort="${secState.dir > 0 ? 'ascending' : 'descending'}"` : ''}>${l}</th>`;
+  app.innerHTML = `
+  <div class="page-h"><div><h1>Sector analysis</h1><p>How each sector is doing, how it compares with the Nifty, and whether it is cheap or expensive against its own history.</p></div></div>
+  <div class="grid">
+    <section class="card c12"><div class="card-h"><div><h2>Sector returns</h2><div class="sub">NSE sector indices. Tap a column to sort, tap a sector to see its stocks.</div></div></div>
+      <div class="tbl-wrap"><table class="sec-tbl sortable"><thead><tr>${thS('name', 'Sector')}${cols.map(([k, l]) => thS(k, l)).join('')}${thS('a50', '% above 50-day')}${thS('pe', 'Median P/E')}<th>vs 5Y avg P/E</th></tr></thead><tbody>
+      ${rows.map(s => `<tr><td><a href="#stocks" data-goto="${esc(s.name)}">${esc(s.name)}</a><small>${s.n} stocks in sample</small></td>${cols.map(([k, , sc]) => `<td><span class="hc ${heatClass(s.r[k], sc)}">${sgn(s.r[k], 1)}</span></td>`).join('')}<td>${fmt(s.a50, 0)}%</td><td>${fmt(s.pe, 1)}</td><td class="${s.pe > s.pe5 ? 'down' : 'up'}">${sgn((s.pe / s.pe5 - 1) * 100, 0, '%')}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card c8"><div class="card-h"><div><h2>${term('Relative strength vs Nifty', 'Each sector rebased to 100 at the start of the period. Above the Nifty line means the sector did better than the market.')}</h2><div class="sub">Pick up to 4 sectors. Rebased to 100.</div></div>${segBtns('sd', [[63, '3M'], [125, '6M'], [250, '1Y']], secState.days)}</div>
+      <div class="chips" style="margin-bottom:12px">${SEC.map(s => `<button class="chip" data-pk="${esc(s.name)}" aria-pressed="${secState.pick.has(s.name)}">${esc(s.name)}</button>`).join('')}</div><div id="sRS"></div></section>
+    <section class="card c4"><div class="card-h"><div><h2>${term('Rotation map', 'Shows each sector by its strength against the Nifty (left to right) and whether that strength is rising (up) or fading (down). The tail shows the last four weeks.')}</h2><div class="sub">Strength vs momentum, against Nifty 50</div></div></div><div id="sRRG"></div></section>
+    <section class="card c6"><div class="card-h"><div><h2>Valuation by sector</h2><div class="sub">Median P/E today, tick = 5-year average</div></div></div>
+      <ul class="hbars">${[...SEC].sort((a, b) => b.pe - a.pe).map(s => `<li><span>${esc(s.name)}</span><div class="hb"><i style="width:${s.pe / 70 * 100}%"></i><b style="left:${s.pe5 / 70 * 100}%"></b></div><span class="num">${fmt(s.pe, 1)}</span></li>`).join('')}</ul></section>
+    <section class="card c6"><div class="card-h"><div><h2>Breadth by sector</h2><div class="sub">% of the sector's stocks above their 50-day average</div></div></div>
+      <ul class="hbars">${[...SEC].sort((a, b) => b.a50 - a.a50).map(s => `<li><span>${esc(s.name)}</span><div class="hb"><i class="${s.a50 >= 50 ? 'g' : 'r'}" style="width:${s.a50}%"></i><b style="left:50%"></b></div><span class="num">${fmt(s.a50, 0)}%</span></li>`).join('')}</ul></section>
+  </div>
+  <p class="facts">Sector figures describe the past. They are not a forecast or a recommendation. All numbers are sample data.</p>`;
+  const rs = () => multiChart($('#sRS'), [{name: 'Nifty 50', vals: IDX.nifty.p, color: '#24272B', w: 2.4, dash: true}, ...[...secState.pick].map((n, i) => ({name: n, vals: SEC.find(s => s.name === n).p, color: COLORS[i]}))], secState.days, {rebase: true, ref: 100, label: 'Sector relative strength'});
+  rs(); rrgChart($('#sRRG'));
+  app.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => { secState.days = +b.dataset.sd; app.querySelectorAll('[data-sd]').forEach(x => x.setAttribute('aria-pressed', x === b)); rs(); });
+  app.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { const n = b.dataset.pk; if (secState.pick.has(n)) secState.pick.delete(n); else { if (secState.pick.size >= 4) return; secState.pick.add(n); } b.setAttribute('aria-pressed', secState.pick.has(n)); rs(); });
+  app.querySelectorAll('[data-ss]').forEach(th => th.onclick = () => { const k = th.dataset.ss; if (secState.sort === k) secState.dir = -secState.dir; else { secState.sort = k; secState.dir = k === 'name' ? 1 : -1; } viewSectors(); });
+  app.querySelectorAll('[data-goto]').forEach(a => a.onclick = () => { resetScr(); scr.sectors.add(a.dataset.goto); });
+}
+function rrgChart(box) {
+  box._rrg = true; box.className = 'chart-box';
+  const {W} = frame(box), H = Math.min(W, 360), P = 26;
+  let dx = 1, dy = 1; SEC.forEach(s => s.rrg.forEach(([x, y]) => { dx = Math.max(dx, Math.abs(x - 100)); dy = Math.max(dy, Math.abs(y - 100)); }));
+  dx *= 1.15; dy *= 1.15;
+  const X = v => P + (v - (100 - dx)) / (2 * dx) * (W - 2 * P), Y = v => P + ((100 + dy) - v) / (2 * dy) * (H - 2 * P), cx = X(100), cy = Y(100);
+  const q = [['Improving', P, P, '#2B5CA6'], ['Leading', cx, P, 'var(--up)'], ['Lagging', P, cy, 'var(--down)'], ['Weakening', cx, cy, '#B07A1E']];
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sector rotation map">`;
+  q.forEach(([n, x, y, c]) => { s += `<rect x="${x}" y="${y}" width="${(W - 2 * P) / 2}" height="${(H - 2 * P) / 2}" fill="${c}" opacity=".06"/><text x="${x + (x === P ? 6 : (W - 2 * P) / 2 - 6)}" y="${y + (y === P ? 16 : (H - 2 * P) / 2 - 8)}" text-anchor="${x === P ? 'start' : 'end'}" class="tk" style="fill:${c};font-weight:700">${n}</text>`; });
+  s += `<line class="gl0" x1="${cx}" x2="${cx}" y1="${P}" y2="${H - P}"/><line class="gl0" x1="${P}" x2="${W - P}" y1="${cy}" y2="${cy}"/>`;
+  s += `<text class="tk" x="${W / 2}" y="${H - 6}" text-anchor="middle">Weaker ← strength vs Nifty → stronger</text>`;
+  const placed = [];
+  SEC.map((sc, i) => [sc, i]).sort((a, b) => Y(a[0].rrg[4][1]) - Y(b[0].rrg[4][1])).forEach(([sc, i]) => {
+    const pts = sc.rrg.map(([x, y]) => [X(x), Y(y)]), [lx, ly0] = pts[pts.length - 1], c = COLORS[i % 5];
+    let ly = ly0; placed.forEach(([px, py]) => { if (Math.abs(px - lx) < 70 && Math.abs(py - ly) < 12) ly = py + 12; }); placed.push([lx, ly]);
+    s += `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="1.3" opacity=".6"/><circle cx="${lx.toFixed(1)}" cy="${ly0.toFixed(1)}" r="4" fill="${c}"><title>${esc(sc.name)}</title></circle>`;
+    s += `<text x="${(lx + 6).toFixed(1)}" y="${(ly + 4).toFixed(1)}" class="tk" style="fill:var(--ink);font-size:11px">${esc(SHORT[sc.name] || sc.name)}</text>`;
+  });
+  box.innerHTML = s + '</svg>';
+}
+
+/* ---------- options ---------- */
+const optState = {k: 'nifty', view: 'oi'};
+function chain(k) {
+  const c = k === 'nifty' ? {spot: IDX.nifty.v, step: 100, cPk: 26500, pPk: 25900, w: 550, sc: 1.6, iv: 11.8, name: 'Nifty 50', exp: 'Tue 24 Nov 2026 (weekly)'} : {spot: IDX.bank.v, step: 500, cPk: 60000, pPk: 58500, w: 2200, sc: .9, iv: 13.6, name: 'Bank Nifty', exp: 'Tue 24 Nov 2026 (monthly)'};
+  const r = rng(hash('opt' + k)), atm = Math.round(c.spot / c.step) * c.step, rows = [];
+  for (let i = -9; i <= 9; i++) {
+    const s = atm + i * c.step, rb = s % (c.step * 5) === 0 ? 1.35 : 1, m = (s - c.spot) / c.spot;
+    const call = c.sc * (.15 + Math.exp(-(((s - c.cPk) / c.w) ** 2))) * rb * (.85 + .3 * r()), put = c.sc * 1.1 * (.15 + Math.exp(-(((s - c.pPk) / c.w) ** 2))) * rb * (.85 + .3 * r());
+    rows.push({s, call, put, dc: call * (s > c.spot ? .12 : -.06) * (1 + gauss(r) * .6), dp: put * (s < c.spot ? .14 : -.05) * (1 + gauss(r) * .6), iv: c.iv + 2000 * m * m - 25 * m + gauss(r) * .15});
+  }
+  const tc = rows.reduce((a, x) => a + x.call, 0), tp = rows.reduce((a, x) => a + x.put, 0);
+  let mp = rows[0].s, best = Infinity; rows.forEach(X => { const pain = rows.reduce((a, x) => a + x.call * Math.max(0, X.s - x.s) + x.put * Math.max(0, x.s - X.s), 0); if (pain < best) { best = pain; mp = X.s; } });
+  const pcr = tp / tc, rr = rng(hash('pcr' + k)), trend = [pcr]; for (let i = 1; i < 30; i++) trend.unshift(Math.max(.6, trend[0] - gauss(rr) * .05));
+  return Object.assign(c, {rows, tc, tp, mp, pcr, atm, trend, atmIv: rows.find(x => x.s === atm).iv});
+}
+const FIIFUT = [[9, 31], [10, 30], [11, 32], [12, 29], [13, 31], [16, 33], [17, 34], [18, 37], [19, 40], [20, 43]];
+function viewOptions() {
+  const c = chain(optState.k);
+  app.innerHTML = `
+  <div class="page-h"><div><h1>Options data</h1><p>Index options only, shown to explain the market's mood. MarketMatrix never turns this into a trade idea.</p></div>${segBtns('ok', [['nifty', 'Nifty 50'], ['bank', 'Bank Nifty']], optState.k)}</div>
+  <section class="regime">${[['Spot close', fmt(c.spot, 2), c.name + ' on 20 Nov'], ['Expiry', c.exp.split(' (')[0], c.exp.includes('weekly') ? 'Nearest weekly expiry' : 'Monthly expiry'], [term('Put-call ratio', 'Total put open interest divided by call open interest for this expiry. Above 1 means more puts are open than calls.'), fmt(c.pcr, 2), 'Open interest basis'], [term('Max pain', 'The strike where option buyers as a group would lose the most at expiry. Some traders watch it; it is not a forecast.'), fmt(c.mp, 0), 'For this expiry'], [term('ATM implied volatility', 'Volatility priced into the at-the-money option. Higher means the market expects bigger moves.'), fmt(c.atmIv, 1) + '%', 'Strike ' + fmt(c.atm, 0)]].map(([k, v, d]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="num">${v}</b><p>${d}</p></div>`).join('')}</section>
+  <div class="grid">
+    <section class="card c12"><div class="card-h"><div><h2>Open interest by strike</h2><div class="sub">${c.name}, ${c.exp}. Lakh contracts. Dashed line marks spot.</div></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="keys"><span><i style="background:#C0612B"></i>Calls</span><span><i style="background:#2E8B6E"></i>Puts</span></div>${segBtns('ov', [['oi', 'Open interest'], ['chg', 'Change today']], optState.view)}</div></div>
+      <div id="oOI"></div>
+      <dl class="kpi" style="margin-top:12px"><div><dt>Total call OI</dt><dd class="num">${fmt(c.tc, 1)} lakh</dd></div><div><dt>Total put OI</dt><dd class="num">${fmt(c.tp, 1)} lakh</dd></div><div><dt>Highest call OI</dt><dd class="num">${fmt([...c.rows].sort((a, b) => b.call - a.call)[0].s, 0)}</dd></div><div><dt>Highest put OI</dt><dd class="num">${fmt([...c.rows].sort((a, b) => b.put - a.put)[0].s, 0)}</dd></div></dl></section>
+    <section class="card c6"><div class="card-h"><div><h2>Put-call ratio, 30 sessions</h2><div class="sub">How far the ratio sits above or below 1.0 each day</div></div></div><div id="oPCR"></div></section>
+    <section class="card c6"><div class="card-h"><div><h2>${term('Volatility smile', 'Implied volatility at each strike. Lower strikes usually carry higher volatility because investors pay more for downside protection.')}</h2><div class="sub">Implied volatility by strike, %</div></div></div><div id="oIV"></div></section>
+    <section class="card c12"><div class="card-h"><div><h2>${term('FII positioning in index futures', 'Share of foreign institutions’ index futures open interest that is long. Below 50% means they hold more shorts than longs.')}</h2><div class="sub">FII long positions as % of their total index futures, last 10 sessions</div></div></div><div id="oFII"></div></section>
+  </div>
+  <p class="facts">F&O data is shown as market context only, never as a signal. All numbers are sample data.</p>`;
+  const oi = () => barChart($('#oOI'), c.rows.map(x => ({label: fmt(x.s, 0), a: optState.view === 'oi' ? x.call : x.dc, b: optState.view === 'oi' ? x.put : x.dp})), {group: true, colors: ['#C0612B', '#2E8B6E'], dp: 1, h: 260, marker: fmt(c.atm, 0), markerLabel: 'Spot ' + fmt(c.spot, 0), label: 'Open interest by strike'});
+  oi();
+  const pcrBox = $('#oPCR'); barChart(pcrBox, c.trend.map((v, i) => ({label: dlabel(DATES[N - 30 + i]), v: v - 1, color: v >= 1 ? '#2E8B6E' : '#C0612B'})), {dp: 2, label: 'Put-call ratio minus one'});
+  barChart($('#oIV'), c.rows.map(x => ({label: fmt(x.s, 0), v: x.iv, color: x.s === c.atm ? 'var(--accent)' : '#B9C6DD'})), {dp: 0, suf: '%', floor: Math.floor(Math.min(...c.rows.map(x => x.iv)) - 1), label: 'Implied volatility by strike'});
+  barChart($('#oFII'), FIIFUT.map(([d, l]) => ({label: d + ' Nov', a: l, b: 100 - l})), {group: true, colors: ['#2E8B6E', '#C0612B'], suf: '%', h: 200, label: 'FII long and short share'});
+  $('#oFII').insertAdjacentHTML('beforeend', `<div class="keys" style="margin-top:8px"><span><i style="background:#2E8B6E"></i>Long %</span><span><i style="background:#C0612B"></i>Short %</span></div>`);
+  app.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { optState.k = b.dataset.ok; viewOptions(); });
+  app.querySelectorAll('[data-ov]').forEach(b => b.onclick = () => { optState.view = b.dataset.ov; app.querySelectorAll('[data-ov]').forEach(x => x.setAttribute('aria-pressed', x === b)); oi(); });
+}
+
+/* ---------- daily brief ---------- */
+function viewBrief() {
+  const A = analytics(), secs = [...SEC].sort((a, b) => b.r.d1 - a.r.d1), top = secs.slice(0, 3), bot = secs.slice(-3).reverse();
+  const n50 = STOCKS.filter(s => s.n50).sort((a, b) => b.chg - a.chg), oc = chain('nifty'), b = MKT.breadth, f = MKT.flows[9];
+  const f10 = MKT.flows.reduce((a, r) => a + r[1], 0), nif = IDX.nifty, m200 = A.ma200[N - 1];
+  const sl = s => `<a href="#stock-${s.slug}">${esc(s.name)}</a> (${sgn(s.chg, 1, '%')})`;
+  app.innerHTML = `
+  <div class="brief-wrap">
+  <article class="brief card">
+    <span class="eyebrow">Market brief · ${MKT.date} · 3 min read</span>
+    <h1>${esc(MKT.verdict[0])}<span class="hl">${esc(MKT.verdict[1])}</span>${esc(MKT.verdict[2])}</h1>
+    <h2>The day in 60 seconds</h2>
+    <ul class="bullets">
+      <li>The Nifty 50 closed at <b>${fmt(nif.v)}</b>, ${nif.c >= 0 ? 'up' : 'down'} ${fmt(Math.abs(nif.c), 2)}%. Bank Nifty did better, ${sgn(IDX.bank.c, 2, '%')}.</li>
+      <li><b>${esc(top[0].name)}</b> led the sectors at ${sgn(top[0].r.d1, 2, '%')}; <b>${esc(bot[0].name)}</b> was weakest at ${sgn(bot[0].r.d1, 2, '%')}.</li>
+      <li>${fmt(b.adv, 0)} stocks rose and ${fmt(b.dec, 0)} fell, an advance-decline ratio of ${(b.adv / b.dec).toFixed(2)}.</li>
+      <li>FIIs bought a net <b>₹${fmt(f[1], 0)} crore</b> and DIIs ₹${fmt(f[2], 0)} crore in the cash market.</li>
+      <li>India VIX fell ${fmt(Math.abs(IDX.vix.c), 1)}% to ${fmt(IDX.vix.v, 2)}, so traders are pricing in calmer days ahead.</li>
+    </ul>
+    <h2>How the indices moved</h2>
+    <div class="tbl-wrap"><table><thead><tr><th>Index</th><th>Close</th><th>Change</th><th>1 month</th><th>1 year</th></tr></thead><tbody>${MKT.indices.filter(x => !x.neutral).map(x => `<tr><td>${esc(x.name)}</td><td>${fmt(x.v)}</td><td class="${tone(x.c)}">${sgn(x.c, 2, '%')}</td><td class="${tone(ret(x.p, 21))}">${sgn(ret(x.p, 21), 1, '%')}</td><td class="${tone(x.r1y)}">${sgn(ret(x.p, 250), 1, '%')}</td></tr>`).join('')}</tbody></table></div>
+    <p>Mid and small caps outran the large caps for a second day. The Nifty is ${sgn((nif.v / m200 - 1) * 100, 1, '%')} from its 200-day average, which keeps the longer trend pointing up.</p>
+    <h2>Sectors</h2>
+    <p>${top.map(s => `<b>${esc(s.name)}</b> (${sgn(s.r.d1, 2, '%')})`).join(', ')} were the strongest sectors. ${bot.map(s => `<b>${esc(s.name)}</b> (${sgn(s.r.d1, 2, '%')})`).join(', ')} lagged. Over the past month ${esc([...SEC].sort((a, c) => c.r.m1 - a.r.m1)[0].name)} has gained the most, ${sgn([...SEC].sort((a, c) => c.r.m1 - a.r.m1)[0].r.m1, 1, '%')}. <a href="#sectors">See the full sector analysis</a>.</p>
+    <p>In the Nifty 50, the biggest gainers were ${n50.slice(0, 3).map(sl).join(', ')}. The biggest fallers were ${n50.slice(-3).reverse().map(sl).join(', ')}.</p>
+    <h2>Money flows</h2>
+    <p>FIIs bought for a third straight session${f10 >= 0 ? '. Over the last 10 sessions they are net buyers of' : ', but over the last 10 sessions they are still net sellers of'} ₹${fmt(Math.abs(f10), 0)} crore, and for November so far ${MKT.mtd.fii >= 0 ? 'buyers' : 'sellers'} of ₹${fmt(Math.abs(MKT.mtd.fii), 0)} crore. Domestic institutions have bought ₹${fmt(MKT.mtd.dii, 0)} crore this month.</p>
+    <h2>Under the surface</h2>
+    <p>${b.hi} stocks hit a new 52-week high against ${b.lo} at a new low. ${fmt(b.a200, 1)}% of Nifty 500 stocks are above their 200-day average, up from ${fmt(b.a200p, 1)}% yesterday. <a href="#market">See market breadth charts</a>.</p>
+    <h2>Options context</h2>
+    <p>The Nifty put-call ratio is ${fmt(oc.pcr, 2)}. The largest call open interest sits at ${fmt([...oc.rows].sort((a, c) => c.call - a.call)[0].s, 0)} and the largest put open interest at ${fmt([...oc.rows].sort((a, c) => c.put - a.put)[0].s, 0)} for the ${oc.exp.split(' (')[0]} expiry. <a href="#options">See options data</a>.</p>
+    <h2>Coming up</h2>
+    <p>Quarterly results from ${['bharatforg', 'ashokley', 'glandpharma'].map(k => `<a href="#stock-${k}">${esc(BY[k].name)}</a>`).join(', ')} on Monday, and Nifty weekly options expire on Tuesday 24 November.</p>
+    <p class="facts" style="margin-top:22px">This brief describes what happened. It is not a recommendation to buy or sell anything. All numbers are sample data.</p>
+  </article>
+  <aside class="card archive"><h3>Earlier briefs</h3><ul>${[['Thu 19 Nov', 'FIIs turn buyers as banks lead a late recovery'], ['Wed 18 Nov', 'IT drags while metals extend their run'], ['Tue 17 Nov', 'Quiet expiry day, breadth slightly negative'], ['Mon 16 Nov', 'Nifty holds 25,800 as VIX eases']].map(([d, t]) => `<li><span class="muted">${d}</span>${t}</li>`).join('')}</ul><p class="note">The archive opens on the live site.</p></aside>
+  </div>`;
+}
+
 /* ---------- search ---------- */
 function initSearch() {
   const inp = $('#q'), list = $('#sugg'); let items = [], sel = -1;
@@ -446,12 +721,16 @@ function route() {
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : h)));
   if (h.startsWith('stock-')) viewCompany(h.slice(6));
   else if (h === 'stocks') viewStocks();
+  else if (h === 'market') viewMarket();
+  else if (h === 'sectors') viewSectors();
+  else if (h === 'options') viewOptions();
+  else if (h === 'brief') viewBrief();
   else viewHome();
   window.scrollTo(0, 0);
   document.title = h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' · MarketMatrix' : 'MarketMatrix Pulse';
 }
 window.addEventListener('hashchange', route);
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (b._args && b.clientWidth) lineChart(b, ...b._args); }), 150); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); }), 150); });
 initSearch();
 route();
 })();
