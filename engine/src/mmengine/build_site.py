@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from mmengine import market_context, market_history, market_pulse, market_reports, publish
+from mmengine import companies, market_context, market_history, market_pulse, market_reports, publish
 from mmengine.features.panel import PanelRow
 from mmengine.ingest import fii_dii_cash, landing_reader
 from mmengine.ingest.landing import Landing
@@ -417,6 +417,13 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
     if grid is not None and grid.days:
         table = stock_table(grid, delivery_now)
         put("stocks", {"as_of": as_of, "count": len(table), "rows": table})
+        firms = section("companies", lambda: companies.build([r["s"] for r in table]))
+        years = firms.pop("history", {}) if isinstance(firms, dict) else {}
+        put("companies", firms)
+        for symbol, lines in years.items():
+            safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
+            if safe:
+                put(f"fin/{safe}", {"symbol": symbol, "years": lines, "columns": ["fy", "sales", "op_profit", "net_profit", "eps", "cfo"], "source": companies.SOURCE})
         for symbol, payload in stock_series(grid, table).items():
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
             if safe:

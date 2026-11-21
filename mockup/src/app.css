@@ -376,3 +376,33 @@ footer p{margin:0;max-width:95ch}
 .splits{display:grid;gap:10px}.srow{display:grid;grid-template-columns:minmax(110px,1fr) 2.4fr 64px;gap:10px;align-items:center;font-size:13px}.srow small{text-align:right}
 .splits-k{display:flex;gap:14px;font-size:11.5px;color:var(--muted)}.splits-k i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.splits-k i.lg{background:var(--up)}.splits-k i.sh{background:var(--down)}.splits-k b{display:inline-block;width:2px;height:10px;background:var(--ink);margin-right:5px;vertical-align:-1px}
 @media (max-width:520px){.srow{grid-template-columns:1fr 1.6fr}.srow small{display:none}}
+
+/* market page: one group of cards at a time */
+.mtabs{margin:0 0 14px}
+#mGrid > [hidden]{display:none !important}
+/* screener: long sector list scrolls */
+.chips.scroll{max-height:150px;overflow:auto;padding-right:4px}
+/* options page, after the EulerLab terminal */
+.ostrip{padding:14px 16px;margin-bottom:14px}
+.ostrip .kpi{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.otabs{margin:0 0 14px;overflow-x:auto}
+.otabs .seg{flex-wrap:nowrap}
+.chain-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+table.chain{font-variant-numeric:tabular-nums;font-size:13px;min-width:640px}
+table.chain th,table.chain td{text-align:right;padding:5px 8px;white-space:nowrap}
+table.chain th.side{text-align:center;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+table.chain th.side.c{color:#C0612B} table.chain th.side.p{color:#2E8B6E}
+table.chain td.k,table.chain th.k{text-align:center;font-weight:700;background:var(--sunk)}
+table.chain td.itm{background:rgba(255,239,161,.35)}
+table.chain tr.atm td{border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+table.chain tr.atm td.k{background:var(--accent);color:#fff}
+table.chain td.px{font-weight:600}
+table.chain td.untraded{opacity:.45}
+table.chain td.oi{position:relative;min-width:72px}
+table.chain td.oi i{position:absolute;top:4px;bottom:4px;opacity:.18;border-radius:3px}
+table.chain td.oi.c i{right:0;background:#C0612B} table.chain td.oi.p i{left:0;background:#2E8B6E}
+table.chain td.oi span{position:relative}
+table.chain tbody tr:hover td{background:rgba(43,92,166,.06)}
+.chain-k{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.chain-k i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.chain-k i.itm{background:rgba(255,239,161,.9)} .chain-k i.atm{background:var(--accent)}

@@ -33,6 +33,17 @@ The full architecture (trust zones, export allowlist, anti-scraping layers, web 
 
 Every number on the site shows when it was last updated (date and time, IST).
 
+### Company names, sectors and yearly results
+
+`engine/src/mmengine/companies.py` reads four files EulerLab already keeps in
+`~/EulerLab/data/derived` (or `MM_EULERLAB_DATA`): NSE names, NSE sectors,
+yearly financials and the company digest. It writes `data/public/companies.json`
+(one row per stock) and `data/public/fin/<SYMBOL>.json` (six years of results).
+The read is one-way and local; nothing goes back to EulerLab. The yearly
+financials come from Screener.in; the owner chose on 2026-11-21 to show them
+despite its terms. If those files are missing, the screener still works on
+prices alone.
+
 ## Run it on your own computer
 
 1. Make a Backblaze application key just for this site: bucket `eulerdata`, prefix `nse/`, **Read Only**.

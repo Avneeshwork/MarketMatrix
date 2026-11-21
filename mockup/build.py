@@ -27,7 +27,7 @@ def main() -> None:
              f'<link rel="stylesheet" href="{FONTS}">')
 
     def full(body: str) -> str:
-        csp = (f"default-src 'none'; script-src '{sha(js)}'; style-src '{sha(css)}' https://fonts.googleapis.com; "
+        csp = (f"default-src 'none'; script-src '{sha(js)}'; connect-src 'self'; style-src '{sha(css)}' https://fonts.googleapis.com; "
                "style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'")
         return ('<!doctype html><html lang="en-IN"><head><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'

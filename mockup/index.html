@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vvZDpLfOh5gRI+v3dBOIXLFNwPIhTcVKRpJwao89mXM='; style-src 'sha256-0LCHpQNBSFF+r3RlN9lWK/qSseE5IMUHUtV7/ih/XAQ=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k8GHOqa4lSo9HP8LxGKq6pZZI423z3xHfE5fkIzGZyU='; connect-src 'self'; style-src 'sha256-9zen8cH9XOSZ0VrlGjCnvLpiLZ2VLJUAvKytrPo5Ivs=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -376,6 +376,36 @@ footer p{margin:0;max-width:95ch}
 .splits{display:grid;gap:10px}.srow{display:grid;grid-template-columns:minmax(110px,1fr) 2.4fr 64px;gap:10px;align-items:center;font-size:13px}.srow small{text-align:right}
 .splits-k{display:flex;gap:14px;font-size:11.5px;color:var(--muted)}.splits-k i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.splits-k i.lg{background:var(--up)}.splits-k i.sh{background:var(--down)}.splits-k b{display:inline-block;width:2px;height:10px;background:var(--ink);margin-right:5px;vertical-align:-1px}
 @media (max-width:520px){.srow{grid-template-columns:1fr 1.6fr}.srow small{display:none}}
+
+/* market page: one group of cards at a time */
+.mtabs{margin:0 0 14px}
+#mGrid > [hidden]{display:none !important}
+/* screener: long sector list scrolls */
+.chips.scroll{max-height:150px;overflow:auto;padding-right:4px}
+/* options page, after the EulerLab terminal */
+.ostrip{padding:14px 16px;margin-bottom:14px}
+.ostrip .kpi{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.otabs{margin:0 0 14px;overflow-x:auto}
+.otabs .seg{flex-wrap:nowrap}
+.chain-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+table.chain{font-variant-numeric:tabular-nums;font-size:13px;min-width:640px}
+table.chain th,table.chain td{text-align:right;padding:5px 8px;white-space:nowrap}
+table.chain th.side{text-align:center;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+table.chain th.side.c{color:#C0612B} table.chain th.side.p{color:#2E8B6E}
+table.chain td.k,table.chain th.k{text-align:center;font-weight:700;background:var(--sunk)}
+table.chain td.itm{background:rgba(255,239,161,.35)}
+table.chain tr.atm td{border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+table.chain tr.atm td.k{background:var(--accent);color:#fff}
+table.chain td.px{font-weight:600}
+table.chain td.untraded{opacity:.45}
+table.chain td.oi{position:relative;min-width:72px}
+table.chain td.oi i{position:absolute;top:4px;bottom:4px;opacity:.18;border-radius:3px}
+table.chain td.oi.c i{right:0;background:#C0612B} table.chain td.oi.p i{left:0;background:#2E8B6E}
+table.chain td.oi span{position:relative}
+table.chain tbody tr:hover td{background:rgba(43,92,166,.06)}
+.chain-k{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
+.chain-k i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.chain-k i.itm{background:rgba(255,239,161,.9)} .chain-k i.atm{background:var(--accent)}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="MarketMatrix home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MarketMatrix</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -499,7 +529,7 @@ const STOCKS = U.map(([slug, sym, name, sector, mcap, n50]) => {
 });
 const BY = Object.fromEntries(STOCKS.map(s => [s.slug, s]));
 const BY_SYM = Object.fromEntries(STOCKS.map(s => [s.sym, s.slug]));
-const capOf = s => s.mcap >= 100000 ? 'Large' : s.mcap >= 30000 ? 'Mid' : 'Small';
+const capOf = s => s.mcap == null ? '' : s.mcap >= 100000 ? 'Large' : s.mcap >= 30000 ? 'Mid' : 'Small';
 let MONTHLY_REAL = null;
 const IDX = Object.fromEntries(MKT.indices.map(x => [x.k, Object.assign(x, {p: path(hash(x.k), x.v, x.c, x.r1y, x.vol)})]));
 
@@ -847,7 +877,7 @@ function parseRule(src) {
   src = src.trim(); if (!src) return null;
   while (pos < src.length) { re.lastIndex = pos; m = re.exec(src); if (!m) throw new Error(`I don't understand "${src.slice(pos).trim().split(/\s/)[0]}". Use fields, numbers, > < >= <= =, and, or, brackets.`); toks.push(m[1]); pos = re.lastIndex; while (pos < src.length && src[pos] === ' ') pos++; }
   let i = 0; const peek = () => toks[i], next = () => toks[i++];
-  const val = () => { const t = next(); if (t == null) throw new Error('The rule ends too early.'); if (/^-?\d/.test(t)) return () => +t; const k0 = ALIAS[t.toLowerCase()], k = SCR_ALL && !RANGES_R.includes(k0) ? null : k0; if (!k) throw new Error(`Unknown field "${t}". Try: ${SCR_ALL ? 'price, chg, w1, m1, m3, r1y, off52, to, del' : 'pe, pb, roe, roce, de, dy, mcap, price, r1y, chg, g3y, del'}.`); return s => s[k]; };
+  const val = () => { const t = next(); if (t == null) throw new Error('The rule ends too early.'); if (/^-?\d/.test(t)) return () => +t; const k0 = ALIAS[t.toLowerCase()], k = SCR_ALL && !RANGES_R.includes(k0) ? null : k0; if (!k) throw new Error(`Unknown field "${t}". Try: ${SCR_ALL ? RANGES_R.join(', ') : 'pe, pb, roe, roce, de, dy, mcap, price, r1y, chg, g3y, del'}.`); return s => s[k]; };
   const OPS = {'>': (a, b) => a > b, '<': (a, b) => a < b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '=': (a, b) => a === b, '==': (a, b) => a === b, '!=': (a, b) => a !== b};
   const cmp = () => {
     if (peek() === '(') { next(); const e = or(); if (next() !== ')') throw new Error('A bracket is not closed.'); return e; }
@@ -875,12 +905,14 @@ function filtered() {
 const scrList = () => SCR_ALL || STOCKS;
 const COLS_S = ['name', 'price', 'chg', 'mcap', 'pe', 'roe', 'de', 'dy', 'g3y', 'r1y', 'del'];
 const RANGES_S = ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'g3y', 'r1y', 'del'];
-const COLS_R = ['name', 'price', 'chg', 'w1', 'm1', 'm3', 'r1y', 'off52', 'to', 'del'];
-const RANGES_R = ['price', 'chg', 'w1', 'm1', 'm3', 'r1y', 'off52', 'to', 'del'];
+const COLS_R = ['name', 'price', 'chg', 'm1', 'r1y', 'mcap', 'pe', 'roe', 'de', 'dy', 'to', 'del'];
+const RANGES_R = ['price', 'chg', 'w1', 'm1', 'm3', 'r1y', 'off52', 'mcap', 'pe', 'pb', 'roe', 'roce', 'de', 'dy', 'g3y', 'to', 'del'];
 const PAGE = 25;
 function viewStocks() {
   const R = !!SCR_ALL, COLS = R ? COLS_R : COLS_S, RANGES = R ? RANGES_R : RANGES_S, ALL = scrList();
-  const fields = R ? ['price', 'chg', 'w1', 'm1', 'm3', 'r1y', 'off52', 'to', 'del'] : ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'mcap', 'price', 'r1y', 'chg', 'g3y', 'del'];
+  if (R && !CO.rows) loadCo().then(() => { if (location.hash === '#stocks') viewStocks(); });
+  const SECS = R ? [...new Set(SCR_ALL.map(s => s.sector).filter(Boolean))].sort() : Object.keys(PROF).sort();
+  const fields = R ? RANGES_R : ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'mcap', 'price', 'r1y', 'chg', 'g3y', 'del'];
   app.innerHTML = `
   <div class="page-h"><div><h1>All stocks</h1><p>Pick your own filters. Nothing here is a recommendation: you set every condition, we only show the numbers.</p></div>
     <button class="btn ghost ftoggle" id="ftog" aria-expanded="false" aria-controls="filters">Filters</button></div>
@@ -888,7 +920,7 @@ function viewStocks() {
     <aside class="card filters" id="filters" data-open="false" aria-label="Filters">
       <div class="card-h" style="margin-bottom:4px"><h3>Filters</h3><button class="chip" id="reset">Clear all</button></div>
       <div class="fgroup"><label class="flabel" for="fq">Name or symbol</label><input class="fsearch" id="fq" placeholder="e.g. Tata, INFY" value="${esc(scr.q)}"></div>
-      ${R ? `<div class="fgroup"><label class="toggle"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>` : `<div class="fgroup"><span class="flabel">Sector</span><div class="chips">${Object.keys(PROF).sort().map(s => `<button class="chip" data-sec="${esc(s)}" aria-pressed="${scr.sectors.has(s)}">${esc(s)}</button>`).join('')}</div></div>
+      ${R && !SECS.length ? `<div class="fgroup"><label class="toggle"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>` : `<div class="fgroup"><span class="flabel">Sector</span><div class="chips scroll">${SECS.map(s => `<button class="chip" data-sec="${esc(s)}" aria-pressed="${scr.sectors.has(s)}">${esc(s)}</button>`).join('')}</div></div>
       <div class="fgroup"><span class="flabel">Company size (market cap)</span><div class="chips">${[['Large', '≥ ₹1 lakh cr'], ['Mid', '₹30k–1 lakh cr'], ['Small', '< ₹30k cr']].map(([c, t]) => `<button class="chip" data-cap="${c}" aria-pressed="${scr.caps.has(c)}" title="${t}">${c}</button>`).join('')}</div>
         <label class="toggle" style="margin-top:10px"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>`}
       <div class="fgroup"><span class="flabel">Ranges (leave blank to ignore)</span>
@@ -907,8 +939,8 @@ function viewStocks() {
     const rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PAGE)); scr.page = Math.min(scr.page, pages - 1);
     $('#count').textContent = `${fmt(rows.length, 0)} of ${fmt(ALL.length, 0)} stocks`;
     let shown; try { shown = API.page(rows.slice(scr.page * PAGE), PAGE); } catch (e) { $('#rows').innerHTML = `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px">${RATE_MSG}</td></tr>`; return; }
-    $('#rows').innerHTML = shown.map(s => R ? `<tr><td>${s.slug ? `<a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)}</small>` : `<b>${esc(s.sym)}</b>`}</td>
-      <td>${fmt(s.price)}</td>${['chg', 'w1', 'm1', 'm3', 'r1y'].map(k => `<td class="${tone(s[k])}">${sgn(s[k], k === 'chg' ? 2 : 1)}</td>`).join('')}<td>${sgn(s.off52, 1)}</td><td>${fmt(s.to, 0)}</td><td>${fmt(s.del, 1)}</td></tr>` : `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
+    $('#rows').innerHTML = shown.map(s => R ? `<tr><td><a href="${coHref(s)}">${esc(s.name)}</a><small>${esc(s.sym)}${s.sector ? ' · ' + esc(s.sector) : ''}</small></td>
+      <td>${fmt(s.price)}</td>${['chg', 'm1', 'r1y'].map(k => `<td class="${tone(s[k])}">${sgn(s[k], k === 'chg' ? 2 : 1)}</td>`).join('')}<td>${na(s.mcap, 0)}</td><td>${na(s.pe, 1)}</td><td>${na(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${na(s.dy, 2)}</td><td>${fmt(s.to, 0)}</td><td>${fmt(s.del, 1)}</td></tr>` : `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
       <td>${fmt(s.price)}</td><td class="${tone(s.chg)}">${sgn(s.chg, 2)}</td><td>${fmt(s.mcap, 0)}</td><td>${fmt(s.pe, 1)}</td><td>${fmt(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${fmt(s.dy, 2)}</td><td>${fmt(s.g3y, 1)}</td><td class="${tone(s.r1y)}">${sgn(s.r1y, 1)}</td><td>${fmt(s.del, 1)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px" class="muted">No stocks match. Loosen a filter or clear all.</td></tr>`;
     $('#pinfo').textContent = `Page ${scr.page + 1} of ${pages}`;
     $('#prev').disabled = scr.page === 0; $('#next').disabled = scr.page >= pages - 1;
@@ -943,6 +975,81 @@ function viewStocks() {
   draw();
 }
 
+/* ---------- every NSE stock on real data ----------
+   companies.json (names, NSE sectors, yearly financials from EulerLab) loads once,
+   on the first visit to the screener, a company page or the search box. Ratios that
+   need a price (P/E, P/B, market cap, dividend yield) are worked out here on the close. */
+const CO = {rows: null, p: null, src: ''};
+const getJSON = path => fetch(path, {credentials: 'same-origin'}).then(r => r.ok ? r.json() : null).catch(() => null);
+function loadCo() {
+  if (CO.rows) return Promise.resolve(CO.rows);
+  if (!REAL) { CO.rows = {}; return Promise.resolve(CO.rows); }
+  return CO.p || (CO.p = getJSON('/v1/companies.json').then(j => { CO.rows = (j && j.rows) || {}; CO.src = (j && j.source) || ''; coEnrich(); return CO.rows; }));
+}
+function coEnrich() {
+  if (!SCR_ALL || !CO.rows) return;
+  SCR_ALL.forEach(s => {
+    const c = CO.rows[s.sym]; if (!c) return;
+    s.co = c; if (!s.slug && c.n) s.name = c.n; s.sector = c.sec || s.sector; s.ind = c.ind || '';
+    s.mcap = c.sh ? s.price * c.sh : null; s.pe = c.eps > 0 ? s.price / c.eps : null; s.pb = c.bv > 0 ? s.price / c.bv : null;
+    s.roe = c.roe ?? null; s.roce = c.roce ?? null; s.de = c.de ?? null; s.opm = c.opm ?? null;
+    s.dy = c.dps != null && s.price ? c.dps / s.price * 100 : null; s.g3y = c.g3 ?? null; s.p3 = c.p3 ?? null;
+  });
+}
+const coHref = s => '#stock-' + (s.slug || encodeURIComponent(s.sym));
+const realRow = sym => SCR_ALL && SCR_ALL.find(x => x.sym === sym);
+function viewCompanyReal(sym) {
+  const s = realRow(sym);
+  if (!s) { app.innerHTML = `<div class="card"><h2>We couldn't find ${esc(sym)}</h2><p class="muted">Search for it above, or <a href="#stocks">browse all stocks</a>.</p></div>`; return; }
+  if (!CO.rows) { app.innerHTML = skeleton(); loadCo().then(() => { if (location.hash.slice(1).startsWith('stock-')) route(); }); return; }
+  const c = s.co || {}, pos = s.hi && s.lo ? Math.max(0, Math.min(100, (s.price - s.lo) / ((s.hi - s.lo) || 1) * 100)) : null;
+  const hi52 = s.off52 != null ? s.price / (1 + s.off52 / 100) : null, cap = s.mcap ? capOf(s) : '';
+  const peers = SCR_ALL.filter(x => x.co && x !== s && ((c.ind && x.ind === c.ind) || (!c.ind && x.sector === s.sector && s.sector))).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).slice(0, 7);
+  const peerRows = [s, ...peers].sort((a, b) => (b.mcap || 0) - (a.mcap || 0));
+  const M = [['Market cap', s.mcap ? '₹' + fmt(s.mcap, 0) + ' cr' : null], ['P/E', s.pe != null ? fmt(s.pe, 1) : null], ['P/B', s.pb != null ? fmt(s.pb, 1) : null], ['Dividend yield', s.dy != null ? fmt(s.dy, 2) + '%' : null],
+    ['ROE', c.roe != null ? fmt(c.roe, 1) + '%' : null], ['ROCE', c.roce != null ? fmt(c.roce, 1) + '%' : null], ['Debt / equity', c.de != null ? fmt(c.de, 2) : null], ['Operating margin', c.opm != null ? fmt(c.opm, 1) + '%' : null],
+    ['Sales growth, 3Y', c.g3 != null ? sgn(c.g3, 1, '%/yr') : null], ['Profit growth, 3Y', c.p3 != null ? sgn(c.p3, 1, '%/yr') : null], ['1-year return', s.r1y != null ? `<span class="${tone(s.r1y)}">${sgn(s.r1y, 1, '%')}</span>` : null],
+    ['Turnover, 20-day median', s.to != null ? '₹' + fmt(s.to, 0) + ' cr' : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null], ['EPS (FY ' + (c.fy || '').slice(0, 4) + ')', c.eps != null ? '₹' + fmt(c.eps, 2) : null]].filter(m => m[1] != null);
+  app.innerHTML = `
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="#stocks">All stocks</a>${s.sector ? ` / <a href="#stocks" id="crumbSec">${esc(s.sector)}</a>` : ''} / ${esc(s.name)}</nav>
+  <header class="co-head">
+    <div><h1>${esc(s.name)}</h1><div class="co-tags"><span class="tag">NSE: ${esc(s.sym)}</span>${s.sector ? `<span class="tag">${esc(s.sector)}</span>` : ''}${c.ind && c.ind !== s.sector ? `<span class="tag">${esc(c.ind)}</span>` : ''}${cap ? `<span class="tag">${cap} cap</span>` : ''}${s.n50 ? '<span class="tag">Nifty 50</span>' : ''}</div></div>
+    <div class="co-price"><div class="v num">₹${fmt(s.price)}</div><div class="c num ${tone(s.chg)}">${sgn(s.price - s.price / (1 + (s.chg || 0) / 100))} (${sgn(s.chg, 2, '%')}) today</div><div class="asof">Close on ${MKT.date}</div></div>
+  </header>
+  <div class="grid">
+    <section class="card c12" data-upd="px"><div class="card-h"><h2>Key numbers</h2></div>
+      <dl class="metrics">${M.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
+      ${pos != null ? `<div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>${s.off52 != null && s.off52 > -0.05 ? 'At its 52-week high.' : `${fmt(Math.abs(s.off52 ?? 0), 1)}% below its 52-week high.`}</div></div>` : ''}
+    </section>
+    <section class="card c12" data-upd="px"><div class="card-h"><h2>Price chart</h2>
+      <div class="seg" role="group" aria-label="Period">${[['1M', 21], ['6M', 125], ['1Y', 250], ['All', 1250]].map(([l, d]) => `<button data-cd="${d}" aria-pressed="${d === 250}">${l}</button>`).join('')}</div></div>
+      <div id="coChart"><div class="skel" style="height:240px"></div></div></section>
+    <section class="card c7" data-upd="fil"><div class="card-h"><h2>Yearly results</h2><span class="keys"><span><i style="background:#2B5CA6"></i>Sales</span><span><i style="background:#2E8B6E"></i>Net profit</span></span></div>
+      <div id="coFinC"></div><div class="tbl-wrap" id="coFin"><p class="muted">Loading…</p></div></section>
+    <section class="card c5" data-upd="px"><div class="card-h"><h2>Peers</h2>${c.ind ? `<span class="muted" style="font-size:12px">${esc(c.ind)}</span>` : ''}</div>
+      ${peers.length ? `<div class="tbl-wrap"><table><thead><tr><th>Company</th><th>Mcap (₹ cr)</th><th>P/E</th><th>ROE %</th><th>1Y %</th></tr></thead><tbody>${peerRows.map(p => `<tr${p === s ? ' style="background:var(--marker)"' : ''}><td><a href="${coHref(p)}" style="font-weight:600;color:var(--ink)">${esc(p.name)}</a></td><td>${na(p.mcap, 0)}</td><td>${na(p.pe, 1)}</td><td>${na(p.roe, 1)}</td><td class="${tone(p.r1y)}">${sgn(p.r1y, 1)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No listed peers in the same industry.</p>'}</section>
+  </div>
+  <p class="facts">Facts only, no ratings or calls. Prices: NSE end-of-day. ${esc(CO.src)}</p>`;
+  let days = 250, ser = null;
+  const draw = () => { if (ser) lineChart($('#coChart'), ser, days, {label: s.name + ' price', pre: '₹'}); };
+  app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  const pts = REAL.series && REAL.series[s.sym];
+  (pts ? Promise.resolve({points: pts}) : getJSON('/v1/px/' + encodeURIComponent(s.sym) + '.json')).then(j => {
+    if (!j || !j.points || !$('#coChart')) { if ($('#coChart')) $('#coChart').innerHTML = '<p class="muted">No price history held for this stock yet.</p>'; return; }
+    ser = alignSeries(j.points.map(p => p[0]), j.points.map(p => p[1])); draw();
+  });
+  getJSON('/v1/fin/' + encodeURIComponent(s.sym) + '.json').then(j => {
+    const box = $('#coFin'); if (!box) return;
+    if (!j || !j.years || !j.years.length) { box.innerHTML = '<p class="muted">No yearly results held for this company yet.</p>'; return; }
+    const Y = j.years, lab = fy => 'Mar ' + fy.slice(0, 4), row = (t, k, dp = 0, f) => `<tr><td>${t}</td>${Y.map(y => `<td>${f ? f(y) : na(y[k], dp)}</td>`).join('')}</tr>`;
+    const opm = y => y[1] && y[2] != null ? fmt(y[2] / y[1] * 100, 1) + '%' : '<span class="muted">—</span>';
+    box.innerHTML = `<table><thead><tr><th>₹ crore</th>${Y.map(y => `<th>${lab(y[0])}</th>`).join('')}</tr></thead><tbody>${Y.some(y => y[1] != null) ? row('Sales', 1) + row('Operating profit', 2) + row('Operating margin', 0, 0, opm) : ''}${row('Net profit', 3)}${row('EPS (₹)', 4, 2)}${row('Cash from operations', 5)}</tbody></table>`;
+    barChart($('#coFinC'), Y.map(y => ({label: lab(y[0]).slice(4), a: y[1], b: y[3]})), {group: true, colors: ['#2B5CA6', '#2E8B6E'], names: ['Sales', 'Net profit'], suf: ' cr', h: 190, label: 'Yearly sales and net profit'});
+  });
+  const goSec = () => { resetScr(); if (s.sector) scr.sectors.add(s.sector); };
+  if ($('#crumbSec')) $('#crumbSec').onclick = goSec;
+}
+
 /* ---------- company ---------- */
 function financials(s) {
   const r = rng(hash(s.slug + 'f')), profitA = s.mcap / s.pe, npm = s.sector.includes('Bank') ? .2 : s.opm * .55 / 100;
@@ -956,6 +1063,7 @@ function financials(s) {
   return {Q, Y, SH};
 }
 function viewCompany(slug) {
+  if (REAL && SCR_ALL) return viewCompanyReal(BY[slug] ? BY[slug].sym : decodeURIComponent(slug));
   const s = BY[slug]; if (!s) { app.innerHTML = `<div class="card"><h2>We couldn't find that company</h2><p class="muted">Search for it above, or <a href="#stocks">browse all stocks</a>.</p></div>`; return; }
   const fin = financials(s), peers = STOCKS.filter(x => x.sector === s.sector).sort((a, b) => b.mcap - a.mcap);
   const pos = Math.max(0, Math.min(100, (s.price - s.lo) / ((s.hi - s.lo) || 1) * 100));
@@ -1169,7 +1277,8 @@ function viewMarket() {
   app.innerHTML = `
   <div class="page-h"><div><h1>Market analysis</h1><p>The whole market in one place: trend, breadth, volatility, valuation and money flows. Updated every evening.</p></div></div>
   ${(EX = marketExtras(), marketExtras.top ? `<div class="grid">${marketExtras.top}</div><div style="height:18px"></div>` : `<section class="regime">${reg.map(([k, v, d, t]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="${t === 'flat' ? '' : t}">${v}</b><p>${d}</p></div>`).join('')}</section>`)}
-  <div class="grid">
+  <div class="mtabs" id="mTabs"></div>
+  <div class="grid" id="mGrid">
     <section class="card c12"><div class="card-h"><div><h2>Nifty 50 and its moving averages</h2><div class="sub">Daily close with 50-day and 200-day averages</div></div>${segBtns('mt', [[125, '6M'], [250, '1Y'], [750, '3Y']], 250)}</div><div id="mTrend"></div></section>
     <section class="card c6"><div class="card-h"><div><h2>${term('Stocks above 200-day average', 'Share of stocks trading above their own 200-day moving average. Rising means the uptrend is spreading.')}</h2><div class="sub">% of stocks, last 12 months</div></div></div><div id="mA200"></div></section>
     <section class="card c6"><div class="card-h"><div><h2>${term('Advance-decline line', 'Running total of rising stocks minus falling stocks each day. If it rises with the index, the rally is broad.')}</h2><div class="sub">Cumulative, last 12 months</div></div></div><div id="mAdl"></div></section>
@@ -1190,6 +1299,30 @@ function viewMarket() {
   multiChart($('#mVix'), [{name: 'India VIX', vals: IDX.vix.p, color: '#8A4FB0'}], 250, {dp: 0, tdp: 2, label: 'India VIX'});
   drawMarketExtras();
   barChart($('#mMon'), (MONTHLY_REAL || MONTHLY).map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], names: ['FII', 'DII'], suf: ' cr', label: 'Monthly FII and DII flows'});
+  marketTabs();
+}
+/* the Market page shows one group of cards at a time, under the pulse */
+const MGROUPS = [['trend', 'Trend'], ['breadth', 'Breadth'], ['money', 'Money flows'], ['risk', 'Volatility & valuation']];
+function mGroupOf(sec) {
+  const t = ((sec.querySelector('h2') || {}).textContent || '').toLowerCase();
+  if (/moving average|index returns/.test(t)) return 'trend';
+  if (/200-day|advance-decline|52-week|participation/.test(t)) return 'breadth';
+  if (/fii|who is long|delivery/.test(t)) return 'money';
+  return 'risk';
+}
+function marketTabs() {
+  const grid = $('#mGrid'), bar = $('#mTabs'); if (!grid || !bar) return;
+  const secs = [...grid.children]; secs.forEach(s => { s.dataset.g = mGroupOf(s); });
+  const have = MGROUPS.filter(([k]) => secs.some(s => s.dataset.g === k));
+  if (!have.some(([k]) => k === state.mTab)) state.mTab = have[0][0];
+  bar.innerHTML = segBtns('mg', have, state.mTab);
+  const show = () => {
+    secs.forEach(s => { s.hidden = s.dataset.g !== state.mTab; });
+    bar.querySelectorAll('[data-mg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mg === state.mTab));
+    redrawCharts(grid);
+  };
+  bar.querySelectorAll('[data-mg]').forEach(b => b.onclick = () => { state.mTab = b.dataset.mg; show(); });
+  show();
 }
 
 
@@ -1483,31 +1616,138 @@ function fiiFut() {
   return FIIFUT.map(([d, l]) => [d + ' Nov', l]);
 }
 const FIIFUT = [[9, 31], [10, 30], [11, 32], [12, 29], [13, 31], [16, 33], [17, 34], [18, 37], [19, 40], [20, 43]];
+/* ---------- options page, laid out like the EulerLab terminal's Options tab ----------
+   One underlying at a time, a strip of headline numbers, then one view at a time:
+   the chain itself, open interest, the smile, max pain, gamma, straddle history, strategy builder. */
+/* a line chart over strikes (or any number line), with the same crosshair as the price charts */
+function xyChart(box, xs, series, opts = {}) {
+  box._xy = [xs, series, opts]; box.className = 'chart-box'; box._v = null;
+  const {W, small} = frame(box), H = opts.h || (small ? 220 : 270), L = 8, R = 64, T = 12, B = 26, pw = W - L - R, ph = H - T - B, n = xs.length;
+  let lo = Infinity, hi = -Infinity; series.forEach(s => s.v.forEach(v => { if (Number.isFinite(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }));
+  if (!Number.isFinite(lo) || n < 2) { box.innerHTML = '<p class="muted">Not enough data for this chart.</p>'; box._geo = null; return; }
+  if (opts.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
+  const x0 = xs[0], x1 = xs[n - 1], X = x => L + (x - x0) / ((x1 - x0) || 1) * pw, Y = v => T + (hi - v) / (hi - lo) * ph;
+  const ticks = niceTicks(lo, hi, 4), yf = opts.yf || (v => fmt(v, 1)), xf = opts.xf || (v => fmt(v, 0));
+  const xt = (small ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => xs[Math.round(f * (n - 1))]);
+  const marks = (opts.marks || []).filter(m => m.x >= x0 && m.x <= x1);
+  box.innerHTML = (series.length > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>` : '') + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Chart')}">
+    ${ticks.map(v => `<line class="${Math.abs(v) < 1e-9 ? 'gl0' : 'gl'}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${yf(v)}</text>`).join('')}
+    ${xt.map((x, j) => `<text class="tk" x="${X(x).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${xf(x)}</text>`).join('')}
+    ${marks.map(m => `<line x1="${X(m.x).toFixed(1)}" x2="${X(m.x).toFixed(1)}" y1="${T}" y2="${T + ph}" stroke="${m.color || 'var(--muted)'}" stroke-dasharray="4 4"/><text class="tk" x="${(X(m.x) + 4).toFixed(1)}" y="${T + 10 + (m.row || 0) * 13}" style="fill:${m.color || 'var(--muted)'};font-weight:600">${esc(m.label)}</text>`).join('')}
+    ${series.map(s => `<path d="${lineD(s.v, i => X(xs[i]), Y)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
+    ${hovHTML(L, T, pw, ph, R, series.length)}</svg><div class="tip"></div>`;
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip');
+  box._geo = {W, H, L, pw};
+  box._hov = (x, y) => {
+    const xv = x0 + (x - L) / pw * (x1 - x0); let i = 0; xs.forEach((v, k) => { if (Math.abs(v - xv) < Math.abs(xs[i] - xv)) i = k; });
+    const cx = X(xs[i]), yy = Math.max(T, Math.min(T + ph, y));
+    setHov(svg, cx, yy, yf(hi - (yy - T) / ph * (hi - lo)), xf(xs[i]), series.map(s => Number.isFinite(s.v[i]) ? [cx, Y(s.v[i]), s.color] : null));
+    tip.innerHTML = `<b>${esc(opts.xname || '')} ${xf(xs[i])}</b>` + series.map(s => Number.isFinite(s.v[i]) ? `<br><i style="background:${s.color}"></i>${esc(s.name)} <b>${(opts.tf || yf)(s.v[i])}</b>` : '').join('');
+    tip.style.top = (series.length > 1 ? 30 : 0) + 'px'; placeTip(tip, cx, W);
+  };
+  box._out = () => { svg.querySelector('.hov').setAttribute('visibility', 'hidden'); tip.style.opacity = 0; };
+  chartUX(box);
+}
+/* one shape for real and sample chains */
+function optData(k) {
+  const U = k === 'nifty' ? 'NIFTY' : 'BANKNIFTY', R = REAL && REAL.options && REAL.options[U], H = REAL && REAL.optionHistory && REAL.optionHistory[U];
+  const c = chain(k);
+  if (R && R.ok) {
+    const lot = (R.strikes.find(x => x.lot_size) || {}).lot_size || c.lot;
+    return {c, real: true, name: c.name, fwd: R.forward, atm: R.atm_strike, expiry: R.expiry, days: R.days_to_expiry, lot, day: R.day, expiries: R.expiries || [],
+      rows: R.strikes.map(x => ({k: x.strike, cOI: x.call_oi / lot, pOI: x.put_oi / lot, cIV: x.call_iv, pIV: x.put_iv, cP: x.call_price, pP: x.put_price, cT: x.call_traded, pT: x.put_traded, cV: x.call_volume, pV: x.put_volume,
+        cG: {delta: x.call_delta, gamma: x.call_gamma, vega: x.call_vega, theta: x.call_theta}, pG: {delta: x.put_delta, gamma: x.put_gamma, vega: x.put_vega, theta: x.put_theta}})),
+      pcr: R.put_call_ratio.by_open_interest, pcrVol: R.put_call_ratio.by_volume,
+      pain: R.max_pain ? {k: R.max_pain.strike, curve: R.max_pain.curve} : null,
+      gamma: R.gamma ? {flip: R.gamma.flip, total: R.gamma.total, points: R.gamma.points.map(p => [p.strike, p.exposure]), note: R.gamma.convention} : null,
+      hist: (H && H.ok && H.points) || []};
+  }
+  /* sample: price every strike off the sample smile */
+  const T = c.days / 365, D = Math.exp(-.065 * T), units = 1e5;
+  const rows = c.rows.map(x => { const v = x.iv / 100, cg = greeks(c.spot, x.s, T, v, D, 'CE'), pg = greeks(c.spot, x.s, T, v, D, 'PE');
+    return {k: x.s, cOI: x.call * units, pOI: x.put * units, cIV: v, pIV: v, cP: b76(c.spot, x.s, T, v, D, 'CE'), pP: b76(c.spot, x.s, T, v, D, 'PE'), cT: true, pT: true, cG: cg || {}, pG: pg || {}}; });
+  const curve = rows.map(X => [X.k, rows.reduce((a, x) => a + x.cOI * c.lot * Math.max(0, X.k - x.k) + x.pOI * c.lot * Math.max(0, x.k - X.k), 0)]);
+  return {c, real: false, name: c.name, fwd: c.spot, atm: c.atm, expiry: null, days: c.days, lot: c.lot, day: null, expiries: [], rows, pcr: c.pcr, pcrVol: null,
+    pain: {k: c.mp, curve}, gamma: null, hist: c.trend.map((p, i) => ({day: new Date(DATES[N - c.trend.length + i]).toISOString().slice(0, 10), pcr_oi: p}))};
+}
+Object.assign(optState, {tab: 'chain', range: 10, gk: new Set(['delta'])});
+const OTABS = [['chain', 'Chain'], ['oi', 'Open interest'], ['smile', 'Smile'], ['pain', 'Max pain'], ['gamma', 'Gamma'], ['hist', 'Straddle & IV'], ['build', 'Strategy builder']];
+const GK = [['delta', 'Δ', 'Delta: price change for a 1 point move in the index', 3], ['gamma', 'Γ', 'Gamma: how fast delta changes', 5], ['vega', 'ν', 'Vega: price change for 1 point of implied volatility', 2], ['theta', 'Θ', 'Theta: price lost per day', 2]];
+const lakhC = v => v == null ? '—' : v >= 1e5 ? fmt(v / 1e5, 2) + 'L' : fmt(v / 1e3, 1) + 'k';
 function viewOptions() {
-  const c = chain(optState.k);
+  const o = optData(optState.k), atmRow = o.rows.find(r => r.k === o.atm) || {}, atmIv = atmRow.cIV != null && atmRow.pIV != null ? (atmRow.cIV + atmRow.pIV) / 2 : (atmRow.cIV ?? atmRow.pIV);
+  const strad = atmRow.cP != null && atmRow.pP != null ? atmRow.cP + atmRow.pP : null;
+  const ed = o.expiry ? dayText(o.expiry) : o.c.exp.split(' (')[0];
+  const tabs = OTABS.filter(([k]) => k !== 'gamma' || o.gamma);
+  if (!tabs.some(([k]) => k === optState.tab)) optState.tab = 'chain';
+  const S = [['Forward', fmt(o.fwd, 2), o.real ? 'from put-call parity' : 'spot close'], ['ATM strike', fmt(o.atm, 0), ''], ['Expiry', ed, `${o.days} day${o.days === 1 ? '' : 's'} away`],
+    [term('Put-call ratio', 'Put open interest divided by call open interest for this expiry. Above 1 means more puts are open than calls.'), fmt(o.pcr, 2), o.pcrVol != null ? 'by volume ' + fmt(o.pcrVol, 2) : 'by open interest'],
+    [term('Max pain', 'The settlement level at which option writers as a group would pay out the least.'), o.pain ? fmt(o.pain.k, 0) : '—', o.pain ? sgn(o.pain.k - o.fwd, 0) + ' from forward' : ''],
+    [term('ATM IV', 'Implied volatility of the at-the-money options, per year.'), atmIv != null ? fmt(atmIv * 100, 1) + '%' : '—', ''],
+    [term('Expected move', 'The at-the-money straddle: the size of move, either way, the options price in by expiry. Not a forecast.'), strad != null ? '±' + fmt(strad, 0) : '—', strad != null ? `${fmt(o.fwd - strad, 0)} – ${fmt(o.fwd + strad, 0)}` : '']];
   app.innerHTML = `
-  <div class="page-h"><div><h1>Options data</h1><p>Index options only, shown to explain the market's mood. MarketMatrix never turns this into a trade idea.</p></div>${segBtns('ok', [['nifty', 'Nifty 50'], ['bank', 'Bank Nifty']], optState.k)}</div>
-  <section class="regime">${[[c.real ? 'Forward' : 'Spot close', fmt(c.spot, 2), c.real ? c.name + ', from put-call parity' : c.name + ' on 20 Nov'], ['Expiry', c.exp.split(' (')[0], c.real ? c.days + ' days away' : c.exp.includes('weekly') ? 'Nearest weekly expiry' : 'Monthly expiry'], [term('Put-call ratio', 'Total put open interest divided by call open interest for this expiry. Above 1 means more puts are open than calls.'), fmt(c.pcr, 2), 'Open interest basis'], [term('Max pain', 'The strike where option buyers as a group would lose the most at expiry. Some traders watch it; it is not a forecast.'), fmt(c.mp, 0), 'For this expiry'], [term('ATM implied volatility', 'Volatility priced into the at-the-money option. Higher means the market expects bigger moves.'), fmt(c.atmIv, 1) + '%', 'Strike ' + fmt(c.atm, 0)]].map(([k, v, d]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="num">${v}</b><p>${d}</p></div>`).join('')}</section>
-  <div class="grid">
-    <section class="card c12"><div class="card-h"><div><h2>Open interest by strike</h2><div class="sub">${c.name}, ${c.exp}. Lakh contracts. Dashed line marks spot.</div></div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="keys"><span><i style="background:#C0612B"></i>Calls</span><span><i style="background:#2E8B6E"></i>Puts</span></div>${c.real ? '' : segBtns('ov', [['oi', 'Open interest'], ['chg', 'Change today']], optState.view)}</div></div>
-      <div id="oOI"></div>
-      <dl class="kpi" style="margin-top:12px"><div><dt>Total call OI</dt><dd class="num">${fmt(c.tc, 1)} lakh</dd></div><div><dt>Total put OI</dt><dd class="num">${fmt(c.tp, 1)} lakh</dd></div><div><dt>Highest call OI</dt><dd class="num">${fmt([...c.rows].sort((a, b) => b.call - a.call)[0].s, 0)}</dd></div><div><dt>Highest put OI</dt><dd class="num">${fmt([...c.rows].sort((a, b) => b.put - a.put)[0].s, 0)}</dd></div></dl></section>
-    <section class="card c6"><div class="card-h"><div><h2>Put-call ratio, 30 sessions</h2><div class="sub">How far the ratio sits above or below 1.0 each day</div></div></div><div id="oPCR"></div></section>
-    <section class="card c6"><div class="card-h"><div><h2>${term('Volatility smile', 'Implied volatility at each strike. Lower strikes usually carry higher volatility because investors pay more for downside protection.')}</h2><div class="sub">Implied volatility by strike, %</div></div></div><div id="oIV"></div></section>
-    <section class="card c12"><div class="card-h"><div><h2>${term('FII positioning in index futures', 'Share of foreign institutions’ index futures open interest that is long. Below 50% means they hold more shorts than longs.')}</h2><div class="sub">FII long positions as % of their total index futures, last 10 sessions</div></div></div><div id="oFII"></div></section>
-  </div>
-  <div class="page-h" style="margin-top:28px"><div><h2 style="margin:0">Learn with the chain</h2><p>Tools built on the same chain. They do the arithmetic; the decisions stay yours.</p></div></div>
+  <div class="page-h"><div><h1>Options</h1></div>${segBtns('ok', [['nifty', 'Nifty 50'], ['bank', 'Bank Nifty']], optState.k)}</div>
+  <section class="card ostrip" data-upd="opt"><dl class="kpi">${S.map(([k, v, s]) => `<div><dt>${k}</dt><dd class="num">${v}</dd>${s ? `<small class="muted">${s}</small>` : ''}</div>`).join('')}</dl></section>
+  <div class="otabs">${segBtns('ot', tabs, optState.tab)}</div>
+  <div class="grid" id="oView"></div>
   <div class="grid" id="oTools"></div>
-  <p class="facts">F&O data is shown as market context only, never as a signal. Options can lose their whole premium, and selling options can lose more than the premium received. All numbers are sample data.</p>`;
-  const oi = () => barChart($('#oOI'), c.rows.map(x => ({label: fmt(x.s, 0), a: optState.view === 'oi' ? x.call : x.dc, b: optState.view === 'oi' ? x.put : x.dp})), {group: true, colors: ['#C0612B', '#2E8B6E'], dp: 1, h: 260, marker: fmt(c.atm, 0), markerLabel: 'Spot ' + fmt(c.spot, 0), label: 'Open interest by strike'});
-  oi(); optionTools(c);
-  const pcrBox = $('#oPCR'); barChart(pcrBox, c.trend.map((v, i) => ({label: c.trendDays ? dlabel(Date.parse(c.trendDays[i] + 'T00:00:00Z')) : dlabel(DATES[N - 30 + i]), v: v - 1, color: v >= 1 ? '#2E8B6E' : '#C0612B'})), {dp: 2, label: 'Put-call ratio minus one'});
-  barChart($('#oIV'), c.rows.map(x => ({label: fmt(x.s, 0), v: x.iv, color: x.s === c.atm ? 'var(--accent)' : '#B9C6DD'})), {dp: 0, suf: '%', floor: Math.floor(Math.min(...c.rows.map(x => x.iv)) - 1), label: 'Implied volatility by strike'});
-  barChart($('#oFII'), fiiFut().map(([d, l]) => ({label: d, a: l, b: 100 - l})), {group: true, colors: ['#2E8B6E', '#C0612B'], suf: '%', h: 200, label: 'FII long and short share'});
-  $('#oFII').insertAdjacentHTML('beforeend', `<div class="keys" style="margin-top:8px"><span><i style="background:#2E8B6E"></i>Long %</span><span><i style="background:#C0612B"></i>Short %</span></div>`);
+  <p class="facts">Options data is shown as market context only, never as a signal.</p>`;
   app.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { optState.k = b.dataset.ok; viewOptions(); });
-  app.querySelectorAll('[data-ov]').forEach(b => b.onclick = () => { optState.view = b.dataset.ov; app.querySelectorAll('[data-ov]').forEach(x => x.setAttribute('aria-pressed', x === b)); oi(); });
+  app.querySelectorAll('[data-ot]').forEach(b => b.onclick = () => { optState.tab = b.dataset.ot; app.querySelectorAll('[data-ot]').forEach(x => x.setAttribute('aria-pressed', x === b)); optView(o); });
+  optView(o);
+}
+function optView(o) {
+  const box = $('#oView'), t = optState.tab, tools = $('#oTools'); tools.innerHTML = '';
+  const near = rows => { if (!optState.range) return rows; const i = rows.findIndex(r => (r.k ?? r[0]) === o.atm); return i < 0 ? rows : rows.slice(Math.max(0, i - optState.range), i + optState.range + 1); };
+  const card = (title, body, cls = 'c12', extra = '') => `<section class="card ${cls}" data-upd="opt"><div class="card-h"><h2>${title}</h2>${extra}</div>${body}</section>`;
+  const rangeBtns = segBtns('or', [[5, '±5'], [10, '±10'], [0, 'All']], optState.range);
+  if (t === 'chain') {
+    const rows = near(o.rows), act = GK.filter(g => optState.gk.has(g[0])), mx = Math.max(1, ...rows.flatMap(r => [r.cOI || 0, r.pOI || 0]));
+    const gcell = (g, side, r) => { const v = (side === 'c' ? r.cG : r.pG)[g[0]]; return `<td class="${(side === 'c' ? r.cT : r.pT) ? '' : 'untraded'}">${v == null ? '—' : v.toFixed(g[3])}</td>`; };
+    const oiCell = (v, side, traded) => `<td class="oi ${side} ${traded ? '' : 'untraded'}"><i style="width:${((v || 0) / mx * 100).toFixed(1)}%"></i><span>${lakhC(v)}</span></td>`;
+    box.innerHTML = card(`${fmt(rows.length, 0)} strikes${optState.range ? ` <span class="muted" style="font-weight:400;font-size:13px">of ${o.rows.length}</span>` : ''}`, `
+      <div class="tbl-wrap"><table class="chain"><thead><tr><th colspan="${3 + act.length}" class="side c">Calls</th><th></th><th colspan="${3 + act.length}" class="side p">Puts</th></tr>
+      <tr><th>OI</th><th>IV</th>${act.map(g => `<th title="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th title="${esc(g[2])}">${g[1]}</th>`).join('')}<th>IV</th><th>OI</th></tr></thead>
+      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : fmt(r.cIV * 100, 1)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${na(r.cP, 2)}</td>
+        <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${na(r.pP, 2)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : fmt(r.pIV * 100, 1)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
+      <div class="chain-k"><span><i class="itm"></i>In the money</span><span><i class="atm"></i>At the money</span>${o.real ? '<span class="untraded">Dimmed: no trade today, settlement price</span>' : ''}<span>OI in contracts (L = lakh)</span></div>`, 'c12',
+      `<div class="chain-tools">${segBtns('og', GK.map(g => [g[0], g[1]]), '')}${rangeBtns}</div>`);
+    box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.title = GK.find(g => g[0] === b.dataset.og)[2]; b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
+  } else if (t === 'oi') {
+    const rows = near(o.rows), tc = o.rows.reduce((a, r) => a + (r.cOI || 0), 0), tp = o.rows.reduce((a, r) => a + (r.pOI || 0), 0);
+    const topC = [...o.rows].sort((a, b) => (b.cOI || 0) - (a.cOI || 0))[0], topP = [...o.rows].sort((a, b) => (b.pOI || 0) - (a.pOI || 0))[0];
+    box.innerHTML = card('Open interest by strike', `<div id="oOI"></div><dl class="kpi" style="margin-top:12px"><div><dt>Total call OI</dt><dd class="num">${lakhC(tc)}</dd></div><div><dt>Total put OI</dt><dd class="num">${lakhC(tp)}</dd></div><div><dt>Biggest call wall</dt><dd class="num">${fmt(topC.k, 0)}</dd></div><div><dt>Biggest put wall</dt><dd class="num">${fmt(topP.k, 0)}</dd></div></dl>`, 'c12', `<div class="chain-tools"><div class="keys"><span><i style="background:#C0612B"></i>Calls</span><span><i style="background:#2E8B6E"></i>Puts</span></div>${rangeBtns}</div>`)
+      + card('Put-call ratio by day', '<div id="oPCR"></div>', 'c6') + card(term('FII index futures', 'Share of foreign institutions’ index futures that are long. Below 50 means more shorts than longs.') + ' long vs short', '<div id="oFII"></div>', 'c6');
+    barChart($('#oOI'), rows.map(r => ({label: fmt(r.k, 0), a: (r.cOI || 0) / 1e5, b: (r.pOI || 0) / 1e5})), {group: true, colors: ['#C0612B', '#2E8B6E'], names: ['Calls', 'Puts'], dp: 2, suf: 'L', h: 260, marker: fmt(o.atm, 0), markerLabel: 'ATM ' + fmt(o.atm, 0), label: 'Open interest by strike'});
+    const ph = o.hist.filter(p => p.pcr_oi != null);
+    barChart($('#oPCR'), ph.map(p => ({label: dlabel(Date.parse(p.day + 'T00:00:00Z')), v: p.pcr_oi - 1, color: p.pcr_oi >= 1 ? '#2E8B6E' : '#C0612B'})), {dp: 2, tip: r => 'PCR <b>' + fmt(r.v + 1, 2) + '</b>', label: 'Put-call ratio minus one'});
+    barChart($('#oFII'), fiiFut().map(([d, l]) => ({label: d, a: l, b: 100 - l})), {group: true, colors: ['#2E8B6E', '#C0612B'], names: ['Long', 'Short'], suf: '%', h: 200, label: 'FII long and short share'});
+  } else if (t === 'smile') {
+    const rows = near(o.rows);
+    box.innerHTML = card('Implied volatility by strike', '<div id="oSmile"></div>', 'c12', rangeBtns);
+    xyChart($('#oSmile'), rows.map(r => r.k), [{name: 'Calls', color: '#C0612B', v: rows.map(r => r.cIV == null ? NaN : r.cIV * 100)}, {name: 'Puts', color: '#2E8B6E', v: rows.map(r => r.pIV == null ? NaN : r.pIV * 100)}],
+      {yf: v => fmt(v, 1) + '%', xname: 'Strike', marks: [{x: o.atm, label: 'ATM'}], label: 'Volatility smile'});
+  } else if (t === 'pain') {
+    const cv = near(o.pain ? o.pain.curve : []);
+    box.innerHTML = card(term('Writer payout by settlement', 'What option writers would owe buyers if the index settled at each level. The lowest point is max pain.'), '<div id="oPain"></div>', 'c12', rangeBtns);
+    xyChart($('#oPain'), cv.map(p => p[0]), [{name: 'Payout', color: '#2B5CA6', v: cv.map(p => p[1] / 1e7)}], {yf: v => '₹' + fmt(v, 0) + ' cr', xname: 'Settle at', marks: [{x: o.pain.k, label: 'Max pain ' + fmt(o.pain.k, 0), color: 'var(--accent)'}, {x: o.fwd, label: 'Forward', row: 1}], label: 'Writer payout by settlement level'});
+  } else if (t === 'gamma') {
+    const pts = near(o.gamma.points);
+    box.innerHTML = card(term('Gamma exposure by strike', 'Dealer gamma by strike, assuming dealers are long calls and short puts (bhavcopy cannot show who holds what). Positive gamma tends to damp moves, negative to amplify them.'), `<div id="oGam"></div><dl class="kpi" style="margin-top:12px"><div><dt>Net gamma</dt><dd class="num ${tone(o.gamma.total)}">${o.gamma.total >= 0 ? 'Positive' : 'Negative'}</dd></div><div><dt>Gamma flip</dt><dd class="num">${na(o.gamma.flip, 0)}</dd></div></dl>`, 'c12', rangeBtns);
+    barChart($('#oGam'), pts.map(([k, e]) => ({label: fmt(k, 0), v: e / 1e7, color: e >= 0 ? '#2E8B6E' : '#C0612B'})), {dp: 0, suf: ' cr', marker: fmt(o.atm, 0), markerLabel: 'ATM', label: 'Gamma exposure by strike'});
+  } else if (t === 'hist') {
+    const H = o.hist.filter(p => p.atm_iv != null || p.straddle != null);
+    box.innerHTML = H.length < 2 ? card('Straddle and implied volatility', '<p class="muted">Needs a few sessions of history.</p>') : card('ATM implied volatility, by day', '<div id="oIVh"></div>', 'c6') + card('ATM straddle price, by day', '<div id="oStr"></div>', 'c6');
+    if (H.length >= 2) {
+      const n = Math.max(2, N - DATES.findIndex(d => d >= Date.parse(H[0].day + 'T00:00:00Z')));
+      multiChart($('#oIVh'), [{name: 'ATM IV', color: '#8A4FB0', vals: alignSeries(H.map(p => p.day), H.map(p => p.atm_iv == null ? null : p.atm_iv * 100))}], n, {suf: '%', dp: 0, tdp: 1, label: 'ATM implied volatility'});
+      multiChart($('#oStr'), [{name: 'Straddle', color: '#2B5CA6', vals: alignSeries(H.map(p => p.day), H.map(p => p.straddle))}], n, {dp: 0, tdp: 1, label: 'ATM straddle price'});
+    }
+  } else if (t === 'build') {
+    box.innerHTML = ''; optionTools(o.c);
+  }
+  box.querySelectorAll('[data-or]').forEach(b => b.onclick = () => { optState.range = +b.dataset.or; optView(o); });
 }
 
 /* ---------- daily brief ---------- */
@@ -1555,11 +1795,12 @@ function initSearch() {
   const close = () => { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); sel = -1; };
   const render = () => {
     const q = inp.value.trim().toLowerCase(); if (!q) return close();
-    items = STOCKS.filter(s => s.name.toLowerCase().includes(q) || s.sym.toLowerCase().startsWith(q)).sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || b.mcap - a.mcap).slice(0, 7);
+    items = (SCR_ALL || STOCKS).filter(s => s.name.toLowerCase().includes(q) || s.sym.toLowerCase().startsWith(q)).sort((a, b) => (b.sym.toLowerCase() === q) - (a.sym.toLowerCase() === q) || (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || ((b.mcap ?? b.to ?? 0) - (a.mcap ?? a.to ?? 0))).slice(0, 7);
     list.innerHTML = items.length ? items.map((s, i) => `<li role="option" id="o${i}" aria-selected="${i === sel}" data-i="${i}"><span class="s-name">${esc(s.name)}</span><span class="s-meta">${esc(s.sym)} · ${esc(s.sector)}</span><span class="s-px num">₹${fmt(s.price)}<br><span class="${tone(s.chg)}">${sgn(s.chg, 2, '%')}</span></span></li>`).join('') : `<li class="empty">No company matches "${esc(inp.value)}"</li>`;
     list.hidden = false; inp.setAttribute('aria-expanded', 'true');
   };
-  const go = i => { const s = items[i]; if (!s) return; inp.value = ''; close(); inp.blur(); location.hash = 'stock-' + s.slug; };
+  const go = i => { const s = items[i]; if (!s) return; inp.value = ''; close(); inp.blur(); location.hash = coHref(s).slice(1); };
+  inp.addEventListener('focus', () => { if (SCR_ALL) loadCo(); });
   inp.addEventListener('input', () => { sel = -1; render(); });
   inp.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, items.length - 1); render(); e.preventDefault(); }
@@ -1610,7 +1851,8 @@ async function route() {
   else if (h === 'brief') viewBrief();
   else viewHome();
   window.scrollTo(0, 0);
-  document.title = h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 MarketMatrix' : 'MarketMatrix Pulse';
+  const rr = h.startsWith('stock-') && SCR_ALL ? realRow(BY[h.slice(6)] ? BY[h.slice(6)].sym : decodeURIComponent(h.slice(6))) : null;
+  document.title = rr ? rr.name + ' \u00b7 MarketMatrix' : h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 MarketMatrix' : 'MarketMatrix Pulse';
   updateStream();
 }
 /* prefetch a page's data when the pointer rests on its link, so the click feels instant */
@@ -1693,7 +1935,8 @@ const tipAt = (e, el) => { GT.innerHTML = el.getAttribute('data-tip'); GT.style.
 document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); else GT.style.opacity = 0; }, {passive: true});
 document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); });
 document.addEventListener('scroll', () => { GT.style.opacity = 0; }, {passive: true});
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }), 150); });
+function redrawCharts(root = document) { root.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._xy) xyChart(b, ...b._xy); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }); }
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => redrawCharts(), 150); });
 initSearch();
 route();
 })();
