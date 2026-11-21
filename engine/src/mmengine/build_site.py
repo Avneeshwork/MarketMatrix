@@ -17,6 +17,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 import time
 from collections.abc import Iterable, Mapping, Sequence
@@ -63,12 +64,51 @@ def refresh_manifests(trees: Iterable[str] = MANIFEST_TREES) -> None:
         try:
             body = store.get(landing_reader.remote_key(relative))
         except Exception as exc:
-            log(f"manifest {relative}: not read ({type(exc).__name__})")
-            continue
+            if tree != "nse":
+                log(f"manifest {relative}: not read ({type(exc).__name__})")
+                continue
+            # The NSE manifest is not uploaded with the files: list them instead.
+            body = listed_manifest(store, storage.store_and_config()[1].prefix)
+            log(f"manifest {relative}: not in the bucket ({type(exc).__name__}); built from a listing")
         target = landing_reader.LANDING_ROOT / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
         log(f"manifest {relative}: {body.count(b'\n'):,} entries")
+
+
+NSE_SEGMENTS = ("cm", "indices", "delivery", "participant_oi")
+"""The NSE segments the site reads by trade date; F&O is listed on its own."""
+
+_LANDED = re.compile(r"^(?P<day>\d{4}-\d{2}-\d{2})_(?P<fmt>[a-z]+)\.[A-Za-z0-9]+$")
+
+
+def manifest_rows(keys: Iterable[str], prefix: str) -> list[dict[str, str]]:
+    """Manifest rows (segment, trade date, path) for landed NSE files, from
+    bucket keys such as `nse/cm/2026/11/2026-11-20_udiff.zip`. Anything that
+    is not a dated landed file is left out."""
+    latest: dict[tuple[str, str], dict[str, str]] = {}
+    for key in keys:
+        if not key.startswith(prefix):
+            continue
+        path = key[len(prefix) :]
+        segment, _, rest = path.partition("/")
+        match = _LANDED.match(rest.rsplit("/", 1)[-1])
+        if segment not in NSE_SEGMENTS or not match:
+            continue
+        latest[(segment, match["day"])] = {
+            "segment": segment,
+            "trade_date": match["day"],
+            "path": path,
+            "file_format": match["fmt"],
+        }
+    return [latest[k] for k in sorted(latest)]
+
+
+def listed_manifest(store: Any, prefix: str) -> bytes:
+    keys: list[str] = []
+    for segment in NSE_SEGMENTS:
+        keys.extend(store.list_sizes(f"{prefix}{segment}/"))
+    return b"".join(json.dumps(row).encode() + b"\n" for row in manifest_rows(keys, prefix))
 
 
 def read_fresh(relative: str) -> bytes:
