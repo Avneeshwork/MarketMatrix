@@ -304,3 +304,10 @@ footer p{margin:0;max-width:95ch}
 .skel{border-radius:10px;background:linear-gradient(90deg,var(--sunk),#fff,var(--sunk));background-size:200% 100%;animation:sk 1.1s linear infinite}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 @media (max-width:760px){.live-btn{margin-left:0}}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.calc label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.calc input,.calc select,.legs select,.legs input{height:32px;border:1px solid var(--line-strong);border-radius:7px;padding:0 8px;font:13.5px var(--text);background:var(--card);color:var(--ink);min-width:0}
+.legs input{width:64px}.legs td{padding:6px 8px}
+.calc input:focus,.calc select:focus,.legs select:focus,.legs input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.btn.ghost[disabled]{opacity:.45;cursor:not-allowed}
+#oTools .seg{flex-wrap:wrap}

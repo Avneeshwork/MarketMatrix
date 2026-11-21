@@ -619,7 +619,7 @@ function rrgChart(box) {
 /* ---------- options ---------- */
 const optState = {k: 'nifty', view: 'oi'};
 function chain(k) {
-  const c = k === 'nifty' ? {spot: IDX.nifty.v, step: 100, cPk: 26500, pPk: 25900, w: 550, sc: 1.6, iv: 11.8, name: 'Nifty 50', exp: 'Tue 24 Nov 2026 (weekly)'} : {spot: IDX.bank.v, step: 500, cPk: 60000, pPk: 58500, w: 2200, sc: .9, iv: 13.6, name: 'Bank Nifty', exp: 'Tue 24 Nov 2026 (monthly)'};
+  const c = k === 'nifty' ? {spot: IDX.nifty.v, step: 100, cPk: 26500, pPk: 25900, w: 550, sc: 1.6, iv: 11.8, name: 'Nifty 50', exp: 'Tue 24 Nov 2026 (weekly)', days: 4, lot: 75} : {spot: IDX.bank.v, step: 500, cPk: 60000, pPk: 58500, w: 2200, sc: .9, iv: 13.6, name: 'Bank Nifty', exp: 'Tue 24 Nov 2026 (monthly)', days: 4, lot: 35};
   const r = rng(hash('opt' + k)), atm = Math.round(c.spot / c.step) * c.step, rows = [];
   for (let i = -9; i <= 9; i++) {
     const s = atm + i * c.step, rb = s % (c.step * 5) === 0 ? 1.35 : 1, m = (s - c.spot) / c.spot;
@@ -630,6 +630,101 @@ function chain(k) {
   let mp = rows[0].s, best = Infinity; rows.forEach(X => { const pain = rows.reduce((a, x) => a + x.call * Math.max(0, X.s - x.s) + x.put * Math.max(0, x.s - X.s), 0); if (pain < best) { best = pain; mp = X.s; } });
   const pcr = tp / tc, rr = rng(hash('pcr' + k)), trend = [pcr]; for (let i = 1; i < 30; i++) trend.unshift(Math.max(.6, trend[0] - gauss(rr) * .05));
   return Object.assign(c, {rows, tc, tp, mp, pcr, atm, trend, atmIv: rows.find(x => x.s === atm).iv});
+}
+
+/* ---------- options tools, ported from EulerLab (options/iv.py, PayoffBuilder.tsx, market_pulse.expected_move) ---------- */
+const ncdf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x / 2); return x >= 0 ? .5 * (1 + y) : .5 * (1 - y); };
+const npdf = x => Math.exp(-.5 * x * x) / Math.sqrt(2 * Math.PI);
+function b76(F, K, T, v, D, right) { if (T <= 0 || v <= 0) return D * Math.max(right === 'CE' ? F - K : K - F, 0); const st = Math.sqrt(T), d1 = (Math.log(F / K) + .5 * v * v * T) / (v * st), d2 = d1 - v * st; return right === 'CE' ? D * (F * ncdf(d1) - K * ncdf(d2)) : D * (K * ncdf(-d2) - F * ncdf(-d1)); }
+function greeks(F, K, T, v, D, right) {
+  if (T <= 0 || v <= 0 || F <= 0 || K <= 0) return null;
+  const st = Math.sqrt(T), d1 = (Math.log(F / K) + .5 * v * v * T) / (v * st), pdf = npdf(d1), r = D > 0 ? -Math.log(D) / T : 0;
+  return {delta: right === 'CE' ? D * ncdf(d1) : -D * ncdf(-d1), gamma: D * pdf / (F * v * st), vega: D * F * pdf * st / 100, theta: (r * b76(F, K, T, v, D, right) - D * F * pdf * v / (2 * st)) / 365};
+}
+function impliedVol(price, F, K, T, D, right) {
+  if (price <= 0 || T <= 0) return null; if (price < D * Math.max(right === 'CE' ? F - K : K - F, 0) - 1e-9 || price > b76(F, K, T, 5, D, right)) return null;
+  let lo = 1e-4, hi = 5; for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (b76(F, K, T, m, D, right) < price) lo = m; else hi = m; } return (lo + hi) / 2;
+}
+const payoffAt = (legs, settle) => legs.reduce((a, l) => { const v = l.right === 'CE' ? Math.max(settle - l.strike, 0) : Math.max(l.strike - settle, 0); return a + (l.side === 'buy' ? v - l.prem : l.prem - v) * l.lots; }, 0);
+function payoffChart(box, legs, c) {
+  const W = Math.max(300, Math.round(box.clientWidth || 720)), H = W < 500 ? 220 : 260, L = 8, R = 66, T = 12, B = 26, lo = c.rows[0].s, hi = c.rows[c.rows.length - 1].s, n = 120;
+  const xs = Array.from({length: n + 1}, (_, i) => lo + (hi - lo) * i / n), ys = xs.map(x => payoffAt(legs, x) * c.lot);
+  const y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys), pad = (y1 - y0) * .1 || 1, ylo = y0 - pad, yhi = y1 + pad, pw = W - L - R, ph = H - T - B;
+  const X = x => L + (x - lo) / (hi - lo) * pw, Y = v => T + (yhi - v) / (yhi - ylo) * ph, ticks = niceTicks(ylo, yhi, 4);
+  const pts = xs.map((x, i) => X(x).toFixed(1) + ',' + Y(ys[i]).toFixed(1)).join(' ');
+  const be = []; for (let i = 1; i <= n; i++) if (Math.sign(ys[i]) !== Math.sign(ys[i - 1]) && ys[i - 1] !== 0) be.push(xs[i - 1] + (xs[i] - xs[i - 1]) * (-ys[i - 1]) / (ys[i] - ys[i - 1]));
+  box.className = 'chart-box n';
+  box.innerHTML = legs.length ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Payoff at expiry">
+    <defs><clipPath id="pUp"><rect x="0" y="0" width="${W}" height="${Y(0)}"/></clipPath><clipPath id="pDn"><rect x="0" y="${Y(0)}" width="${W}" height="${H}"/></clipPath></defs>
+    ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${v < 0 ? '−' : ''}₹${fmt(Math.abs(v) / 1000, 0)}k</text>`).join('')}
+    ${(W < 500 ? [0, .5, 1] : [0, .25, .5, .75, 1]).map((f, j, a) => `<text class="tk" x="${X(lo + f * (hi - lo)).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === a.length - 1 ? 'end' : 'middle'}">${fmt(lo + f * (hi - lo), 0)}</text>`).join('')}
+    <polygon points="${X(lo)},${Y(0)} ${pts} ${X(hi)},${Y(0)}" fill="var(--up)" opacity=".14" clip-path="url(#pUp)"/>
+    <polygon points="${X(lo)},${Y(0)} ${pts} ${X(hi)},${Y(0)}" fill="var(--down)" opacity=".14" clip-path="url(#pDn)"/>
+    <line x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="1"/>
+    <line x1="${X(c.spot)}" x2="${X(c.spot)}" y1="${T}" y2="${T + ph}" stroke="var(--muted)" stroke-dasharray="4 4"/><text class="tk" x="${X(c.spot) + 4}" y="${T + 10}">Spot</text>
+    <polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>` : '<p class="note">Add a leg to see its payoff.</p>';
+  box._pay = [legs, c];
+  const z = payoffAt(legs, 0) * c.lot, up = ys[n] - ys[n - 1];
+  return {maxP: Math.max(z, ...ys), maxL: Math.min(z, ...ys), openUp: legs.length > 0 && up > 1e-9, openDn: legs.length > 0 && up < -1e-9, be};
+}
+const PRESETS = {
+  call: c => [{side: 'buy', right: 'CE', strike: c.atm, lots: 1}],
+  put: c => [{side: 'buy', right: 'PE', strike: c.atm, lots: 1}],
+  bull: c => [{side: 'buy', right: 'CE', strike: c.atm, lots: 1}, {side: 'sell', right: 'CE', strike: c.atm + 2 * c.step, lots: 1}],
+  straddle: c => [{side: 'buy', right: 'CE', strike: c.atm, lots: 1}, {side: 'buy', right: 'PE', strike: c.atm, lots: 1}],
+  condor: c => [{side: 'sell', right: 'PE', strike: c.atm - 2 * c.step, lots: 1}, {side: 'buy', right: 'PE', strike: c.atm - 4 * c.step, lots: 1}, {side: 'sell', right: 'CE', strike: c.atm + 2 * c.step, lots: 1}, {side: 'buy', right: 'CE', strike: c.atm + 4 * c.step, lots: 1}],
+};
+function optionTools(c) {
+  const T = c.days / 365, D = Math.exp(-.065 * T), prem = (k, r) => { const row = c.rows.find(x => x.s === k); return b76(c.spot, k, T, (row ? row.iv : c.atmIv) / 100, D, r); };
+  const straddle = prem(c.atm, 'CE') + prem(c.atm, 'PE');
+  if (!optState.legs || optState.legsFor !== c.name) { optState.legs = PRESETS.straddle(c); optState.legsFor = c.name; optState.preset = 'straddle'; }
+  const strikeOpts = sel => c.rows.map(x => `<option value="${x.s}"${x.s === sel ? ' selected' : ''}>${fmt(x.s, 0)}</option>`).join('');
+  const box = $('#oTools');
+  box.innerHTML = `
+  <section class="card c12"><div class="card-h"><div><h2>${term('Expected move', 'The at-the-money straddle price: the call plus the put at the strike nearest spot. Option prices imply the market expects a move of roughly this size by expiry, in either direction.')} to expiry</h2><div class="sub">What the at-the-money straddle prices in. It says how big a move, not which way.</div></div></div>
+    <dl class="kpi"><div><dt>Straddle at ${fmt(c.atm, 0)}</dt><dd class="num">₹${fmt(straddle, 1)}</dd></div><div><dt>As % of spot</dt><dd class="num">±${fmt(straddle / c.spot * 100, 2)}%</dd></div><div><dt>Implied range by expiry</dt><dd class="num">${fmt(c.spot - straddle, 0)} to ${fmt(c.spot + straddle, 0)}</dd></div><div><dt>Days to expiry</dt><dd class="num">${c.days}</dd></div></dl></section>
+  <section class="card c7"><div class="card-h"><div><h2>Payoff at expiry</h2><div class="sub">Build a position from the chain and see what it pays at each closing level. Learning tool, not a trade idea.</div></div>
+    ${segBtns('op', [['call', 'Long call'], ['put', 'Long put'], ['bull', 'Bull spread'], ['straddle', 'Straddle'], ['condor', 'Iron condor']], optState.preset)}</div>
+    <div id="oPay"></div>
+    <dl class="kpi" id="oPayK" style="margin-top:10px"></dl>
+    <div class="tbl-wrap"><table class="legs"><thead><tr><th>Side</th><th>Type</th><th>Strike</th><th>Lots</th><th>Premium</th><th></th></tr></thead><tbody>${optState.legs.map((l, i) => `<tr data-leg="${i}">
+      <td><select data-f="side" aria-label="Buy or sell"><option value="buy"${l.side === 'buy' ? ' selected' : ''}>Buy</option><option value="sell"${l.side === 'sell' ? ' selected' : ''}>Sell</option></select></td>
+      <td><select data-f="right" aria-label="Call or put"><option value="CE"${l.right === 'CE' ? ' selected' : ''}>Call</option><option value="PE"${l.right === 'PE' ? ' selected' : ''}>Put</option></select></td>
+      <td><select data-f="strike" aria-label="Strike">${strikeOpts(l.strike)}</select></td>
+      <td><input data-f="lots" type="number" min="1" max="20" value="${l.lots}" aria-label="Lots"></td>
+      <td class="num">₹${fmt(prem(l.strike, l.right), 1)}</td><td><button class="chip" data-del="${i}" type="button" aria-label="Remove leg">Remove</button></td></tr>`).join('')}</tbody></table></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ghost" id="addLeg" type="button"${optState.legs.length >= 6 ? ' disabled' : ''}>Add a leg</button><span class="note">Lot size ${c.lot}. Premiums are priced from the smile above.</span></div></section>
+  <section class="card c5"><div class="card-h"><div><h2>Option price and Greeks</h2><div class="sub">Black-76, the model NSE uses for index options</div></div></div>
+    <div class="calc">
+      <label>Type<select id="gR"><option value="CE">Call</option><option value="PE">Put</option></select></label>
+      <label>Strike<select id="gK">${strikeOpts(c.atm)}</select></label>
+      <label>Spot<input id="gF" type="number" step="any" value="${c.spot.toFixed(2)}"></label>
+      <label>Days to expiry<input id="gT" type="number" min="0" max="400" value="${c.days}"></label>
+      <label>Implied vol %<input id="gV" type="number" step="0.1" min="0.1" max="300" value="${c.atmIv.toFixed(1)}"></label>
+      <label>Or a market price<input id="gP" type="number" step="any" placeholder="Solve for vol"></label>
+    </div>
+    <dl class="kpi" id="gOut" style="margin-top:14px"></dl>
+    <p class="note">${term('Delta', 'How much the option price moves for a 1 point move in the index.')}, ${term('gamma', 'How fast delta changes as the index moves.')}, ${term('vega', 'Price change for a 1 point change in implied volatility.')} and ${term('theta', 'Price lost per calendar day if nothing else changes.')} are per unit of the index.</p></section>`;
+  const leg = () => optState.legs.map(l => ({...l, prem: prem(l.strike, l.right)}));
+  const drawPay = () => {
+    const r = payoffChart($('#oPay'), leg(), c), cash = leg().reduce((a, l) => a + (l.side === 'buy' ? -l.prem : l.prem) * l.lots, 0) * c.lot;
+    $('#oPayK').innerHTML = optState.legs.length ? `<div><dt>${cash < 0 ? 'Premium paid' : 'Premium received'}</dt><dd class="num">₹${fmt(Math.abs(cash), 0)}</dd></div><div><dt>Max profit</dt><dd class="num up">${r.openUp ? 'Unlimited' : '₹' + fmt(r.maxP, 0)}</dd></div><div><dt>Max loss</dt><dd class="num down">${r.openDn ? 'Unlimited' : '₹' + fmt(Math.abs(r.maxL), 0)}</dd></div><div><dt>Break-even</dt><dd class="num">${r.be.length ? r.be.map(x => fmt(x, 0)).join(' / ') : 'None'}</dd></div>` : '';
+  };
+  drawPay();
+  const redraw = () => optionTools(c);
+  box.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { optState.preset = b.dataset.op; optState.legs = PRESETS[b.dataset.op](c); redraw(); });
+  box.querySelectorAll('tr[data-leg] [data-f]').forEach(el => el.onchange = () => { const l = optState.legs[+el.closest('tr').dataset.leg], f = el.dataset.f; l[f] = f === 'strike' ? +el.value : f === 'lots' ? Math.max(1, Math.min(20, Math.round(+el.value) || 1)) : el.value; optState.preset = ''; redraw(); });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { optState.legs.splice(+b.dataset.del, 1); optState.preset = ''; redraw(); });
+  $('#addLeg').onclick = () => { optState.legs.push({side: 'buy', right: 'CE', strike: c.atm, lots: 1}); optState.preset = ''; redraw(); };
+  const calc = () => {
+    const R = $('#gR').value, K = +$('#gK').value, F = +$('#gF').value, d = Math.max(0, +$('#gT').value), t = d / 365, Df = Math.exp(-.065 * t), P = +$('#gP').value;
+    let v = +$('#gV').value / 100, solved = '';
+    if (P > 0) { const iv = impliedVol(P, F, K, t, Df, R); if (iv === null) { $('#gOut').innerHTML = '<div><dt>Implied vol</dt><dd>No volatility fits that price</dd></div>'; return; } v = iv; solved = `<div><dt>Implied vol</dt><dd class="num">${fmt(iv * 100, 2)}%</dd></div>`; }
+    const g = greeks(F, K, t, v, Df, R), px = b76(F, K, t, v, Df, R);
+    $('#gOut').innerHTML = solved + `<div><dt>Model price</dt><dd class="num">₹${fmt(px, 2)}</dd></div>` + (g ? `<div><dt>Delta</dt><dd class="num">${g.delta.toFixed(3)}</dd></div><div><dt>Gamma</dt><dd class="num">${g.gamma.toFixed(5)}</dd></div><div><dt>Vega</dt><dd class="num">${g.vega.toFixed(2)}</dd></div><div><dt>Theta / day</dt><dd class="num">${g.theta.toFixed(2)}</dd></div>` : '<div><dt>Greeks</dt><dd>Not defined at expiry</dd></div>');
+  };
+  ['#gR', '#gK', '#gF', '#gT', '#gV', '#gP'].forEach(id => $(id).addEventListener('input', calc));
+  calc();
 }
 const FIIFUT = [[9, 31], [10, 30], [11, 32], [12, 29], [13, 31], [16, 33], [17, 34], [18, 37], [19, 40], [20, 43]];
 function viewOptions() {
@@ -646,9 +741,11 @@ function viewOptions() {
     <section class="card c6"><div class="card-h"><div><h2>${term('Volatility smile', 'Implied volatility at each strike. Lower strikes usually carry higher volatility because investors pay more for downside protection.')}</h2><div class="sub">Implied volatility by strike, %</div></div></div><div id="oIV"></div></section>
     <section class="card c12"><div class="card-h"><div><h2>${term('FII positioning in index futures', 'Share of foreign institutions’ index futures open interest that is long. Below 50% means they hold more shorts than longs.')}</h2><div class="sub">FII long positions as % of their total index futures, last 10 sessions</div></div></div><div id="oFII"></div></section>
   </div>
-  <p class="facts">F&O data is shown as market context only, never as a signal. All numbers are sample data.</p>`;
+  <div class="page-h" style="margin-top:28px"><div><h2 style="margin:0">Learn with the chain</h2><p>Tools built on the same chain. They do the arithmetic; the decisions stay yours.</p></div></div>
+  <div class="grid" id="oTools"></div>
+  <p class="facts">F&O data is shown as market context only, never as a signal. Options can lose their whole premium, and selling options can lose more than the premium received. All numbers are sample data.</p>`;
   const oi = () => barChart($('#oOI'), c.rows.map(x => ({label: fmt(x.s, 0), a: optState.view === 'oi' ? x.call : x.dc, b: optState.view === 'oi' ? x.put : x.dp})), {group: true, colors: ['#C0612B', '#2E8B6E'], dp: 1, h: 260, marker: fmt(c.atm, 0), markerLabel: 'Spot ' + fmt(c.spot, 0), label: 'Open interest by strike'});
-  oi();
+  oi(); optionTools(c);
   const pcrBox = $('#oPCR'); barChart(pcrBox, c.trend.map((v, i) => ({label: dlabel(DATES[N - 30 + i]), v: v - 1, color: v >= 1 ? '#2E8B6E' : '#C0612B'})), {dp: 2, label: 'Put-call ratio minus one'});
   barChart($('#oIV'), c.rows.map(x => ({label: fmt(x.s, 0), v: x.iv, color: x.s === c.atm ? 'var(--accent)' : '#B9C6DD'})), {dp: 0, suf: '%', floor: Math.floor(Math.min(...c.rows.map(x => x.iv)) - 1), label: 'Implied volatility by strike'});
   barChart($('#oFII'), FIIFUT.map(([d, l]) => ({label: d + ' Nov', a: l, b: 100 - l})), {group: true, colors: ['#2E8B6E', '#C0612B'], suf: '%', h: 200, label: 'FII long and short share'});
@@ -797,7 +894,7 @@ function setLive(on) {
 }
 $('#liveBtn').onclick = () => setLive(!LIVE.on);
 window.addEventListener('hashchange', route);
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); }), 150); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }), 150); });
 initSearch();
 route();
 })();
