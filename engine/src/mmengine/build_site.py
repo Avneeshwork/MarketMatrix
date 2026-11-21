@@ -432,7 +432,7 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
         "as_of": as_of,
         "files": len(written) + 1,
         "seconds": round(time.monotonic() - started, 1),
-        "source": "NSE end-of-day files, read from the MarketMatrix Backblaze bucket",
+        "source": "NSE end-of-day files, read from the InsideMarket Backblaze bucket",
     }
     put("meta", meta)
     log(f"wrote {len(written)} files to {out} in {meta['seconds']} s (data as of {as_of})")

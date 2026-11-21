@@ -1,4 +1,4 @@
-/* MarketMatrix Pulse mockup. Vanilla JS, no libraries.
+/* InsideMarket Pulse mockup. Vanilla JS, no libraries.
    ALL DATA IS SAMPLE DATA, generated deterministically below so the mockup is
    self-contained. In production every number comes from the nightly export,
    pages are pre-rendered at build time, and the screener queries a
@@ -684,7 +684,7 @@ function viewCompany(slug) {
     <section class="card c12 sec" id="s-dl"><div class="card-h"><div><h2>${term('Delivery', 'Share of traded shares taken into demat accounts rather than squared off the same day. Higher delivery suggests longer-term buying.')} over 10 sessions</h2><div class="sub">% of traded volume</div></div></div>
       <div style="display:flex;align-items:flex-end;gap:8px;height:120px">${del.map((v, i) => `<div style="flex:1;display:grid;gap:4px;justify-items:center;font-size:11.5px" class="num"><span class="muted">${fmt(v, 0)}</span><div style="width:100%;max-width:44px;height:${v * 0.9}px;background:${i === 9 ? 'var(--accent)' : 'var(--accent-soft)'};border-radius:4px 4px 0 0"></div><span class="muted">${MKT.flows[i][0]}</span></div>`).join('')}</div></section>
   </div>
-  <p class="facts">Facts only. MarketMatrix shows no ratings, target prices or buy/sell calls for any company. Figures on this page are sample data for the mockup.</p>`;
+  <p class="facts">Facts only. InsideMarket shows no ratings, target prices or buy/sell calls for any company. Figures on this page are sample data for the mockup.</p>`;
   let days = 250; const draw = () => lineChart($('#coChart'), s.p, days, {label: s.name + ' price', pre: '₹'});
   draw();
   app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -1432,7 +1432,7 @@ async function route() {
   else viewHome();
   window.scrollTo(0, 0);
   const rr = h.startsWith('stock-') && SCR_ALL ? realRow(BY[h.slice(6)] ? BY[h.slice(6)].sym : decodeURIComponent(h.slice(6))) : null;
-  document.title = rr ? rr.name + ' \u00b7 MarketMatrix' : h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 MarketMatrix' : 'MarketMatrix Pulse';
+  document.title = rr ? rr.name + ' \u00b7 InsideMarket' : h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 InsideMarket' : 'InsideMarket Pulse';
   updateStream();
 }
 /* prefetch a page's data when the pointer rests on its link, so the click feels instant */

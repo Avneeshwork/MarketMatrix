@@ -1,6 +1,6 @@
 /**
  * The market brief, drawn from its data. Ported from EulerLab and trimmed for
- * MarketMatrix: it says what happened, never what to do next. Forecasts,
+ * InsideMarket: it says what happened, never what to do next. Forecasts,
  * levels to trade, scenarios, stock ideas, news tone, model notes and the
  * private "books" sections were removed (SEBI: no advice without an RA licence).
  *

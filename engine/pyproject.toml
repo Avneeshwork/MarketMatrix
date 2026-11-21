@@ -1,7 +1,7 @@
 [project]
 name = "mmengine"
 version = "0.1.0"
-description = "MarketMatrix data engine: NSE end-of-day ingest, market context and options analytics."
+description = "InsideMarket data engine: NSE end-of-day ingest, market context and options analytics."
 requires-python = ">=3.12"
 dependencies = ["boto3>=1.35", "numpy>=2.0", "orjson>=3.10", "pyarrow>=17", "python-dotenv>=1.0", "pyyaml>=6.0"]
 

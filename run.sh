@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build MarketMatrix's data from Backblaze and open it on this machine.
+# Build InsideMarket's data from Backblaze and open it on this machine.
 #
 #   ./run.sh               rebuild the data, then serve on http://127.0.0.1:8080
 #   ./run.sh --serve-only  serve what was built last time
@@ -20,7 +20,7 @@ PY=""
 for c in python3.13 python3.12 python3; do
   if command -v "$c" >/dev/null && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 12))'; then PY="$c"; break; fi
 done
-[ -n "$PY" ] || { echo "MarketMatrix needs Python 3.12 or newer."; exit 1; }
+[ -n "$PY" ] || { echo "InsideMarket needs Python 3.12 or newer."; exit 1; }
 
 if [ ! -x .venv/bin/python ]; then "$PY" -m venv .venv; fi
 .venv/bin/python -m pip install -q --upgrade pip

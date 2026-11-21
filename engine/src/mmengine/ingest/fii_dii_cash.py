@@ -216,7 +216,7 @@ def rebuild(
         parsed = parse(payload)
         if parsed is not None:
             out[day] = to_row(parsed, entry.knowledge_time)
-    # EulerLab also backfilled from third-party aggregator pages; MarketMatrix
+    # EulerLab also backfilled from third-party aggregator pages; InsideMarket
     # does not, because those sites do not license their data for republishing.
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".part")

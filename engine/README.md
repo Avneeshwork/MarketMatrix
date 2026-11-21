@@ -1,6 +1,6 @@
-# mmengine: MarketMatrix data engine
+# mmengine: InsideMarket data engine
 
-The Python side of MarketMatrix. It lands NSE end-of-day files, builds the
+The Python side of InsideMarket. It lands NSE end-of-day files, builds the
 market context, options analytics, FII/DII flows and deals and filings, and
 writes the JSON files the public site serves.
 

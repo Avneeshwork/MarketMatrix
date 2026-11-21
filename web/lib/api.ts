@@ -1,9 +1,9 @@
 /**
- * Data client for the MarketMatrix panels.
+ * Data client for the InsideMarket panels.
  *
  * Trimmed from EulerLab's web/lib/api.ts to only the calls and types these
  * panels use. Broker, order, live-money, agent and research endpoints were
- * left behind on purpose. Paths point at the MarketMatrix public data API.
+ * left behind on purpose. Paths point at the InsideMarket public data API.
  */
 
 export type OptionHistoryPoint = {
@@ -389,7 +389,7 @@ export type FiiDiiFlows =
     }
   | { available: false; reason: string; updated_at?: string };
 
-// Every call goes to the MarketMatrix public data API (an edge Worker), never
+// Every call goes to the InsideMarket public data API (an edge Worker), never
 // to a research server. The Worker issues a short-lived session token after a
 // Turnstile check; it is sent on each request so quotas and scrape detection
 // apply per visitor. GETs for the same path already on the wire are shared.

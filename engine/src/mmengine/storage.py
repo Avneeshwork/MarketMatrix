@@ -1,7 +1,7 @@
 """Read-only access to the Backblaze B2 bucket that holds the landed NSE files.
 
-MarketMatrix reads the same bucket EulerLab writes, and only reads it. Use a
-B2 application key made for MarketMatrix that is **read-only** and scoped to
+InsideMarket reads the same bucket EulerLab writes, and only reads it. Use a
+B2 application key made for InsideMarket that is **read-only** and scoped to
 the bucket (and ideally to the `nse/` prefix), never EulerLab's write key.
 
 Settings, all from the environment (never from a committed file):

@@ -2,7 +2,7 @@
   "name": "marketmatrix-web",
   "private": true,
   "version": "0.1.0",
-  "description": "MarketMatrix React panels (ported from EulerLab) and their data client.",
+  "description": "InsideMarket React panels (ported from EulerLab) and their data client.",
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",

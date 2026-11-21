@@ -14,7 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-TITLE = "MarketMatrix Pulse"
+TITLE = "InsideMarket Pulse"
 
 
 def sha(s: str) -> str:

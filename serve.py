@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run MarketMatrix locally: the UI on real data.
+"""Run InsideMarket locally: the UI on real data.
 
     python3 serve.py            # serve what data/public holds
     python3 serve.py --build    # first rebuild the data from Backblaze, then serve
@@ -135,7 +135,7 @@ LIMIT = Limiter()
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "MarketMatrix"
+    server_version = "InsideMarket"
     sys_version = ""
 
     def log_message(self, fmt: str, *args: object) -> None:
@@ -200,7 +200,7 @@ def main() -> int:
     if bootstrap() is None:
         print("No built data yet: the page shows sample numbers. Run with --build to load real data.")
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"MarketMatrix on http://{args.host}:{args.port}  (Ctrl+C to stop)")
+    print(f"InsideMarket on http://{args.host}:{args.port}  (Ctrl+C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

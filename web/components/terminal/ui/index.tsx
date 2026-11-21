@@ -231,7 +231,7 @@ export function Bar({
   );
 }
 
-/** "Last updated 20 Nov 2026, 7:42 PM IST" for any panel. Every MarketMatrix
+/** "Last updated 20 Nov 2026, 7:42 PM IST" for any panel. Every InsideMarket
  *  payload carries `updated_at` (ISO time) so readers always know how fresh a
  *  number is. Shown in India time whatever the reader's own time zone. */
 export function formatUpdated(at: string | null | undefined): string {

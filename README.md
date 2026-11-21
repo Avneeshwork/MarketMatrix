@@ -1,4 +1,4 @@
-# MarketMatrix
+# InsideMarket
 
 A free, educational Indian market site. Phase 1 is **Market Pulse**: an end-of-day dashboard of indices, sectors, FII/DII flows, breadth, delivery and the results calendar. It names no stock to buy or sell.
 

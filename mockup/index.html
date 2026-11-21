@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k8GHOqa4lSo9HP8LxGKq6pZZI423z3xHfE5fkIzGZyU='; connect-src 'self'; style-src 'sha256-9zen8cH9XOSZ0VrlGjCnvLpiLZ2VLJUAvKytrPo5Ivs=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eghdSkzQTqzMeeLYmITfrdthedj1fUOB03TtrCVTZHE='; connect-src 'self'; style-src 'sha256-9zen8cH9XOSZ0VrlGjCnvLpiLZ2VLJUAvKytrPo5Ivs=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -407,7 +407,7 @@ table.chain tbody tr:hover td{background:rgba(43,92,166,.06)}
 .chain-k i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .chain-k i.itm{background:rgba(255,239,161,.9)} .chain-k i.atm{background:var(--accent)}
 </style></head><body><header class="top gutter"><div class="inner">
-  <a class="brand" href="#home" aria-label="MarketMatrix home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MarketMatrix</span></a>
+  <a class="brand" href="#home" aria-label="InsideMarket home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>InsideMarket</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
   <div class="search" role="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -417,8 +417,8 @@ table.chain tbody tr:hover td{background:rgba(43,92,166,.06)}
   </div>
 </div></header>
 <main class="gutter"><div class="inner" id="app"></div></main>
-<p class="fine gutter">Educational only, not investment advice. MarketMatrix is not SEBI-registered.</p>
-<script>/* MarketMatrix Pulse mockup. Vanilla JS, no libraries.
+<p class="fine gutter">Educational only, not investment advice. InsideMarket is not SEBI-registered.</p>
+<script>/* InsideMarket Pulse mockup. Vanilla JS, no libraries.
    ALL DATA IS SAMPLE DATA, generated deterministically below so the mockup is
    self-contained. In production every number comes from the nightly export,
    pages are pre-rendered at build time, and the screener queries a
@@ -1104,7 +1104,7 @@ function viewCompany(slug) {
     <section class="card c12 sec" id="s-dl"><div class="card-h"><div><h2>${term('Delivery', 'Share of traded shares taken into demat accounts rather than squared off the same day. Higher delivery suggests longer-term buying.')} over 10 sessions</h2><div class="sub">% of traded volume</div></div></div>
       <div style="display:flex;align-items:flex-end;gap:8px;height:120px">${del.map((v, i) => `<div style="flex:1;display:grid;gap:4px;justify-items:center;font-size:11.5px" class="num"><span class="muted">${fmt(v, 0)}</span><div style="width:100%;max-width:44px;height:${v * 0.9}px;background:${i === 9 ? 'var(--accent)' : 'var(--accent-soft)'};border-radius:4px 4px 0 0"></div><span class="muted">${MKT.flows[i][0]}</span></div>`).join('')}</div></section>
   </div>
-  <p class="facts">Facts only. MarketMatrix shows no ratings, target prices or buy/sell calls for any company. Figures on this page are sample data for the mockup.</p>`;
+  <p class="facts">Facts only. InsideMarket shows no ratings, target prices or buy/sell calls for any company. Figures on this page are sample data for the mockup.</p>`;
   let days = 250; const draw = () => lineChart($('#coChart'), s.p, days, {label: s.name + ' price', pre: '₹'});
   draw();
   app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -1852,7 +1852,7 @@ async function route() {
   else viewHome();
   window.scrollTo(0, 0);
   const rr = h.startsWith('stock-') && SCR_ALL ? realRow(BY[h.slice(6)] ? BY[h.slice(6)].sym : decodeURIComponent(h.slice(6))) : null;
-  document.title = rr ? rr.name + ' \u00b7 MarketMatrix' : h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 MarketMatrix' : 'MarketMatrix Pulse';
+  document.title = rr ? rr.name + ' \u00b7 InsideMarket' : h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 InsideMarket' : 'InsideMarket Pulse';
   updateStream();
 }
 /* prefetch a page's data when the pointer rests on its link, so the click feels instant */
