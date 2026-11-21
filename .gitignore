@@ -4,3 +4,5 @@ __pycache__/
 .pytest_cache/
 data/
 mockup/dist/
+.env
+.venv/

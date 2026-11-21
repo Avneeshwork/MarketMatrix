@@ -209,7 +209,11 @@ def rebuild(
     for (day, segment), entry in landing.entries().items():
         if segment != SEGMENT or day in out:
             continue
-        parsed = parse(read(f"{TREE}/{entry.path}"))
+        try:
+            payload = read(f"{TREE}/{entry.path}")
+        except Exception:  # unreachable now; the next rebuild tries again
+            continue
+        parsed = parse(payload)
         if parsed is not None:
             out[day] = to_row(parsed, entry.knowledge_time)
     # EulerLab also backfilled from third-party aggregator pages; MarketMatrix
@@ -337,9 +341,8 @@ def summary(held: Sequence[Mapping[str, Any]], *, window: int = 60) -> dict[str,
         ],
         "sources": _sources(held),
         "note": "NSE's provisional figures for the cash market, ₹ crore, published each evening "
-        "for that day only. Days before NSE capture began are backfilled from Trendlyne's "
-        "republication (0.1 crore precision, ADR-099). FII includes FPI. They are revised later "
-        "by NSDL and are context, not a signal: nothing built on them has passed the gate.",
+        "for that day only. FII includes FPI. They are revised later by NSDL. Shown as context, "
+        "not as a signal.",
     }
 
 

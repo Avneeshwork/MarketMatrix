@@ -56,10 +56,12 @@ have. The timeouts in `cloud.py` bound the damage; this removes the reason.
 
 
 def cloud_enabled() -> bool:
-    """Whether a remote bucket may be consulted. MarketMatrix reads its own
-    landing folder only, so this is always False; the hooks stay so a future
-    storage backend can plug in here."""
-    return False
+    """Whether the Backblaze bucket may be consulted: a read-only key is set
+    and `MM_NO_CLOUD` is not."""
+    from mmengine import storage
+
+    off = os.environ.get(OFFLINE_ENV, "").strip().lower() in ("1", "true", "yes")
+    return not off and storage.configured()
 
 
 STORAGE_CONFIG = Path("config/storage.yaml")
@@ -83,8 +85,13 @@ def _store_and_prefix() -> tuple[object, str]:
     the cache this built a fresh boto3 client on every call, and the capability
     matrix calls it repeatedly.
     """
-    msg = "MarketMatrix has no remote bucket configured; data is read from the landing folder"
-    raise CloudUnavailable(msg)
+    from mmengine import storage
+
+    try:
+        store, config = storage.store_and_config()
+        return store, config.prefix
+    except Exception as exc:
+        raise CloudUnavailable(str(exc)) from exc
 
 
 def remote_key(relative: str) -> str:

@@ -32,3 +32,11 @@ The full architecture (trust zones, export allowlist, anti-scraping layers, web 
   trimmed to educational content only.
 
 Every number on the site shows when it was last updated (date and time, IST).
+
+## Run it on your own computer
+
+1. Make a Backblaze application key just for this site: bucket `eulerdata`, prefix `nse/`, **Read Only**.
+2. `cp .env.example .env` and put the key ID and key in `.env`. Never commit `.env` or paste the key anywhere else.
+3. `./run.sh` builds the data from Backblaze (the first run takes a few minutes) and serves the site on http://127.0.0.1:8080. `./run.sh --serve-only` skips the rebuild.
+
+Needs Python 3.12 or newer. The server listens on this machine only. Cards still on sample data say so.

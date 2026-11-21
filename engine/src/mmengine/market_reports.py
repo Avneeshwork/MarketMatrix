@@ -433,10 +433,16 @@ def summarise(landing: Landing, read: Reader) -> dict[str, Any]:
 
 
 def reader(landing_root: Path) -> Reader:
-    """Bytes from the local landing folder. MarketMatrix keeps no remote copy."""
+    """Local bytes when on disk, else the read-only Backblaze copy."""
 
     def read(entry: ManifestEntry) -> bytes:
-        return (landing_root / entry.path).read_bytes()
+        path = landing_root / entry.path
+        if path.exists():
+            return path.read_bytes()
+        from mmengine import storage
+
+        store, config = storage.store_and_config()
+        return store.get(f"{config.prefix}{landing_root.name}/{entry.path}")
 
     return read
 

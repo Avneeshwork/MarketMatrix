@@ -9,8 +9,8 @@
 /* ---------- utilities ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = (x, dp = 2) => Number(x).toLocaleString('en-IN', {minimumFractionDigits: dp, maximumFractionDigits: dp});
-const sgn = (x, dp = 2, suf = '') => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), dp) + suf;
+const fmt = (x, dp = 2) => x == null || !Number.isFinite(Number(x)) ? '—' : Number(x).toLocaleString('en-IN', {minimumFractionDigits: dp, maximumFractionDigits: dp});
+const sgn = (x, dp = 2, suf = '') => x == null || !Number.isFinite(Number(x)) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), dp) + suf;
 const tone = x => x > 0 ? 'up' : x < 0 ? 'down' : 'flat';
 const na = (x, dp = 1, suf = '') => x == null ? '<span class="muted">—</span>' : fmt(x, dp) + suf;
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -109,7 +109,86 @@ const STOCKS = U.map(([slug, sym, name, sector, mcap, n50]) => {
 });
 const BY = Object.fromEntries(STOCKS.map(s => [s.slug, s]));
 const capOf = s => s.mcap >= 100000 ? 'Large' : s.mcap >= 30000 ? 'Mid' : 'Small';
+let MONTHLY_REAL = null;
 const IDX = Object.fromEntries(MKT.indices.map(x => [x.k, Object.assign(x, {p: path(hash(x.k), x.v, x.c, x.r1y, x.vol)})]));
+
+/* ---------- real data ----------
+   The local server (serve.py) puts the night's numbers into the page as a JSON
+   block the browser never runs. Without it (the published mockup) every number
+   stays sample data. Parts with no real source yet stay sample and say so. */
+const REAL = (() => { try { const el = document.getElementById('mm-data'); return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })();
+const SRC = {px: false, opt: false, flows: false, breadth: false};
+const DAYNAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const dayText = iso => { const d = new Date(iso + 'T00:00:00Z'); return `${DAYNAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const timeText = iso => { const o = {}; new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}).formatToParts(new Date(iso)).forEach(x => { o[x.type] = x.value; }); return `${o.weekday} ${o.day} ${o.month} ${o.year}, ${o.hour}:${o.minute} ${String(o.dayPeriod).toUpperCase()}`; };
+if (REAL && REAL.meta) applyReal();
+function alignSeries(days, values) {
+  /* right-align a dated series onto DATES; earlier slots stay NaN (never drawn) */
+  const at = new Map(DATES.map((t, i) => [t, i])), out = new Float64Array(N).fill(NaN);
+  days.forEach((d, i) => { const k = at.get(Date.parse(d + 'T00:00:00Z')); if (k != null && values[i] != null) out[k] = values[i]; });
+  let last = NaN; for (let i = 0; i < N; i++) { if (Number.isFinite(out[i])) last = out[i]; else if (Number.isFinite(last)) out[i] = last; }
+  return out;
+}
+function applyReal() {
+  const ix = REAL.indices;
+  if (ix && ix.days && ix.days.length) {
+    /* real trading days at the end of the calendar, weekdays before them */
+    const real = ix.days.slice(-N).map(d => Date.parse(d + 'T00:00:00Z')), head = N - real.length;
+    const d0 = new Date(real[0]); const back = [];
+    while (back.length < head) { d0.setUTCDate(d0.getUTCDate() - 1); const w = d0.getUTCDay(); if (w && w < 6) back.push(d0.getTime()); }
+    back.reverse().concat(real).forEach((t, i) => { DATES[i] = t; });
+    const MAP = {nifty: ['Nifty 50', 'Nifty 50'], sensex: ['Nifty 500', 'Nifty 500'], bank: ['Nifty Bank', 'Bank Nifty'], mid: ['Nifty Midcap 150', 'Nifty Midcap 150'], small: ['Nifty Smallcap 250', 'Nifty Smallcap 250'], vix: ['India VIX', 'India VIX']};
+    MKT.indices.forEach(x => {
+      const [src, label] = MAP[x.k] || [], col = src && ix.closes[src];
+      if (!col) return;
+      x.name = label; x.p = alignSeries(ix.days, col); x.real = true;
+      const vals = col.filter(v => v != null); x.v = vals[vals.length - 1]; x.c = vals.length > 1 ? (x.v / vals[vals.length - 2] - 1) * 100 : 0;
+    });
+    SRC.px = true;
+  }
+  const meta = REAL.meta; if (meta.as_of) MKT.date = dayText(meta.as_of);
+  const rows = (REAL.stocks && REAL.stocks.rows) || [], bySym = new Map(rows.map(r => [r.s, r]));
+  STOCKS.forEach(st => {
+    const r = bySym.get(st.sym); if (!r) return;
+    st.real = true; st.price = r.c; st.chg = r.d1 ?? 0; st.r1y = r.y1 ?? NaN; st.hi = r.hi ?? st.hi; st.lo = r.lo ?? st.lo;
+    st.del = r.dl ?? st.del; st.off52 = r.hi ? (r.c / r.hi - 1) * 100 : st.off52;
+    const pts = REAL.series && REAL.series[st.sym];
+    st.p = pts ? alignSeries(pts.map(p => p[0]), pts.map(p => p[1])) : alignSeries([meta.as_of], [r.c]);
+  });
+  if (rows.length) {
+    const b = (REAL.context && REAL.context.breadth) || {}, L = b.latest || {}, ser = b.series || {};
+    const prev200 = (ser.above_200 || []).filter(v => v != null);
+    MKT.breadth = {adv: rows.filter(r => r.d1 > 0).length, dec: rows.filter(r => r.d1 < 0).length, unch: rows.filter(r => r.d1 === 0).length,
+      hi: L.new_highs ?? 0, lo: L.new_lows ?? 0, a200: L.above_200 ?? null, a200p: prev200.length > 1 ? prev200[prev200.length - 2] : null};
+    SRC.breadth = true;
+  }
+  const fl = REAL.flows;
+  if (fl && fl.available) {
+    const sd = fl.series.days.slice(-10);
+    MKT.flows = sd.map((d, i) => [d, fl.series.fii.slice(-10)[i], fl.series.dii.slice(-10)[i]]);
+    MKT.mtd = {fii: fl.fii.net_month, dii: fl.dii.net_month};
+    if (fl.months && fl.months.length) MONTHLY_REAL = fl.months.map(m => [MONTHS[+m.month.slice(5, 7) - 1], m.fii, m.dii]);
+    SRC.flows = true;
+  }
+  SRC.opt = !!(REAL.options && REAL.options.NIFTY && REAL.options.NIFTY.ok);
+  const n = IDX_REAL('nifty');
+  if (n) {
+    const up = n.c >= 0, b = MKT.breadth;
+    MKT.verdict = ['Nifty 50 ', `${up ? 'rose' : 'fell'} ${fmt(Math.abs(n.c), 2)}%`, ` to ${fmt(n.v)} on ${MKT.date}.` + (SRC.breadth ? ` ${fmt(b.adv, 0)} stocks rose and ${fmt(b.dec, 0)} fell.` : '')];
+  }
+}
+function realValuation() {
+  const v = REAL && REAL.context && REAL.context.valuation;
+  const n = v && v.available && (v.indices || []).find(x => x.name === 'Nifty 50');
+  if (!n) return;
+  ['pe', 'pb', 'dy'].forEach(k => { const m = n[k]; if (m && m.value != null) VAL[k] = [m.value, m.low, m.high, m.median]; });
+}
+function valSince() {
+  const v = REAL && REAL.context && REAL.context.valuation, n = v && v.available && (v.indices || []).find(x => x.name === 'Nifty 50');
+  const since = n && n.pe && n.pe.since;
+  return since ? `Today against its range since ${dlabel(Date.parse(since + 'T00:00:00Z'), true)}` : 'Today against the last 10 years';
+}
+function IDX_REAL(k) { return MKT.indices.find(x => x.k === k && x.real); }
 
 /* ---------- charts ---------- */
 function niceTicks(lo, hi, n) {
@@ -119,6 +198,7 @@ function niceTicks(lo, hi, n) {
   return out;
 }
 function spark(vals) {
+  vals = Array.from(vals).filter(Number.isFinite); if (vals.length < 2) return '';
   const W = 200, H = 30, lo = Math.min(...vals), hi = Math.max(...vals), k = (hi - lo) || 1;
   const pts = Array.from(vals, (v, i) => (i * W / (vals.length - 1)).toFixed(1) + ',' + (H - 2 - (v - lo) / k * (H - 4)).toFixed(1));
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0,${H} L${pts.join(' L')} L${W},${H} Z"/><polyline class="ln" vector-effect="non-scaling-stroke" points="${pts.join(' ')}"/></svg>`;
@@ -126,7 +206,9 @@ function spark(vals) {
 /* interactive line chart: price over a window, crosshair + tooltip on hover/touch */
 function lineChart(box, series, days, opts = {}) {
   box._args = [series, days, opts]; const W = Math.max(300, Math.round(box.clientWidth || 720)), H = opts.h || (W < 500 ? 220 : 280), L = 8, R = 62, T = 12, B = 26;
-  const vals = Array.from(series.slice(series.length - days)), ds = DATES.slice(N - days);
+  let vals = Array.from(series.slice(Math.max(0, series.length - days))), ds = DATES.slice(Math.max(0, N - days));
+  const k0 = vals.findIndex(Number.isFinite); if (k0 > 0) { vals = vals.slice(k0); ds = ds.slice(k0); }
+  if (vals.length < 2) { box.innerHTML = '<p class="note">Not enough history held yet for this range.</p>'; return; }
   const lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = (hi0 - lo0) * .08 || 1;
   const lo = lo0 - pad, hi = hi0 + pad, pw = W - L - R, ph = H - T - B;
   const X = i => L + i * pw / (vals.length - 1), Y = v => T + (hi - v) / (hi - lo) * ph;
@@ -158,17 +240,18 @@ function lineChart(box, series, days, opts = {}) {
   svg.addEventListener('pointerleave', () => { g.setAttribute('visibility', 'hidden'); tip.style.opacity = 0; });
 }
 function flowsChart() {
-  const rows = MKT.flows, W = 640, H = 230, L = 52, R = 8, T = 10, B = 28, pw = W - L - R, ph = H - T - B, top = 3000;
+  const rows = MKT.flows, W = 640, H = 230, L = 52, R = 8, T = 10, B = 28, pw = W - L - R, ph = H - T - B;
+  const big = Math.max(1000, ...rows.flatMap(r => [Math.abs(r[1]), Math.abs(r[2])])), step = big > 6000 ? 5000 : big > 3000 ? 2000 : 1000, top = Math.ceil(big / step) * step;
   const Y = v => T + (top - v) / (2 * top) * ph, gw = pw / rows.length, bw = gw * .3;
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="FII and DII net cash flows, last 10 sessions, rupees crore">`;
-  for (let v = -top; v <= top; v += 1000) s += `<line class="${v ? 'gl' : 'gl0'}" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v ? sgn(v, 0) : '0'}</text>`;
+  for (let v = -top; v <= top; v += step) s += `<line class="${v ? 'gl' : 'gl0'}" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v ? sgn(v, 0) : '0'}</text>`;
   rows.forEach(([d, f, di], i) => {
     const gx = L + i * gw + gw / 2, op = i === rows.length - 1 ? 1 : .55;
     [[f, gx - bw - 1, '#2B5CA6', 'FII'], [di, gx + 1, '#D7A64A', 'DII']].forEach(([v, x, c, k]) => {
       const a = Math.min(Y(0), Y(v)), h = Math.max(Math.abs(Y(v) - Y(0)), 1);
-      s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}" opacity="${op}"><title>${k} ${d} Nov: ${sgn(v, 0)} cr</title></rect>`;
+      s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}" opacity="${op}"><title>${k} ${typeof d === 'string' ? dlabel(Date.parse(d + 'T00:00:00Z')) : d + ' Nov'}: ${sgn(v, 0)} cr</title></rect>`;
     });
-    s += `<text class="tk" x="${gx}" y="${H - 8}" text-anchor="middle">${i ? d : d + ' Nov'}</text>`;
+    s += `<text class="tk" x="${gx}" y="${H - 8}" text-anchor="middle">${typeof d === 'string' ? (i ? new Date(d + 'T00:00:00Z').getUTCDate() : dlabel(Date.parse(d + 'T00:00:00Z'))) : (i ? d : d + ' Nov')}</text>`;
   });
   return s + '</svg>';
 }
@@ -198,7 +281,7 @@ function viewHome() {
     <div class="hero-text">
       <span class="eyebrow">Market pulse · ${MKT.date}</span>
       <h1>${esc(MKT.verdict[0])}<span class="hl">${esc(MKT.verdict[1])}</span>${esc(MKT.verdict[2])}</h1>
-      <p>Everything the Indian market did today, in plain words and clear charts. Then dig into any of ${STOCKS.length} sample stocks with your own filters.</p>
+      <p>Everything the Indian market did today, in plain words and clear charts. Then dig into any of ${STOCKS.length} ${REAL ? '' : 'sample '}stocks with your own filters.</p>
       <div class="hero-cta"><a class="btn" href="#stocks">Explore all stocks</a><a class="btn ghost" href="#stock-reliance">Open a company page</a></div>
     </div>
     <div class="card">
@@ -226,7 +309,7 @@ function viewHome() {
       <ul class="stats">
         <li><span>Advance / decline ratio</span><b class="num">${(b.adv / b.dec).toFixed(2)}</b></li>
         <li><span>52-week highs / lows</span><b class="num"><span class="up">${b.hi}</span> / <span class="down">${b.lo}</span></b></li>
-        <li><span>${term('Above 200-day average', 'Share of Nifty 500 stocks trading above their 200-day moving average, a gauge of the longer trend.')}</span><b class="num">${b.a200}% <span class="up">${sgn(b.a200 - b.a200p, 1)}</span></b></li>
+        <li><span>${term('Above 200-day average', 'Share of Nifty 500 stocks trading above their 200-day moving average, a gauge of the longer trend.')}</span><b class="num">${b.a200 == null ? '<span class="muted">needs 200 sessions</span>' : fmt(b.a200, 1) + '%' + (b.a200p == null ? '' : ` <span class="${tone(b.a200 - b.a200p)}">${sgn(b.a200 - b.a200p, 1)}</span>`)}</b></li>
       </ul>
     </section>
     <section class="card c5" id="movers">
@@ -427,7 +510,7 @@ const SECLVL = {'PSU Bank': 7480, 'Metal': 10210, 'Realty': 1012, 'Financial Ser
 const SHORT = {'Financial Services': 'Fin. services', 'Infrastructure': 'Infra', 'Private Bank': 'Pvt bank', 'PSU Bank': 'PSU bank'};
 const COLORS = ['#2B5CA6', '#C0612B', '#2E8B6E', '#8A4FB0', '#B0892B'];
 const ret = (p, d) => (p[N - 1] / p[N - 1 - d] - 1) * 100;
-function sma(p, n) { const o = new Float64Array(p.length).fill(NaN); let s = 0; for (let i = 0; i < p.length; i++) { s += p[i]; if (i >= n) s -= p[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+function sma(p, n) { const o = new Float64Array(p.length).fill(NaN); let s = 0, k = 0; for (let i = 0; i < p.length; i++) { if (!Number.isFinite(p[i])) { s = 0; k = 0; continue; } s += p[i]; k++; if (k > n) { s -= p[i - n]; k = n; } if (k === n) o[i] = s / n; } return o; }
 const SEC = Object.keys(PROF).map(name => {
   const v = MKT.sectors[name], p = path(hash('sec' + name), SECLVL[name], v[0], v[3], PROF[name][5] * .7);
   const s = {name, p, r: {d1: ret(p, 1), w1: ret(p, 5), m1: ret(p, 21), m3: ret(p, 63), m6: ret(p, 125), y1: ret(p, 250)}};
@@ -462,6 +545,15 @@ function analytics() {
     sc.rrg = [20, 15, 10, 5, 0].map(b => { const i = N - 1 - b; return [ratio[i], 100 * ratio[i] / ratio[i - 10]]; });
   });
   AN = {a200: pad(a200), adl: pad(adl), hi: hi.slice(-30), lo: lo.slice(-30), ma50: sma(nif, 50), ma200: sma(nif, 200)};
+  const rb = REAL && REAL.context && REAL.context.breadth;
+  if (rb && rb.series && rb.series.days) {
+    const sd = rb.series.days;
+    AN.a200 = alignSeries(sd, rb.series.above_200); AN.real = true;
+    const H = rb.series.new_highs.slice(-30), Lw = rb.series.new_lows.slice(-30);
+    AN.hi = H.map(v => v ?? 0); AN.lo = Lw.map(v => v ?? 0); AN.hlDays = sd.slice(-30);
+  }
+  const ad = REAL && REAL.context && REAL.context.adline;
+  if (ad && ad.days) { let c = 0; AN.adl = alignSeries(ad.days, ad.net.map(v => (c += v))); }
   return AN;
 }
 
@@ -501,8 +593,9 @@ function multiChart(box, list, days, opts = {}) {
 function barChart(box, rows, opts = {}) {
   box._bargs = [rows, opts]; box.className = 'chart-box';
   const {W, small} = frame(box), H = opts.h || (small ? 200 : 230), L = 8, R = 52, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
-  const vals = rows.flatMap(r => opts.group ? [r.a, r.b] : [r.v]);
-  let lo = opts.floor != null ? opts.floor : Math.min(0, ...vals), hi = Math.max(0, ...vals); const pad = (hi - lo) * .06; hi += pad; if (lo < 0 && opts.floor == null) lo -= pad; const base = opts.floor != null ? lo : 0;
+  const vals = rows.flatMap(r => opts.group ? [r.a, r.b] : [r.v]).filter(Number.isFinite);
+  if (!vals.length) { box.innerHTML = '<p class="muted">Not enough history held yet.</p>'; return; }
+  let lo = opts.floor != null ? opts.floor : Math.min(0, ...vals), hi = Math.max(0, ...vals); if (hi === lo) hi = lo + 1; const pad = (hi - lo) * .06; hi += pad; if (lo < 0 && opts.floor == null) lo -= pad; const base = opts.floor != null ? lo : 0;
   const Y = v => T + (hi - v) / (hi - lo) * ph, gw = pw / rows.length, ticks = niceTicks(lo, hi, 4);
   const every = Math.ceil(rows.length / (small ? 6 : 12));
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Bar chart')}">`;
@@ -512,7 +605,7 @@ function barChart(box, rows, opts = {}) {
     const gx = L + i * gw;
     const bars = opts.group ? [[r.a, opts.colors[0], gx + gw * .14], [r.b, opts.colors[1], gx + gw * .5]] : [[r.v, r.color || (r.v >= 0 ? 'var(--up)' : 'var(--down)'), gx + gw * .2]];
     const bw = opts.group ? gw * .36 : gw * .6;
-    bars.forEach(([v, c, x]) => { const a = Math.min(Y(base), Y(v)), h = Math.max(Math.abs(Y(v) - Y(base)), 1); s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${esc(r.label)}: ${fmt(v, opts.dp || 0)}${opts.suf || ''}</title></rect>`; });
+    bars.forEach(([v, c, x]) => { if (!Number.isFinite(v)) return; const a = Math.min(Y(base), Y(v)), h = Math.max(Math.abs(Y(v) - Y(base)), 1); s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${esc(r.label)}: ${fmt(v, opts.dp || 0)}${opts.suf || ''}</title></rect>`; });
     if (i % every === 0 || (i === rows.length - 1 && i % every > every / 2)) s += `<text class="tk" x="${(gx + gw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(r.label)}</text>`;
   });
   box.innerHTML = s + '</svg>';
@@ -530,12 +623,14 @@ const segBtns = (attr, items, cur) => `<div class="seg" role="group">${items.map
 const MONTHLY = [['Dec', -16200, 24100], ['Jan', -21400, 31800], ['Feb', -9800, 19400], ['Mar', 4200, 12100], ['Apr', 11800, 6900], ['May', 7400, 9800], ['Jun', -3100, 17600], ['Jul', -12600, 26300], ['Aug', -18900, 29400], ['Sep', -6400, 21200], ['Oct', 2900, 15800], ['Nov', -3076, 12938]];
 const VAL = {pe: [22.4, 17.1, 28.6, 21.8], pb: [3.62, 2.55, 4.41, 3.35], dy: [1.24, 0.98, 1.71, 1.29]};
 function viewMarket() {
+  if (REAL && !VAL._r) { realValuation(); VAL._r = 1; }
   const A = analytics(), nif = IDX.nifty, last = nif.p[N - 1], m200 = A.ma200[N - 1], m50 = A.ma50[N - 1];
-  const vix = IDX.vix.p.slice(N - 250), vlo = Math.min(...vix), vhi = Math.max(...vix), vpct = (IDX.vix.v - vlo) / (vhi - vlo) * 100;
+  const vix = Array.from(IDX.vix.p.slice(N - 250)).filter(Number.isFinite), vlo = Math.min(...vix), vhi = Math.max(...vix), vpct = (IDX.vix.v - vlo) / (vhi - vlo) * 100;
   const f10 = MKT.flows.reduce((a, r) => a + r[1], 0), a200 = A.a200[N - 1];
+  const a200txt = Number.isFinite(a200) ? fmt(a200, 0) + '% above 200-day' : 'Needs 200 sessions';
   const reg = [
-    ['Trend', last > m200 ? 'Above 200-day avg' : 'Below 200-day avg', `Nifty is ${sgn((last / m200 - 1) * 100, 1, '%')} from its 200-day average and ${sgn((last / m50 - 1) * 100, 1, '%')} from its 50-day.`, last > m200 ? 'up' : 'down'],
-    ['Breadth', fmt(a200, 0) + '% above 200-day', `Share of stocks above their own 200-day average. Above 50% means most stocks are in longer uptrends.`, a200 >= 50 ? 'up' : 'down'],
+    Number.isFinite(m200) ? ['Trend', last > m200 ? 'Above 200-day avg' : 'Below 200-day avg', `Nifty is ${sgn((last / m200 - 1) * 100, 1, '%')} from its 200-day average and ${sgn((last / m50 - 1) * 100, 1, '%')} from its 50-day.`, last > m200 ? 'up' : 'down'] : ['Trend', 'Needs 200 sessions', 'The 200-day average appears once 200 sessions of Nifty closes are held.', 'flat'],
+    ['Breadth', a200txt, `Share of stocks above their own 200-day average. Above 50% means most stocks are in longer uptrends.`, a200 >= 50 ? 'up' : 'down'],
     ['Volatility', 'VIX ' + fmt(IDX.vix.v, 2), `India VIX is in the ${vpct < 33 ? 'lower' : vpct < 66 ? 'middle' : 'upper'} third of its 1-year range (${fmt(vlo, 1)} to ${fmt(vhi, 1)}).`, 'flat'],
     ['Valuation', 'P/E ' + fmt(VAL.pe[0], 1), `Nifty P/E is ${VAL.pe[0] > VAL.pe[3] ? 'above' : 'below'} its 10-year median of ${fmt(VAL.pe[3], 1)}.`, 'flat'],
     ['FII flows', sgn(f10, 0) + ' cr', 'Net FII cash buying over the last 10 sessions.', tone(f10)]
@@ -549,19 +644,19 @@ function viewMarket() {
     <section class="card c6"><div class="card-h"><div><h2>${term('Advance-decline line', 'Running total of rising stocks minus falling stocks each day. If it rises with the index, the rally is broad.')}</h2><div class="sub">Cumulative, last 12 months</div></div></div><div id="mAdl"></div></section>
     <section class="card c6"><div class="card-h"><div><h2>New 52-week highs and lows</h2><div class="sub">Number of stocks, last 30 sessions</div></div><div class="keys"><span><i style="background:var(--up)"></i>Highs</span><span><i style="background:var(--down)"></i>Lows</span></div></div><div id="mHL"></div></section>
     <section class="card c6"><div class="card-h"><div><h2>${term('India VIX', 'Expected Nifty volatility over the next 30 days, from option prices. Often called the fear gauge.')}</h2><div class="sub">Last 12 months</div></div></div><div id="mVix"></div></section>
-    <section class="card c6"><div class="card-h"><div><h2>Nifty 50 valuation</h2><div class="sub">Today against the last 10 years</div></div></div>
+    <section class="card c6"><div class="card-h"><div><h2>Nifty 50 valuation</h2><div class="sub">${valSince()}</div></div></div>
       ${rangeBar('Price / earnings (P/E)', ...VAL.pe.slice(0, 3), VAL.pe[3], 1)}${rangeBar('Price / book (P/B)', ...VAL.pb.slice(0, 3), VAL.pb[3], 2)}${rangeBar('Dividend yield', ...VAL.dy.slice(0, 3), VAL.dy[3], 2, '%')}</section>
     <section class="card c6"><div class="card-h"><div><h2>FII and DII, month by month</h2><div class="sub">Net cash-market flows, ₹ crore, last 12 months</div></div><div class="keys"><span><i style="background:#2B5CA6"></i>FII</span><span><i style="background:#D7A64A"></i>DII</span></div></div><div id="mMon"></div></section>
   </div>
-  <p class="facts">Breadth charts in this mockup are worked out from the ${STOCKS.length} sample stocks. The live site uses every NSE stock. All numbers are sample data.</p>`;
+  <p class="facts">${REAL ? 'Index, breadth, VIX, valuation and flow numbers come from NSE end-of-day files.' : `Breadth charts in this mockup are worked out from the ${STOCKS.length} sample stocks. The live site uses every NSE stock. All numbers are sample data.`}</p>`;
   const trend = d => multiChart($('#mTrend'), [{name: 'Nifty 50', vals: nif.p, color: '#24272B'}, {name: '50-day average', vals: A.ma50, color: '#2B5CA6', w: 1.4}, {name: '200-day average', vals: A.ma200, color: '#C0612B', w: 1.4}], d, {label: 'Nifty 50 with moving averages'});
   trend(250);
   app.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { app.querySelectorAll('[data-mt]').forEach(x => x.setAttribute('aria-pressed', x === b)); trend(+b.dataset.mt); });
   multiChart($('#mA200'), [{name: '% above 200-day', vals: A.a200, color: '#2B5CA6'}], 249, {ref: 50, suf: '%', dp: 0, tdp: 1, label: 'Percent of stocks above 200-day average'});
   multiChart($('#mAdl'), [{name: 'A/D line', vals: A.adl, color: '#2E8B6E'}], 249, {label: 'Advance-decline line', dp: 0, tdp: 0});
-  barChart($('#mHL'), A.hi.map((h, i) => ({label: dlabel(DATES[N - 30 + i]), a: h, b: -A.lo[i]})), {group: true, colors: ['var(--up)', 'var(--down)'], label: 'New highs and lows'});
+  barChart($('#mHL'), A.hi.map((h, i) => ({label: A.hlDays ? dlabel(Date.parse(A.hlDays[i] + 'T00:00:00Z')) : dlabel(DATES[N - A.hi.length + i]), a: h, b: -A.lo[i]})), {group: true, colors: ['var(--up)', 'var(--down)'], label: 'New highs and lows'});
   multiChart($('#mVix'), [{name: 'India VIX', vals: IDX.vix.p, color: '#8A4FB0'}], 250, {dp: 0, tdp: 2, label: 'India VIX'});
-  barChart($('#mMon'), MONTHLY.map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], label: 'Monthly FII and DII flows'});
+  barChart($('#mMon'), (MONTHLY_REAL || MONTHLY).map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], label: 'Monthly FII and DII flows'});
 }
 
 /* ---------- sector analysis ---------- */
@@ -598,6 +693,8 @@ function viewSectors() {
 function rrgChart(box) {
   box._rrg = true; box.className = 'chart-box';
   const {W} = frame(box), H = Math.min(W, 360), P = 26;
+  SEC.forEach(s => { s.rrg = s.rrg.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y)); });
+  if (!SEC.some(s => s.rrg.length)) { box.innerHTML = '<p class="muted">Not enough history held yet.</p>'; return; }
   let dx = 1, dy = 1; SEC.forEach(s => s.rrg.forEach(([x, y]) => { dx = Math.max(dx, Math.abs(x - 100)); dy = Math.max(dy, Math.abs(y - 100)); }));
   dx *= 1.15; dy *= 1.15;
   const X = v => P + (v - (100 - dx)) / (2 * dx) * (W - 2 * P), Y = v => P + ((100 + dy) - v) / (2 * dy) * (H - 2 * P), cx = X(100), cy = Y(100);
@@ -607,7 +704,7 @@ function rrgChart(box) {
   s += `<line class="gl0" x1="${cx}" x2="${cx}" y1="${P}" y2="${H - P}"/><line class="gl0" x1="${P}" x2="${W - P}" y1="${cy}" y2="${cy}"/>`;
   s += `<text class="tk" x="${W / 2}" y="${H - 6}" text-anchor="middle">Weaker ← strength vs Nifty → stronger</text>`;
   const placed = [];
-  SEC.map((sc, i) => [sc, i]).sort((a, b) => Y(a[0].rrg[4][1]) - Y(b[0].rrg[4][1])).forEach(([sc, i]) => {
+  SEC.map((sc, i) => [sc, i]).filter(([sc]) => sc.rrg.length).sort((a, b) => Y(a[0].rrg.at(-1)[1]) - Y(b[0].rrg.at(-1)[1])).forEach(([sc, i]) => {
     const pts = sc.rrg.map(([x, y]) => [X(x), Y(y)]), [lx, ly0] = pts[pts.length - 1], c = COLORS[i % 5];
     let ly = ly0; placed.forEach(([px, py]) => { if (Math.abs(px - lx) < 70 && Math.abs(py - ly) < 12) ly = py + 12; }); placed.push([lx, ly]);
     s += `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="1.3" opacity=".6"/><circle cx="${lx.toFixed(1)}" cy="${ly0.toFixed(1)}" r="4" fill="${c}"><title>${esc(sc.name)}</title></circle>`;
@@ -619,6 +716,8 @@ function rrgChart(box) {
 /* ---------- options ---------- */
 const optState = {k: 'nifty', view: 'oi'};
 function chain(k) {
+  const R = REAL && REAL.options && REAL.options[k === 'nifty' ? 'NIFTY' : 'BANKNIFTY'];
+  if (R && R.ok) return realChain(k, R, REAL.optionHistory && REAL.optionHistory[k === 'nifty' ? 'NIFTY' : 'BANKNIFTY']);
   const c = k === 'nifty' ? {spot: IDX.nifty.v, step: 100, cPk: 26500, pPk: 25900, w: 550, sc: 1.6, iv: 11.8, name: 'Nifty 50', exp: 'Tue 24 Nov 2026 (weekly)', days: 4, lot: 75} : {spot: IDX.bank.v, step: 500, cPk: 60000, pPk: 58500, w: 2200, sc: .9, iv: 13.6, name: 'Bank Nifty', exp: 'Tue 24 Nov 2026 (monthly)', days: 4, lot: 35};
   const r = rng(hash('opt' + k)), atm = Math.round(c.spot / c.step) * c.step, rows = [];
   for (let i = -9; i <= 9; i++) {
@@ -675,7 +774,7 @@ const PRESETS = {
   condor: c => [{side: 'sell', right: 'PE', strike: c.atm - 2 * c.step, lots: 1}, {side: 'buy', right: 'PE', strike: c.atm - 4 * c.step, lots: 1}, {side: 'sell', right: 'CE', strike: c.atm + 2 * c.step, lots: 1}, {side: 'buy', right: 'CE', strike: c.atm + 4 * c.step, lots: 1}],
 };
 function optionTools(c) {
-  const T = c.days / 365, D = Math.exp(-.065 * T), prem = (k, r) => { const row = c.rows.find(x => x.s === k); return b76(c.spot, k, T, (row ? row.iv : c.atmIv) / 100, D, r); };
+  const T = c.days / 365, D = Math.exp(-.065 * T), prem = (k, r) => { const row = c.rows.find(x => x.s === k); if (c.real && row) { const px = r === 'CE' ? row.cp : row.pp; if (px != null) return px; } const iv = row && Number.isFinite(row.iv) ? row.iv : c.atmIv; return b76(c.spot, k, T, iv / 100, D, r); };
   const straddle = prem(c.atm, 'CE') + prem(c.atm, 'PE');
   if (!optState.legs || optState.legsFor !== c.name) { optState.legs = PRESETS.straddle(c); optState.legsFor = c.name; optState.preset = 'straddle'; }
   const strikeOpts = sel => c.rows.map(x => `<option value="${x.s}"${x.s === sel ? ' selected' : ''}>${fmt(x.s, 0)}</option>`).join('');
@@ -693,7 +792,7 @@ function optionTools(c) {
       <td><select data-f="strike" aria-label="Strike">${strikeOpts(l.strike)}</select></td>
       <td><input data-f="lots" type="number" min="1" max="20" value="${l.lots}" aria-label="Lots"></td>
       <td class="num">₹${fmt(prem(l.strike, l.right), 1)}</td><td><button class="chip" data-del="${i}" type="button" aria-label="Remove leg">Remove</button></td></tr>`).join('')}</tbody></table></div>
-    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ghost" id="addLeg" type="button"${optState.legs.length >= 6 ? ' disabled' : ''}>Add a leg</button><span class="note">Lot size ${c.lot}. Premiums are priced from the smile above.</span></div></section>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn ghost" id="addLeg" type="button"${optState.legs.length >= 6 ? ' disabled' : ''}>Add a leg</button><span class="note">Lot size ${c.lot}. ${c.real ? 'Premiums are the closing prices on ' + dlabel(Date.parse(c.day + 'T00:00:00Z'), true) + '.' : 'Premiums are priced from the smile above.'}</span></div></section>
   <section class="card c5"><div class="card-h"><div><h2>Option price and Greeks</h2><div class="sub">Black-76, the model NSE uses for index options</div></div></div>
     <div class="calc">
       <label>Type<select id="gR"><option value="CE">Call</option><option value="PE">Put</option></select></label>
@@ -726,15 +825,39 @@ function optionTools(c) {
   ['#gR', '#gK', '#gF', '#gT', '#gV', '#gP'].forEach(id => $(id).addEventListener('input', calc));
   calc();
 }
+function realChain(k, R, H) {
+  const name = k === 'nifty' ? 'Nifty 50' : 'Bank Nifty', step = R.strikes.length > 1 ? R.strikes[1].strike - R.strikes[0].strike : 50;
+  const atm = R.atm_strike, spot = R.forward, exp = R.expiry;
+  /* a ±9-strike window around the money, like the sample view */
+  const i0 = R.strikes.findIndex(x => x.strike === atm), win = R.strikes.slice(Math.max(0, i0 - 9), i0 + 10);
+  const lot = (R.strikes.find(x => x.lot_size) || {}).lot_size || (k === 'nifty' ? 75 : 35);
+  /* the bhavcopy counts open interest in units; contracts are units over the lot size */
+  const lakh = v => (v || 0) / lot / 1e5, ivOf = x => { const v = x.strike >= spot ? x.call_iv : x.put_iv; return v == null ? (x.call_iv ?? x.put_iv) : v; };
+  const rows = win.map(x => ({s: x.strike, call: lakh(x.call_oi), put: lakh(x.put_oi), dc: 0, dp: 0, iv: (ivOf(x) ?? NaN) * 100,
+    cp: x.call_price, pp: x.put_price}));
+  const pcr = R.put_call_ratio.by_open_interest, tc = lakh(R.put_call_ratio.call_open_interest), tp = lakh(R.put_call_ratio.put_open_interest);
+  const pts = (H && H.ok && H.points) || [], trend = pts.map(p => p.pcr_oi).filter(v => v != null);
+  const ed = new Date(exp + 'T00:00:00Z');
+  const atmRow = rows.find(x => x.s === atm) || rows[0];
+  return {spot, step, name, real: true, exp: `${DAYNAMES[ed.getUTCDay()]} ${ed.getUTCDate()} ${MONTHS[ed.getUTCMonth()]} ${ed.getUTCFullYear()} (nearest expiry)`,
+    days: Math.max(1, R.days_to_expiry), lot,
+    rows, tc, tp, mp: R.max_pain ? R.max_pain.strike : atm, pcr, atm, trend: trend.length ? trend : [pcr], trendDays: pts.map(p => p.day),
+    atmIv: atmRow ? atmRow.iv : NaN, day: R.day};
+}
+function fiiFut() {
+  const ps = REAL && REAL.context && REAL.context.positioning;
+  if (ps && ps.available && ps.series && ps.series.FII) return ps.series.days.slice(-10).map((d, i) => [dlabel(Date.parse(d + 'T00:00:00Z')), Math.round(ps.series.FII.slice(-10)[i] * 1000) / 10]);
+  return FIIFUT.map(([d, l]) => [d + ' Nov', l]);
+}
 const FIIFUT = [[9, 31], [10, 30], [11, 32], [12, 29], [13, 31], [16, 33], [17, 34], [18, 37], [19, 40], [20, 43]];
 function viewOptions() {
   const c = chain(optState.k);
   app.innerHTML = `
   <div class="page-h"><div><h1>Options data</h1><p>Index options only, shown to explain the market's mood. MarketMatrix never turns this into a trade idea.</p></div>${segBtns('ok', [['nifty', 'Nifty 50'], ['bank', 'Bank Nifty']], optState.k)}</div>
-  <section class="regime">${[['Spot close', fmt(c.spot, 2), c.name + ' on 20 Nov'], ['Expiry', c.exp.split(' (')[0], c.exp.includes('weekly') ? 'Nearest weekly expiry' : 'Monthly expiry'], [term('Put-call ratio', 'Total put open interest divided by call open interest for this expiry. Above 1 means more puts are open than calls.'), fmt(c.pcr, 2), 'Open interest basis'], [term('Max pain', 'The strike where option buyers as a group would lose the most at expiry. Some traders watch it; it is not a forecast.'), fmt(c.mp, 0), 'For this expiry'], [term('ATM implied volatility', 'Volatility priced into the at-the-money option. Higher means the market expects bigger moves.'), fmt(c.atmIv, 1) + '%', 'Strike ' + fmt(c.atm, 0)]].map(([k, v, d]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="num">${v}</b><p>${d}</p></div>`).join('')}</section>
+  <section class="regime">${[[c.real ? 'Forward' : 'Spot close', fmt(c.spot, 2), c.real ? c.name + ', from put-call parity' : c.name + ' on 20 Nov'], ['Expiry', c.exp.split(' (')[0], c.real ? c.days + ' days away' : c.exp.includes('weekly') ? 'Nearest weekly expiry' : 'Monthly expiry'], [term('Put-call ratio', 'Total put open interest divided by call open interest for this expiry. Above 1 means more puts are open than calls.'), fmt(c.pcr, 2), 'Open interest basis'], [term('Max pain', 'The strike where option buyers as a group would lose the most at expiry. Some traders watch it; it is not a forecast.'), fmt(c.mp, 0), 'For this expiry'], [term('ATM implied volatility', 'Volatility priced into the at-the-money option. Higher means the market expects bigger moves.'), fmt(c.atmIv, 1) + '%', 'Strike ' + fmt(c.atm, 0)]].map(([k, v, d]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="num">${v}</b><p>${d}</p></div>`).join('')}</section>
   <div class="grid">
     <section class="card c12"><div class="card-h"><div><h2>Open interest by strike</h2><div class="sub">${c.name}, ${c.exp}. Lakh contracts. Dashed line marks spot.</div></div>
-      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="keys"><span><i style="background:#C0612B"></i>Calls</span><span><i style="background:#2E8B6E"></i>Puts</span></div>${segBtns('ov', [['oi', 'Open interest'], ['chg', 'Change today']], optState.view)}</div></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="keys"><span><i style="background:#C0612B"></i>Calls</span><span><i style="background:#2E8B6E"></i>Puts</span></div>${c.real ? '' : segBtns('ov', [['oi', 'Open interest'], ['chg', 'Change today']], optState.view)}</div></div>
       <div id="oOI"></div>
       <dl class="kpi" style="margin-top:12px"><div><dt>Total call OI</dt><dd class="num">${fmt(c.tc, 1)} lakh</dd></div><div><dt>Total put OI</dt><dd class="num">${fmt(c.tp, 1)} lakh</dd></div><div><dt>Highest call OI</dt><dd class="num">${fmt([...c.rows].sort((a, b) => b.call - a.call)[0].s, 0)}</dd></div><div><dt>Highest put OI</dt><dd class="num">${fmt([...c.rows].sort((a, b) => b.put - a.put)[0].s, 0)}</dd></div></dl></section>
     <section class="card c6"><div class="card-h"><div><h2>Put-call ratio, 30 sessions</h2><div class="sub">How far the ratio sits above or below 1.0 each day</div></div></div><div id="oPCR"></div></section>
@@ -746,9 +869,9 @@ function viewOptions() {
   <p class="facts">F&O data is shown as market context only, never as a signal. Options can lose their whole premium, and selling options can lose more than the premium received. All numbers are sample data.</p>`;
   const oi = () => barChart($('#oOI'), c.rows.map(x => ({label: fmt(x.s, 0), a: optState.view === 'oi' ? x.call : x.dc, b: optState.view === 'oi' ? x.put : x.dp})), {group: true, colors: ['#C0612B', '#2E8B6E'], dp: 1, h: 260, marker: fmt(c.atm, 0), markerLabel: 'Spot ' + fmt(c.spot, 0), label: 'Open interest by strike'});
   oi(); optionTools(c);
-  const pcrBox = $('#oPCR'); barChart(pcrBox, c.trend.map((v, i) => ({label: dlabel(DATES[N - 30 + i]), v: v - 1, color: v >= 1 ? '#2E8B6E' : '#C0612B'})), {dp: 2, label: 'Put-call ratio minus one'});
+  const pcrBox = $('#oPCR'); barChart(pcrBox, c.trend.map((v, i) => ({label: c.trendDays ? dlabel(Date.parse(c.trendDays[i] + 'T00:00:00Z')) : dlabel(DATES[N - 30 + i]), v: v - 1, color: v >= 1 ? '#2E8B6E' : '#C0612B'})), {dp: 2, label: 'Put-call ratio minus one'});
   barChart($('#oIV'), c.rows.map(x => ({label: fmt(x.s, 0), v: x.iv, color: x.s === c.atm ? 'var(--accent)' : '#B9C6DD'})), {dp: 0, suf: '%', floor: Math.floor(Math.min(...c.rows.map(x => x.iv)) - 1), label: 'Implied volatility by strike'});
-  barChart($('#oFII'), FIIFUT.map(([d, l]) => ({label: d + ' Nov', a: l, b: 100 - l})), {group: true, colors: ['#2E8B6E', '#C0612B'], suf: '%', h: 200, label: 'FII long and short share'});
+  barChart($('#oFII'), fiiFut().map(([d, l]) => ({label: d, a: l, b: 100 - l})), {group: true, colors: ['#2E8B6E', '#C0612B'], suf: '%', h: 200, label: 'FII long and short share'});
   $('#oFII').insertAdjacentHTML('beforeend', `<div class="keys" style="margin-top:8px"><span><i style="background:#2E8B6E"></i>Long %</span><span><i style="background:#C0612B"></i>Short %</span></div>`);
   app.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { optState.k = b.dataset.ok; viewOptions(); });
   app.querySelectorAll('[data-ov]').forEach(b => b.onclick = () => { optState.view = b.dataset.ov; app.querySelectorAll('[data-ov]').forEach(x => x.setAttribute('aria-pressed', x === b)); oi(); });
@@ -775,7 +898,7 @@ function viewBrief() {
     </ul>
     <h2>How the indices moved</h2>
     <div class="tbl-wrap"><table><thead><tr><th>Index</th><th>Close</th><th>Change</th><th>1 month</th><th>1 year</th></tr></thead><tbody>${MKT.indices.filter(x => !x.neutral).map(x => `<tr><td>${esc(x.name)}</td><td>${fmt(x.v)}</td><td class="${tone(x.c)}">${sgn(x.c, 2, '%')}</td><td class="${tone(ret(x.p, 21))}">${sgn(ret(x.p, 21), 1, '%')}</td><td class="${tone(x.r1y)}">${sgn(ret(x.p, 250), 1, '%')}</td></tr>`).join('')}</tbody></table></div>
-    <p>Mid and small caps outran the large caps for a second day. The Nifty is ${sgn((nif.v / m200 - 1) * 100, 1, '%')} from its 200-day average, which keeps the longer trend pointing up.</p>
+    <p>Mid and small caps outran the large caps for a second day. ${Number.isFinite(m200) ? `The Nifty is ${sgn((nif.v / m200 - 1) * 100, 1, '%')} from its 200-day average, which keeps the longer trend pointing ${nif.v > m200 ? 'up' : 'down'}.` : ''}</p>
     <h2>Sectors</h2>
     <p>${top.map(s => `<b>${esc(s.name)}</b> (${sgn(s.r.d1, 2, '%')})`).join(', ')} were the strongest sectors. ${bot.map(s => `<b>${esc(s.name)}</b> (${sgn(s.r.d1, 2, '%')})`).join(', ')} lagged. Over the past month ${esc([...SEC].sort((a, c) => c.r.m1 - a.r.m1)[0].name)} has gained the most, ${sgn([...SEC].sort((a, c) => c.r.m1 - a.r.m1)[0].r.m1, 1, '%')}. <a href="#sectors">See the full sector analysis</a>.</p>
     <p>In the Nifty 50, the biggest gainers were ${n50.slice(0, 3).map(sl).join(', ')}. The biggest fallers were ${n50.slice(-3).reverse().map(sl).join(', ')}.</p>
@@ -863,19 +986,24 @@ document.addEventListener('pointerover', e => { const a = e.target.closest && e.
 /* ---------- live market-hours preview ---------- */
 const LIVE = {on: false, timer: null, clock: null, last: 0};
 /* ---------- "Last updated" stamps on every page and card ---------- */
-const UPD = {px: 'Fri 20 Nov 2026, 6:05 PM', flows: 'Fri 20 Nov 2026, 7:30 PM', opt: 'Fri 20 Nov 2026, 6:20 PM', fil: 'Thu 19 Nov 2026, 9:10 PM', brief: 'Fri 20 Nov 2026, 8:00 PM'};
+const UPD = (() => {
+  if (!(REAL && REAL.meta)) return {px: 'Fri 20 Nov 2026, 6:05 PM', flows: 'Fri 20 Nov 2026, 7:30 PM', opt: 'Fri 20 Nov 2026, 6:20 PM', fil: 'Thu 19 Nov 2026, 9:10 PM', brief: 'Fri 20 Nov 2026, 8:00 PM', sec: 'Fri 20 Nov 2026, 6:05 PM'};
+  const t = timeText(REAL.meta.updated_at);
+  return {px: SRC.px ? t : null, flows: SRC.flows ? t : null, opt: SRC.opt ? t : null, fil: null, brief: null, sec: null};
+})();
 const istNow = () => { const o = {}; new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true}).formatToParts(new Date()).forEach(x => { o[x.type] = x.value; }); return `${o.weekday} ${o.day} ${o.month} ${o.year}, ${o.hour}:${o.minute}:${o.second} ${o.dayPeriod.toUpperCase()}`; };
-const updText = k => 'Last updated ' + (LIVE.on && k === 'px' ? istNow() : UPD[k]) + ' IST';
+const updText = k => LIVE.on && k === 'px' ? 'Last updated ' + istNow() + ' IST' : UPD[k] ? 'Last updated ' + UPD[k] + ' IST' + (REAL && REAL.meta.as_of ? ` · data for ${dayText(REAL.meta.as_of)}` : '') : 'Sample data · not connected to a real source yet';
 function updKind(el) {
   if (el.dataset.upd) return el.dataset.upd;
   const t = (el.querySelector('h1,h2,h3') || el).textContent.toLowerCase(), h = location.hash.slice(1) || 'home';
   if (h === 'brief') return 'brief';
   if (/fii|dii|money flow/.test(t)) return 'flows';
   if (/option|open interest|put-call|volatility smile|max pain|payoff|greeks|expected move|straddle/.test(t) || h === 'options') return 'opt';
-  if (/results|profit|shareholding|key numbers|peer|financial|calendar/.test(t)) return 'fil';
+  if (/results|profit|shareholding|key numbers|peer|financial|calendar|delivery over/.test(t)) return 'fil';
+  if (/sector|rotation/.test(t) || h === 'sectors') return 'sec';
   return 'px';
 }
-const updHTML = k => `<div class="upd" data-k="${k}"><time>${updText(k)}</time></div>`;
+const updHTML = k => `<div class="upd${UPD[k] || LIVE.on ? '' : ' smp'}" data-k="${k}"><time>${updText(k)}</time></div>`;
 let stamping = false;
 function stampAll() {
   if (stamping) return; stamping = true;
@@ -916,7 +1044,7 @@ function liveTick() {
 function paintStatus() {
   const st = $('#mstat'), nx = $('#mnext'); if (!st) return;
   if (LIVE.on) { const ago = Math.max(0, Math.round((Date.now() - LIVE.last) / 1000)); st.innerHTML = `<i class="dot on"></i><b>Market open</b> \u00b7 prices 15 minutes delayed`; nx.textContent = `Updated ${ago < 2 ? 'just now' : ago + ' s ago'}`; }
-  else { st.innerHTML = `<i class="dot"></i><b>Market closed</b> \u00b7 end-of-day data for Fri 20 Nov 2026 \u00b7 last updated 6:05 PM IST`; nx.textContent = 'Next update tonight after 7 PM IST'; }
+  else { st.innerHTML = `<i class="dot"></i><b>Market closed</b> \u00b7 end-of-day data for ${MKT.date} \u00b7 last updated ${REAL ? timeText(REAL.meta.updated_at).split(', ')[1] : '6:05 PM'} IST`; nx.textContent = 'Next update tonight after 7 PM IST'; }
 }
 function setLive(on) {
   LIVE.on = on; const b = $('#liveBtn'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Back to end of day' : 'Preview market hours';
@@ -929,5 +1057,6 @@ $('#liveBtn').onclick = () => setLive(!LIVE.on);
 window.addEventListener('hashchange', route);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }), 150); });
 initSearch();
+if (REAL) { paintStatus(); const sm = $('.strip .sample'); if (sm) sm.textContent = 'Local preview: real NSE end-of-day data, sample where a card says so'; }
 route();
 })();

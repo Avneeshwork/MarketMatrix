@@ -836,9 +836,14 @@ def _build(
     root = manifest.parent
 
     def fetch(item: tuple[str, str]) -> tuple[str, bytes]:
-        # Local landing folder only: MarketMatrix keeps no remote copy.
         trade_date, key = item
-        return trade_date, (root / key).read_bytes()
+        local = root / key
+        if local.exists():
+            return trade_date, local.read_bytes()
+        from mmengine import storage  # read-only Backblaze copy
+
+        store, config = storage.store_and_config()
+        return trade_date, store.get(f"{config.prefix}{key}")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     paths = dict(wanted)

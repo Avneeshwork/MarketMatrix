@@ -223,8 +223,13 @@ def build_close_index(
     root = landing_root if landing_root is not None else data_path("landing", "nse")
 
     def fetch(entry: ManifestEntry) -> tuple[str, bytes]:
-        # MarketMatrix reads its own landing folder; there is no remote bucket.
-        return entry.trade_date, (root / entry.path).read_bytes()
+        local = root / entry.path
+        if local.exists():
+            return entry.trade_date, local.read_bytes()
+        from mmengine import storage  # read-only Backblaze copy
+
+        store, config = storage.store_and_config()
+        return entry.trade_date, store.get(f"{config.prefix}{entry.path}")
 
     handle = None
     if cache_path is not None:
