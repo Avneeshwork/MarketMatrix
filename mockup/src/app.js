@@ -623,6 +623,7 @@ function viewCompanyReal(sym) {
     if (!j || !j.years || !j.years.length) { box.innerHTML = '<p class="muted">No yearly results held for this company yet.</p>'; return; }
     const Y = j.years, lab = fy => 'Mar ' + fy.slice(0, 4), row = (t, k, dp = 0, f) => `<tr><td>${t}</td>${Y.map(y => `<td>${f ? f(y) : na(y[k], dp)}</td>`).join('')}</tr>`;
     const opm = y => y[1] && y[2] != null ? fmt(y[2] / y[1] * 100, 1) + '%' : '<span class="muted">—</span>';
+    const fc = box.closest('.card'); if (fc && !fc.querySelector('.upd')) { const last = Y[Y.length - 1][0]; fc.dataset.updNote = 'FY Mar ' + last.slice(0, 4); const hd = fc.querySelector('.card-h > div') || fc.querySelector('.card-h'); hd.insertAdjacentHTML('beforeend', `<div class="upd" data-note="1"><time>FY Mar ${last.slice(0, 4)}</time></div>`); }
     box.innerHTML = `<table><thead><tr><th>₹ crore</th>${Y.map(y => `<th>${lab(y[0])}</th>`).join('')}</tr></thead><tbody>${Y.some(y => y[1] != null) ? row('Sales', 1) + row('Operating profit', 2) + row('Operating margin', 0, 0, opm) : ''}${row('Net profit', 3)}${row('EPS (₹)', 4, 2)}${row('Cash from operations', 5)}</tbody></table>`;
     barChart($('#coFinC'), Y.map(y => ({label: lab(y[0]).slice(4), a: y[1], b: y[3]})), {group: true, colors: ['#2B5CA6', '#2E8B6E'], names: ['Sales', 'Net profit'], suf: ' cr', h: 190, label: 'Yearly sales and net profit'});
   });
@@ -1447,8 +1448,17 @@ const UPD = (() => {
   return {px: SRC.px ? t : null, flows: SRC.flows ? t : null, opt: SRC.opt ? t : null, fil: null, brief: null, sec: SRC.sec ? t : null};
 })();
 const istNow = () => { const o = {}; new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true}).formatToParts(new Date()).forEach(x => { o[x.type] = x.value; }); return `${o.weekday} ${o.day} ${o.month} ${o.year}, ${o.hour}:${o.minute}:${o.second} ${o.dayPeriod.toUpperCase()}`; };
-const UPD_DAY = REAL && REAL.meta && REAL.meta.as_of ? dlabel(Date.parse(REAL.meta.as_of + 'T00:00:00Z'), true) : '20 Nov 2026';
-const updText = k => LIVE.on && k === 'px' ? 'Last updated ' + istNow() + ' IST' : UPD[k] ? 'Updated ' + UPD_DAY : 'Sample data · not connected to a real source yet';
+const AS_OF = REAL && REAL.meta && REAL.meta.as_of;
+const shortDay = iso => dlabel(Date.parse(iso + 'T00:00:00Z'), true);
+const UPD_DAY = AS_OF ? shortDay(AS_OF) : '20 Nov 2026';
+/* the trade date behind each kind of card; a card is stamped only when its date is not the page's */
+const KDAY = (() => {
+  if (!AS_OF) return {};
+  const fl = REAL.flows && REAL.flows.available && REAL.flows.series && REAL.flows.series.days, op = REAL.options && REAL.options.NIFTY && REAL.options.NIFTY.ok && REAL.options.NIFTY.day;
+  return {px: AS_OF, sec: AS_OF, flows: fl && fl.length ? fl[fl.length - 1] : AS_OF, opt: op || AS_OF};
+})();
+const updText = k => LIVE.on && k === 'px' ? 'Last updated ' + istNow() + ' IST' : !UPD[k] ? 'Sample data · not connected to a real source yet' : 'Updated ' + (KDAY[k] ? shortDay(KDAY[k]) : UPD_DAY);
+const cardNeedsStamp = k => !UPD[k] || (KDAY[k] && KDAY[k] !== AS_OF);
 function updKind(el) {
   if (el.dataset.upd) return el.dataset.upd;
   const t = (el.querySelector('h1,h2,h3') || el).textContent.toLowerCase(), h = location.hash.slice(1) || 'home';
@@ -1463,20 +1473,27 @@ const updHTML = k => `<div class="upd${UPD[k] || LIVE.on ? '' : ' smp'}" data-k=
 let stamping = false;
 function stampAll() {
   if (stamping) return; stamping = true;
+  /* one stamp per page, next to its heading (Home: under the index tiles) */
+  const pageK = (location.hash.slice(1) || 'home') === 'options' ? 'opt' : 'px';
+  if (!app.querySelector('.upd-page')) {
+    const host = app.querySelector('.page-h > div:first-child') || app.querySelector('.co-head > div:first-child');
+    const tiles = app.querySelector('.tiles');
+    const html = `<div class="upd upd-page${UPD[pageK] || LIVE.on ? '' : ' smp'}" data-k="${pageK}"><time>${updText(pageK)}</time></div>`;
+    if (host) host.insertAdjacentHTML('beforeend', html); else if (tiles) tiles.insertAdjacentHTML('afterend', html);
+  }
+  /* cards only where their date differs from the page's, or they carry their own note, or they are still sample */
   app.querySelectorAll('.card:not(.ex):not(.cta-card):not(.filters):not(.rg):not(.archive)').forEach(c => {
     if (c.querySelector(':scope > .upd, :scope > .card-h .upd, :scope > .upd-top')) return;
-    const k = updKind(c), head = c.querySelector(':scope > .card-h > div') || c.querySelector(':scope > .card-h');
-    if (head) head.insertAdjacentHTML('beforeend', updHTML(k));
-    else c.insertAdjacentHTML('afterbegin', `<div class="upd upd-top" data-k="${k}"><time>${updText(k)}</time></div>`);
-  });
-  app.querySelectorAll('.page-h > div:first-child, .regime, .tiles').forEach(el => {
-    const host = el.classList.contains('regime') || el.classList.contains('tiles') ? el : el;
-    if (host.classList.contains('regime') || host.classList.contains('tiles')) { if (!host.nextElementSibling || !host.nextElementSibling.classList.contains('upd-row')) host.insertAdjacentHTML('afterend', `<div class="upd upd-row" data-k="${updKind(host)}"><time>${updText(updKind(host))}</time></div>`); }
-    else if (!host.querySelector('.upd')) { const h = location.hash.slice(1) || 'home'; host.insertAdjacentHTML('beforeend', updHTML(h === 'options' ? 'opt' : h === 'brief' ? 'brief' : 'px')); }
+    const note = c.dataset.updNote, k = updKind(c);
+    if (!note && !cardNeedsStamp(k)) return;
+    const html = note ? `<div class="upd" data-note="1"><time>${esc(note)}</time></div>` : updHTML(k);
+    const head = c.querySelector(':scope > .card-h > div') || c.querySelector(':scope > .card-h');
+    if (head) head.insertAdjacentHTML('beforeend', html);
+    else c.insertAdjacentHTML('afterbegin', html.replace('class="upd', 'class="upd upd-top'));
   });
   stamping = false;
 }
-function refreshStamps() { document.querySelectorAll('.upd[data-k] time').forEach(t => { t.textContent = updText(t.parentElement.dataset.k); }); }
+function refreshStamps() { document.querySelectorAll('.upd[data-k]:not([data-note]) time').forEach(t => { t.textContent = updText(t.parentElement.dataset.k); }); }
 new MutationObserver(() => { if (!stamping) queueMicrotask(stampAll); }).observe(app, {childList: true, subtree: true});
 
 const PREV = {}; MKT.indices.forEach(x => { PREV[x.k] = x.v / (1 + x.c / 100); }); STOCKS.forEach(s => { s.prev = s.price / (1 + s.chg / 100); });
