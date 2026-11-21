@@ -1,245 +1,717 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard: indices, sectors, FII/DII flows, breadth, delivery and results calendar."><meta name="robots" content="index,follow,noai,noimageai"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-6NfslGs5oCSo9IFCkH+nwVshf3XgVt4Y7RNzhDjOI9Q='; script-src 'sha256-BcRyrDAW6FyvjpRZ0TJRthwlwLPjoaulxWvJZ+BS2ak='; img-src data:; base-uri 'none'; form-action 'none'"><style>
-/* Layout: one column of answer-first cards; a 12-col grid from 900px. Phone first. */
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hxEwonCclWOwMs1xbFfXWhhbMdIsIvYbpT7NA9vuUQ0='; style-src 'sha256-WFgvi2exwvhM505FpcY1CqXLmgVCRfcQkmAfco7EIiE=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, pencil-hand headings over a clean reading face.
+   One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
-  --bg:#F4F6F8; --surface:#FFFFFF; --sunk:#EEF1F4; --ink:#0F1720; --muted:#5A6676; --line:#E1E5EA;
-  --accent:#0A6C8C; --accent-soft:#DCEEF4; --dii:#B7791F;
-  --up:#0E8A4E; --down:#C9372C; --flat:#8A94A3;
-  --hu1:#E3F4EA; --hu2:#C6E8D3; --hu3:#9ED6B4; --hu4:#6FC293; --hu5:#3FA672;
-  --hd1:#FBE7E5; --hd2:#F5CBC6; --hd3:#EEA59D; --hd4:#E27A70; --hd5:#CE5045;
-  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Helvetica Neue",Arial,sans-serif;
-  --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
-  --r:12px;
+  --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
+  --line:#DADDD5; --line-strong:#B9BDB4; --accent:#2B5CA6; --accent-soft:#E6EDF8; --marker:#FFEFA1;
+  --up:#25784A; --up-soft:#E3F1E8; --down:#B23B2E; --down-soft:#F8E6E3; --dii:#B07A1E;
+  --hand:"Kalam","Segoe Print","Bradley Hand",cursive;
+  --text:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --r:10px; color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0A0E13; --surface:#11171E; --sunk:#0D1218; --ink:#E6EBF1; --muted:#8D99A8; --line:#1F2833;
-  --accent:#4CB8D8; --accent-soft:#12303B; --dii:#E0A84A;
-  --up:#31C27A; --down:#F2665B; --flat:#6B7685;
-  --hu1:#10261C; --hu2:#123A27; --hu3:#145233; --hu4:#176B41; --hu5:#1B8A53;
-  --hd1:#2A1513; --hd2:#3D1916; --hd3:#561E1A; --hd4:#72241E; --hd5:#922B23;
-  color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0A0E13; --surface:#11171E; --sunk:#0D1218; --ink:#E6EBF1; --muted:#8D99A8; --line:#1F2833;
-  --accent:#4CB8D8; --accent-soft:#12303B; --dii:#E0A84A;
-  --up:#31C27A; --down:#F2665B; --flat:#6B7685;
-  --hu1:#10261C; --hu2:#123A27; --hu3:#145233; --hu4:#176B41; --hu5:#1B8A53;
-  --hd1:#2A1513; --hd2:#3D1916; --hd3:#561E1A; --hd4:#72241E; --hd5:#922B23;
-  color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
-.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-a{color:var(--accent)}
+html{scroll-padding-top:120px}
+body{margin:0;color:var(--ink);font:15px/1.55 var(--text);-webkit-font-smoothing:antialiased;
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--card)}
+.num,td,th{font-variant-numeric:tabular-nums}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.inner{max-width:1200px;margin:0 auto}
+.inner{max-width:1240px;margin:0 auto}
+.hand{font-family:var(--hand)}
+.hl{background:linear-gradient(transparent 58%,var(--marker) 58%,var(--marker) 92%,transparent 92%);padding:0 2px}
+.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--muted)}
+.muted{color:var(--muted)}
 
-/* header */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
-.top .inner{display:flex;align-items:center;gap:20px;height:56px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em;color:var(--ink);text-decoration:none;white-space:nowrap}
-.brand svg{width:26px;height:26px}
-.brand small{font-weight:600;color:var(--accent);font-size:13px;padding:2px 8px;border-radius:999px;background:var(--accent-soft)}
-.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
-.nav::-webkit-scrollbar{display:none}
-.nav a{color:var(--muted);text-decoration:none;font-weight:500;font-size:14px;padding:8px 12px;border-radius:8px;white-space:nowrap}
-.nav a:hover{color:var(--ink);background:var(--sunk)}
-.nav a[aria-current]{color:var(--ink);background:var(--sunk)}
-.nav .soon{opacity:.55}
-.theme{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;display:grid;place-items:center}
-.theme svg{width:18px;height:18px}
-.strip{background:var(--sunk);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted)}
-.strip .inner{display:flex;gap:6px 18px;flex-wrap:wrap;padding-block:7px}
+/* ---------- header ---------- */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.top .inner{display:flex;align-items:center;gap:18px;min-height:62px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-family:var(--hand);font-weight:700;font-size:25px;line-height:1;white-space:nowrap}
+.brand:hover{text-decoration:none}
+.brand svg{width:30px;height:30px;flex:none}
+.nav{display:flex;gap:2px}
+.nav a{font-family:var(--hand);font-size:18px;color:var(--muted);padding:6px 12px;border-radius:8px;white-space:nowrap}
+.nav a:hover{color:var(--ink);text-decoration:none;background:var(--sunk)}
+.nav a.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.nav a.soon{opacity:.5;pointer-events:none}
+.search{position:relative;margin-left:auto;flex:0 1 360px;min-width:0}
+.search input{width:100%;height:40px;border:1px solid var(--line-strong);border-radius:20px;background:var(--paper);padding:0 44px 0 38px;font:15px var(--text);color:var(--ink)}
+.search input::placeholder{color:var(--faint)}
+.search input:focus{outline:none;border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px var(--accent-soft)}
+.search svg{position:absolute;left:13px;top:12px;width:16px;height:16px;color:var(--muted)}
+.search kbd{position:absolute;right:12px;top:10px;font:12px var(--text);color:var(--faint);border:1px solid var(--line);border-radius:5px;padding:0 6px;background:var(--card)}
+.sugg{position:absolute;left:0;right:0;top:46px;background:var(--card);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 10px 30px rgba(36,39,43,.12);padding:6px;margin:0;list-style:none;z-index:40}
+.sugg li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.sugg li[aria-selected="true"],.sugg li:hover{background:var(--accent-soft)}
+.sugg .s-name{font-weight:600}
+.sugg .s-meta{grid-column:1;font-size:12.5px;color:var(--muted)}
+.sugg .s-px{grid-row:1/3;grid-column:2;text-align:right;font-size:13.5px;align-self:center}
+.sugg .empty{color:var(--muted);cursor:default}
+.strip{background:var(--sunk);border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.strip .inner{display:flex;gap:4px 20px;flex-wrap:wrap;padding-block:7px;align-items:center}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:1px}
 .strip b{color:var(--ink);font-weight:600}
 .sample{color:var(--dii);font-weight:600}
+@media (max-width:760px){.search{order:3;flex:1 0 100%;margin:0 0 10px}.nav{margin-left:auto}.nav a{padding:6px 8px;font-size:17px}.search kbd{display:none}}
+@media (max-width:420px){.brand span{display:none}}
 
-/* hero */
-main{padding-block:24px 48px}
-.hero{display:grid;gap:6px;margin-bottom:20px}
-.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.hero h1{margin:0;font-size:clamp(20px,2.6vw,28px);line-height:1.25;letter-spacing:-.015em;font-weight:650;max-width:62ch;text-wrap:balance}
+/* ---------- common ---------- */
+main{padding-block:26px 56px;min-height:70vh}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-width:0}
+.card-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:14px}
+h1,h2,h3{font-family:var(--hand);font-weight:700;color:var(--ink);margin:0;letter-spacing:0}
+h1{font-size:clamp(26px,2.9vw,34px);line-height:1.2;text-wrap:balance}
+h2{font-size:23px;line-height:1.2}
+h3{font-size:19px}
+.sub{font-size:13px;color:var(--muted);margin-top:2px}
+.grid{display:grid;gap:18px}
+@media (min-width:960px){.grid{grid-template-columns:repeat(12,1fr)}.c8{grid-column:span 8}.c4{grid-column:span 4}.c7{grid-column:span 7}.c5{grid-column:span 5}.c6{grid-column:span 6}.c12{grid-column:1/-1}}
+.seg{display:inline-flex;gap:2px;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:0;background:none;font-size:13px;font-weight:600;color:var(--muted);padding:4px 11px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.pill{display:inline-block;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.pill.up{background:var(--up-soft)} .pill.down{background:var(--down-soft)} .pill.flat{background:var(--sunk)}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;font-weight:600;font-size:14.5px;cursor:pointer}
+.btn:hover{text-decoration:none;background:#000}
+.btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line-strong)}
+.btn.ghost:hover{background:var(--sunk)}
+.term{border:0;background:none;padding:0;cursor:help;border-bottom:1px dashed var(--faint);position:relative;font:inherit}
+.term::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 8px);width:min(270px,70vw);padding:9px 11px;border-radius:8px;background:var(--ink);color:#fff;font:400 12.5px/1.45 var(--text);opacity:0;pointer-events:none;transition:opacity .12s;z-index:15;text-align:left}
+.term:hover::after,.term:focus-visible::after{opacity:1}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;color:var(--muted);font-size:12.5px;text-align:right;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover td{background:#FAFBF7}
+.note{font-size:12.5px;color:var(--muted);margin:12px 0 0}
+.chart-box{position:relative}
+.chart-box svg{display:block;width:100%;height:auto;overflow:visible}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;border-radius:7px;padding:5px 9px;white-space:nowrap;transform:translateX(-50%);opacity:0;transition:opacity .1s}
+.tip b{font-weight:600}
+svg .gl{stroke:var(--line);stroke-width:1}
+svg .gl0{stroke:var(--line-strong);stroke-width:1}
+svg .tk{fill:var(--faint);font:11.5px var(--text)}
+svg .ln{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+svg .ar{stroke:none;opacity:.12}
+svg .cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+.u svg .ln,.u .ln{stroke:var(--up)} .u .ar{fill:var(--up)} .d .ln{stroke:var(--down)} .d .ar{fill:var(--down)} .n .ln{stroke:var(--muted)} .n .ar{fill:var(--muted)}
 
-/* index tiles */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 12px;display:grid;min-width:0}
-.tile .name{font-size:13px;color:var(--muted);font-weight:600}
-.tile .close{font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.2;margin-top:2px}
-.tile .chg{font-size:13px;font-weight:600;white-space:nowrap}
-.tile .spark{width:100%;height:34px;margin-top:8px;display:block}
-.up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--flat)}
-.spark-line{fill:none;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
-.spark-area{opacity:.14;stroke:none}
-.tile.up .spark-line,.tile.up .spark-dot{stroke:var(--up);fill:var(--up)} .tile.up .spark-line{fill:none} .tile.up .spark-area{fill:var(--up)}
-.tile.down .spark-line,.tile.down .spark-dot{stroke:var(--down);fill:var(--down)} .tile.down .spark-line{fill:none} .tile.down .spark-area{fill:var(--down)}
-.tile .chg.up,.tile .chg.down{color:inherit}
-.tile.flat .spark-line{stroke:var(--flat)} .tile.flat .spark-dot{fill:var(--flat)} .tile.flat .spark-area{fill:var(--flat)} .tile.flat .chg{color:var(--muted)}
-.tile.up .chg{color:var(--up)} .tile.down .chg{color:var(--down)}
-.tile .close{color:var(--ink)}
-
-/* cards grid */
-.grid{display:grid;gap:16px}
-@media (min-width:900px){.grid{grid-template-columns:repeat(12,1fr)}.s8{grid-column:span 8}.s4{grid-column:span 4}.s7{grid-column:span 7}.s5{grid-column:span 5}.s6{grid-column:span 6}}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0;scroll-margin-top:72px}
-.card-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.card h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}
-.card .sub{font-size:13px;color:var(--muted)}
-.kpi{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px}
+/* ---------- home ---------- */
+.hero{display:grid;gap:18px;margin-bottom:18px}
+@media (min-width:960px){.hero{grid-template-columns:5fr 7fr;align-items:stretch}}
+.hero-text{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6px 4px}
+.eyebrow{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.hero-text p{margin:0;color:var(--muted);font-size:15.5px;max-width:52ch}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.big-idx{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big-idx .v{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.big-idx .c{font-size:15px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 10px;min-width:0}
+.tile .nm{font-size:13px;color:var(--muted);font-weight:600}
+.tile .v{font-size:20px;font-weight:700;letter-spacing:-.01em}
+.tile .c{font-size:12.5px;font-weight:600}
+.tile svg{width:100%;height:30px;display:block;margin-top:6px}
+.heat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}
+.cell{width:100%;border-radius:8px;padding:10px 12px;display:grid;gap:1px;min-height:62px;align-content:center;cursor:pointer;border:1px solid transparent;text-align:left;background:none;font:inherit}
+.cell:hover{border-color:var(--ink)}
+.cell .cn{font-size:13px;font-weight:600;line-height:1.25}
+.cell .cv{font-size:17px;font-weight:700}
+.h-u1{background:#EAF5EE}.h-u2{background:#D3EBDC}.h-u3{background:#B5DDC4}.h-u4{background:#8FCAA6}.h-u5{background:#68B487}
+.h-d1{background:#FBEDEA}.h-d2{background:#F5D6D1}.h-d3{background:#EDB8B0}.h-d4{background:#E3958A}.h-d5{background:#D67265}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.bbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:6px 0 10px;background:var(--sunk)}
+.bbar i{display:block;height:100%}
+.brow{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+.stats{list-style:none;margin:8px 0 0;padding:0}
+.stats li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.stats li>span:first-child{color:var(--muted)}
+.movers{list-style:none;margin:0;padding:0}
+.movers li a{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:10px 4px;border-top:1px solid var(--line);color:var(--ink)}
+.movers li:first-child a{border-top:0}
+.movers li a:hover{text-decoration:none;background:var(--sunk)}
+.movers .mn{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movers .ms{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
+.kpi{display:flex;gap:10px 24px;flex-wrap:wrap;margin:0 0 12px}
 .kpi div{display:grid}
 .kpi dt{font-size:12px;color:var(--muted);font-weight:600}
-.kpi dd{margin:0;font-size:20px;font-weight:650;letter-spacing:-.01em}
-
-/* term tooltips: CSS only */
-.term{all:unset;cursor:help;border-bottom:1px dotted var(--muted);position:relative}
-.term::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 8px);width:min(260px,70vw);padding:8px 10px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:12.5px;font-weight:450;line-height:1.4;letter-spacing:0;text-transform:none;opacity:0;pointer-events:none;transform:translateY(-2px);transition:opacity .12s,transform .12s;z-index:4}
-.term:hover::after,.term:focus-visible::after{opacity:1;transform:none}
-
-/* segmented period switch: radios + CSS, no JS */
-.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:2px}
-.seg input{position:absolute;opacity:0;pointer-events:none}
-.seg label{font-size:12.5px;font-weight:600;color:var(--muted);padding:4px 10px;border-radius:7px;cursor:pointer}
-.seg input:checked+label{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.seg input:focus-visible+label{outline:2px solid var(--accent)}
-.heat{display:none;list-style:none;margin:0;padding:0;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
-#sectors:has(#p1D:checked) .heat-1D,#sectors:has(#p1W:checked) .heat-1W,#sectors:has(#p1M:checked) .heat-1M,#sectors:has(#p1Y:checked) .heat-1Y{display:grid}
-.cell{border-radius:8px;padding:10px 12px;display:grid;gap:2px;min-height:64px;align-content:center}
-.cell-name{font-size:13px;font-weight:600;line-height:1.25}
-.cell-val{font-size:17px;font-weight:650}
-.h-u1{background:var(--hu1)}.h-u2{background:var(--hu2)}.h-u3{background:var(--hu3)}.h-u4{background:var(--hu4)}.h-u5{background:var(--hu5)}
-.h-d1{background:var(--hd1)}.h-d2{background:var(--hd2)}.h-d3{background:var(--hd3)}.h-d4{background:var(--hd4)}.h-d5{background:var(--hd5)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-
-/* breadth */
-.bbar{width:100%;height:14px;border-radius:7px;display:block;margin:4px 0 8px}
-.b-up{fill:var(--up)}.b-down{fill:var(--down)}.b-flat{fill:var(--flat)}
-.brow{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
-.stats{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:0}
-.stats li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
-.stats li span:first-child{color:var(--muted)}
-.stats b{font-weight:650}
-
-/* flows chart */
-.chart-wrap{overflow-x:auto;direction:rtl}
-.chart{width:100%;min-width:520px;height:auto;display:block;direction:ltr}
-.chart .grid{stroke:var(--line);stroke-width:1}
-.chart .zero{stroke:var(--muted);stroke-width:1}
-.chart .tick{fill:var(--muted);font-size:11px;font-family:var(--font)}
-.bar.fii{fill:var(--accent)} .bar.dii{fill:var(--dii)}
-.bar{opacity:.55} .bar.last{opacity:1}
-.keys{display:flex;gap:12px}.vs{font-size:14px}
-.key{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:600}
-.key i{width:10px;height:10px;border-radius:3px;display:inline-block}
-.k-fii{background:var(--accent)}.k-dii{background:var(--dii)}
-
-/* delivery */
-.dl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.dl li{display:grid;grid-template-columns:minmax(76px,1fr) 2fr auto auto;gap:10px;align-items:center;font-size:13.5px}
-.dl-bar{width:100%;height:10px}
-.dl-track{fill:var(--sunk)} .dl-fill{fill:var(--accent)} .dl-avg{fill:var(--ink)}
-.dl-val{font-weight:650;min-width:46px;text-align:right}
-.dl-diff{font-size:12.5px;font-weight:600;min-width:40px;text-align:right}
-
-/* results */
-.cal{list-style:none;margin:0;padding:0;display:grid;gap:0}
-.cal li{display:grid;grid-template-columns:92px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+.kpi dd{margin:0;font-size:19px;font-weight:700}
+.keys{display:flex;gap:12px;font-size:12.5px;color:var(--muted);font-weight:600}
+.keys i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cal{list-style:none;margin:0;padding:0}
+.cal li{display:grid;grid-template-columns:100px 1fr auto;gap:4px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .cal li:first-child{border-top:0;padding-top:0}
-.cal .day{font-weight:650;font-size:14px}
-.cal .co{font-size:13.5px;color:var(--muted);min-width:0}
-.cal .count{font-size:12.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.cal .day{font-family:var(--hand);font-size:17px;font-weight:700}
+.cta-card{display:grid;gap:12px;align-content:start;background:var(--card)}
+.cta-card ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:4px}
+@media (max-width:520px){.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile .v{font-size:17px}.hero-cta .btn{flex:1;justify-content:center}}
+@media (max-width:520px){.cal li{grid-template-columns:1fr auto}.cal .co{grid-column:1/-1}}
 
-/* derivatives */
-.ctx{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
-.ctx div{background:var(--sunk);border-radius:10px;padding:12px}
-.ctx dt{font-size:12px;color:var(--muted);font-weight:600}
-.ctx dd{margin:2px 0 0;font-size:20px;font-weight:650}
-.note{font-size:12.5px;color:var(--muted);margin:12px 0 0}
+/* ---------- screener ---------- */
+.page-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.page-h p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.scr{display:grid;gap:18px;align-items:start}
+@media (min-width:960px){.scr{grid-template-columns:300px 1fr}}
+.filters{padding:16px}
+.filters h3{margin-bottom:2px}
+.fgroup{border-top:1px solid var(--line);padding:14px 0 12px}
+.fgroup:first-of-type{border-top:0;padding-top:8px}
+.flabel{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:8px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line-strong);background:var(--card);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.range{display:grid;grid-template-columns:1fr 70px 70px;gap:6px;align-items:center;margin-bottom:6px;font-size:13.5px}
+.range input,.fsearch{width:100%;height:32px;border:1px solid var(--line-strong);border-radius:7px;padding:0 8px;font:13.5px var(--text);background:var(--card);color:var(--ink)}
+.range input:focus,.fsearch:focus,.rule textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.toggle{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.toggle input{width:16px;height:16px;accent-color:var(--ink)}
+.rule{display:grid;gap:8px}
+.rule textarea{width:100%;min-height:62px;resize:vertical;border:1px solid var(--line-strong);border-radius:8px;padding:9px 11px;font:14px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--card);color:var(--ink)}
+.rule .err{color:var(--down);font-size:13px}
+.rule .ok{color:var(--up);font-size:13px}
+.rule .help{font-size:12.5px;color:var(--muted)}
+.rule code{background:var(--sunk);padding:1px 5px;border-radius:4px;font-size:12.5px}
+.results-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.active{display:flex;flex-wrap:wrap;gap:6px}
+.active button{border:1px solid var(--line-strong);background:var(--marker);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.active button::after{content:" \00d7";font-weight:700}
+.count{font-family:var(--hand);font-size:20px;font-weight:700}
+.scr th{cursor:pointer;user-select:none}
+.scr th:hover{color:var(--ink)}
+.scr th[aria-sort]{color:var(--ink)}
+.scr th[aria-sort="ascending"]::after{content:" \2191"}
+.scr th[aria-sort="descending"]::after{content:" \2193"}
+.scr td:first-child,.scr th:first-child{position:sticky;left:0;background:var(--card);z-index:1}
+.scr th:first-child{background:var(--sunk)}
+.scr td:first-child a{font-weight:600;color:var(--ink)}
+.scr td:first-child small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13.5px;color:var(--muted)}
+.ftoggle{display:none}
+@media (max-width:959px){.ftoggle{display:inline-flex}.filters[data-open="false"]{display:none}}
 
-/* footer */
-footer{border-top:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--muted)}
-footer .inner{padding-block:24px;display:grid;gap:10px;max-width:1200px}
-footer p{margin:0;max-width:90ch}
-.perf{display:inline-flex;gap:8px;flex-wrap:wrap}
+/* ---------- company ---------- */
+.crumbs{font-size:13px;color:var(--muted);margin-bottom:10px}
+.crumbs a{color:var(--muted)}
+.co-head{display:grid;gap:14px;margin-bottom:16px}
+@media (min-width:860px){.co-head{grid-template-columns:1fr auto;align-items:end}}
+.co-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:12.5px;border:1px solid var(--line-strong);border-radius:999px;padding:2px 10px;color:var(--muted);background:var(--card)}
+.co-price{text-align:left}
+@media (min-width:860px){.co-price{text-align:right}}
+.co-price .v{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.co-price .c{font-size:15px;font-weight:600}
+.co-price .asof{font-size:12.5px;color:var(--muted)}
+.tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:10;background:var(--paper);border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-bottom:18px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:0;background:none;font-family:var(--hand);font-size:17px;color:var(--muted);padding:10px 12px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+@media (max-width:760px){.tabs{top:calc(env(safe-area-inset-top,0px) + 112px)}}
+.sec{scroll-margin-top:130px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.metrics div{padding:11px 14px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -1px -1px 0}
+.metrics dt{font-size:12.5px;color:var(--muted)}
+.metrics dd{margin:2px 0 0;font-size:17px;font-weight:700}
+.about{margin:14px 0 0;color:var(--muted);font-size:14.5px;max-width:80ch}
+.r52{margin-top:14px;font-size:13px;color:var(--muted)}
+.r52 .bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--down-soft),var(--up-soft));margin:6px 0 4px;border:1px solid var(--line)}
+.r52 .bar i{position:absolute;top:-5px;width:3px;height:14px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.r52 .ends{display:flex;justify-content:space-between}
+.sh-bars{display:grid;gap:8px;margin-bottom:14px}
+.sh-row{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;font-size:13px}
+.sh-stack{display:flex;height:18px;border-radius:5px;overflow:hidden}
+.sh-stack i{display:block;height:100%}
+.k-pro{background:#2B5CA6}.k-fii{background:#6E9BD6}.k-dii{background:#D7A64A}.k-pub{background:#C9CCC4}
+.facts{background:var(--card);border:1px dashed var(--line-strong);border-radius:var(--r);padding:12px 16px;font-size:13px;color:var(--muted);margin-top:18px}
+
+footer{border-top:1px solid var(--line);background:var(--card);font-size:13px;color:var(--muted)}
+footer .inner{padding-block:22px;display:grid;gap:10px}
+footer p{margin:0;max-width:95ch}
+.perf{display:flex;gap:8px;flex-wrap:wrap}
 .perf span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;color:var(--ink)}
-@media (max-width:520px){.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile:first-child{grid-column:1/-1}.tile{padding:12px}.tile .close{font-size:19px}.tile .chg{font-size:12px}.top .inner{gap:10px}.brand small{display:none}.cal li{grid-template-columns:96px 1fr;row-gap:4px}.cal .day{white-space:nowrap}.cal .count{grid-column:2;justify-self:start}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body>
-<header class="top gutter"><div class="inner">
-  <a class="brand" href="#" aria-label="MarketMatrix home"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="var(--accent)"/><g fill="var(--surface)"><rect x="6" y="14" width="3" height="6" rx="1"/><rect x="11.5" y="10" width="3" height="10" rx="1"/><rect x="17" y="6" width="3" height="14" rx="1"/></g></svg><span>MarketMatrix</span><small>Pulse</small></a>
-  <nav class="nav" aria-label="Sections">
-    <a href="#" aria-current="page">Today</a><a href="#sectors">Sectors</a><a href="#flows">FII / DII</a>
-    <a href="#breadth">Breadth</a><a href="#results">Results</a><a class="soon" href="#" aria-disabled="true">Learn (soon)</a>
-  </nav>
-  <button class="theme" id="theme" type="button" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body><header class="top gutter"><div class="inner">
+  <a class="brand" href="#home" aria-label="MarketMatrix home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MarketMatrix</span></a>
+  <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
+  <div class="search" role="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" autocomplete="off" placeholder="Search a company, e.g. Infosys" role="combobox" aria-expanded="false" aria-controls="sugg" aria-label="Search companies">
+    <kbd>/</kbd>
+    <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+  </div>
 </div></header>
 <div class="strip gutter"><div class="inner">
-  <span><b>End of day</b> Fri 20 Nov 2026, NSE close</span>
-  <span>Educational. Not investment advice.</span>
-  <span class="sample">Mockup: all numbers are sample data</span>
+  <span><i class="dot"></i><b>Market closed</b> · end-of-day data for Fri 20 Nov 2026</span>
+  <span>Next update tonight after 7 PM IST</span>
+  <span>Educational, not investment advice</span>
+  <span class="sample">Mockup: every number is sample data</span>
 </div></div>
+<main class="gutter"><div class="inner" id="app"></div></main>
+<footer class="gutter"><div class="inner">
+  <p><b>Educational content only.</b> MarketMatrix is not a SEBI-registered research analyst or investment adviser. Nothing here is a recommendation to buy, sell or hold any security. Prices are end of day; company figures come from exchange filings.</p>
+  <div class="perf"><span>This app: 22 KB compressed</span><span>No frameworks</span><span>Charts drawn as SVG</span><span>Search, filters and charts run instantly in your browser</span></div>
+</div></footer>
+<script>/* MarketMatrix Pulse mockup. Vanilla JS, no libraries.
+   ALL DATA IS SAMPLE DATA, generated deterministically below so the mockup is
+   self-contained. In production every number comes from the nightly export,
+   pages are pre-rendered at build time, and the screener queries a
+   rate-limited service that returns at most 50 rows per request. */
+(function () {
+'use strict';
 
-<main class="gutter"><div class="inner">
-  <section class="hero" aria-labelledby="verdict">
-    <span class="eyebrow">Market pulse · Fri 20 Nov 2026</span>
-    <h1 id="verdict">Broad rally led by PSU banks and metals. FIIs were net buyers for a third straight session, and breadth was the strongest in five weeks.</h1>
+/* ---------- utilities ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (x, dp = 2) => Number(x).toLocaleString('en-IN', {minimumFractionDigits: dp, maximumFractionDigits: dp});
+const sgn = (x, dp = 2, suf = '') => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), dp) + suf;
+const tone = x => x > 0 ? 'up' : x < 0 ? 'down' : 'flat';
+const na = (x, dp = 1, suf = '') => x == null ? '<span class="muted">—</span>' : fmt(x, dp) + suf;
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- trading calendar (weekdays back from the last close) ---------- */
+const N = 1260;
+const DATES = (() => { const out = []; const d = new Date(Date.UTC(2026, 10, 20)); while (out.length < N) { const w = d.getUTCDay(); if (w && w < 6) out.push(d.getTime()); d.setUTCDate(d.getUTCDate() - 1); } return out.reverse(); })();
+const dlabel = (t, yr) => { const d = new Date(t); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + (yr ? ' ' + d.getUTCFullYear() : ''); };
+
+/* price path that ends at `last`, with a given 1-day and 1-year return */
+function path(seed, last, chg1d, r1y, vol) {
+  const r = rng(seed), e = new Float64Array(N);
+  for (let i = 1; i < N; i++) e[i] = vol * gauss(r) + 0.0003;
+  e[N - 1] = Math.log(1 + chg1d / 100);
+  let s = 0; for (let i = N - 250; i < N; i++) s += e[i];
+  const c = (Math.log(1 + r1y / 100) - s) / 249;
+  for (let i = N - 250; i < N - 1; i++) e[i] += c;
+  const p = new Float64Array(N); p[N - 1] = last;
+  for (let i = N - 1; i > 0; i--) p[i - 1] = p[i] / Math.exp(e[i]);
+  return p;
+}
+
+/* ---------- market-level sample data ---------- */
+const MKT = {
+  date: 'Fri 20 Nov 2026',
+  verdict: ['Broad rally led by ', 'PSU banks and metals', '. FIIs bought for a third straight day and breadth was the strongest in five weeks.'],
+  indices: [
+    {k: 'nifty', name: 'Nifty 50', v: 26142.35, c: 0.84, r1y: 9.8, vol: .009},
+    {k: 'sensex', name: 'Sensex', v: 85610.20, c: 0.79, r1y: 8.9, vol: .009},
+    {k: 'bank', name: 'Bank Nifty', v: 58930.10, c: 1.32, r1y: 12.4, vol: .011},
+    {k: 'mid', name: 'Nifty Midcap 100', v: 61284.90, c: 1.11, r1y: 14.2, vol: .012},
+    {k: 'small', name: 'Nifty Smallcap 100', v: 19412.65, c: 1.38, r1y: 11.1, vol: .014},
+    {k: 'vix', name: 'India VIX', v: 12.41, c: -4.17, r1y: -14, vol: .04, neutral: true}
+  ],
+  breadth: {adv: 1842, dec: 1021, unch: 96, hi: 148, lo: 23, a200: 62.4, a200p: 58.9},
+  flows: [[9,-1842,2310],[10,-965,1488],[11,412,690],[12,-2210,2975],[13,-1104,1622],[16,-380,905],[17,-1530,1840],[18,864,312],[19,1495,-240],[20,2184,1036]],
+  mtd: {fii: -3076, dii: 12938},
+  sectors: {
+    'PSU Bank': [2.94, 4.81, 7.20, 18.6], 'Metal': [2.11, 3.05, 5.42, 12.1], 'Realty': [1.62, .88, -2.31, 9.4],
+    'Financial Services': [1.21, 1.95, 3.10, 14.8], 'Auto': [1.08, 2.40, 4.05, 21.3], 'Private Bank': [.97, 1.62, 2.48, 10.2],
+    'Energy': [.86, -.44, 1.12, -3.6], 'Infrastructure': [.71, 1.10, 2.02, 11.7], 'FMCG': [.18, -.62, -1.84, 2.1],
+    'Pharma': [-.32, .54, 1.96, 16.4], 'IT': [-.61, -1.48, -3.92, -6.8], 'Media': [-1.14, -2.21, -4.60, -15.2]
+  }
+};
+const PERIODS = ['1D', '1W', '1M', '1Y'], PSCALE = [3, 5, 8, 20];
+
+/* sector profiles: P/E, ROE %, debt/equity (null = not meaningful for banks), dividend yield %, operating margin %, daily vol, sales growth % */
+const PROF = {
+  'Private Bank': [18, 15, null, .6, 30, .015, 15], 'PSU Bank': [8, 15, null, 2.2, 25, .019, 10], 'IT': [26, 28, .05, 2.5, 22, .014, 9],
+  'Energy': [16, 12, .6, 2, 18, .015, 8], 'FMCG': [48, 34, .1, 1.8, 22, .011, 8], 'Auto': [28, 20, .3, 1.2, 14, .016, 14],
+  'Pharma': [32, 16, .15, .7, 24, .014, 11], 'Metal': [14, 13, .8, 3, 16, .02, 7], 'Financial Services': [28, 16, 3.2, .4, 40, .016, 22],
+  'Infrastructure': [32, 14, .7, .9, 18, .015, 12], 'Realty': [45, 10, .3, .3, 30, .022, 18], 'Media': [22, 7, .1, 1.5, 12, .021, 2]
+};
+/* slug, symbol, name, sector, approx. market cap (₹ cr), in Nifty 50 */
+const U = [
+  ['hdfcbank','HDFCBANK','HDFC Bank','Private Bank',1450000,1],['icicibank','ICICIBANK','ICICI Bank','Private Bank',980000,1],['kotakbank','KOTAKBANK','Kotak Mahindra Bank','Private Bank',420000,1],
+  ['axisbank','AXISBANK','Axis Bank','Private Bank',360000,1],['indusindbk','INDUSINDBK','IndusInd Bank','Private Bank',60000,1],['federalbnk','FEDERALBNK','Federal Bank','Private Bank',52000,0],['idfcfirstb','IDFCFIRSTB','IDFC First Bank','Private Bank',55000,0],
+  ['sbin','SBIN','State Bank of India','PSU Bank',820000,1],['bankbaroda','BANKBARODA','Bank of Baroda','PSU Bank',130000,0],['pnb','PNB','Punjab National Bank','PSU Bank',125000,0],['canbk','CANBK','Canara Bank','PSU Bank',110000,0],['unionbank','UNIONBANK','Union Bank of India','PSU Bank',105000,0],
+  ['tcs','TCS','Tata Consultancy Services','IT',1150000,1],['infy','INFY','Infosys','IT',650000,1],['hcltech','HCLTECH','HCL Technologies','IT',450000,1],['wipro','WIPRO','Wipro','IT',270000,1],
+  ['techm','TECHM','Tech Mahindra','IT',150000,1],['ltim','LTIM','LTIMindtree','IT',170000,0],['persistent','PERSISTENT','Persistent Systems','IT',95000,0],['coforge','COFORGE','Coforge','IT',60000,0],
+  ['reliance','RELIANCE','Reliance Industries','Energy',1900000,1],['ongc','ONGC','Oil and Natural Gas Corporation','Energy',320000,1],['ntpc','NTPC','NTPC','Energy',330000,1],['powergrid','POWERGRID','Power Grid Corporation','Energy',280000,1],
+  ['tatapower','TATAPOWER','Tata Power','Energy',130000,0],['adanigreen','ADANIGREEN','Adani Green Energy','Energy',160000,0],['nhpc','NHPC','NHPC','Energy',85000,0],['gujgasltd','GUJGASLTD','Gujarat Gas','Energy',32000,0],
+  ['hindunilvr','HINDUNILVR','Hindustan Unilever','FMCG',560000,1],['itc','ITC','ITC','FMCG',520000,1],['nestleind','NESTLEIND','Nestle India','FMCG',230000,1],['britannia','BRITANNIA','Britannia Industries','FMCG',140000,1],
+  ['dabur','DABUR','Dabur India','FMCG',90000,0],['marico','MARICO','Marico','FMCG',85000,0],['tataconsum','TATACONSUM','Tata Consumer Products','FMCG',110000,1],
+  ['maruti','MARUTI','Maruti Suzuki India','Auto',400000,1],['m-and-m','M&M','Mahindra & Mahindra','Auto',380000,1],['tatamotors','TATAMOTORS','Tata Motors','Auto',250000,1],['bajaj-auto','BAJAJ-AUTO','Bajaj Auto','Auto',250000,1],
+  ['eichermot','EICHERMOT','Eicher Motors','Auto',150000,1],['heromotoco','HEROMOTOCO','Hero MotoCorp','Auto',100000,1],['ashokley','ASHOKLEY','Ashok Leyland','Auto',70000,0],['bharatforg','BHARATFORG','Bharat Forge','Auto',65000,0],['tvsmotor','TVSMOTOR','TVS Motor Company','Auto',130000,0],
+  ['sunpharma','SUNPHARMA','Sun Pharmaceutical','Pharma',420000,1],['cipla','CIPLA','Cipla','Pharma',120000,1],['drreddy','DRREDDY',"Dr. Reddy's Laboratories",'Pharma',105000,1],['divislab','DIVISLAB',"Divi's Laboratories",'Pharma',160000,0],
+  ['lupin','LUPIN','Lupin','Pharma',95000,0],['glandpharma','GLAND','Gland Pharma','Pharma',30000,0],['jublpharma','JUBLPHARMA','Jubilant Pharmova','Pharma',18000,0],
+  ['tatasteel','TATASTEEL','Tata Steel','Metal',190000,1],['jswsteel','JSWSTEEL','JSW Steel','Metal',240000,1],['hindalco','HINDALCO','Hindalco Industries','Metal',160000,1],['vedl','VEDL','Vedanta','Metal',180000,0],
+  ['hindcopper','HINDCOPPER','Hindustan Copper','Metal',28000,0],['coalindia','COALINDIA','Coal India','Metal',240000,1],
+  ['bajfinance','BAJFINANCE','Bajaj Finance','Financial Services',560000,1],['bajajfinsv','BAJAJFINSV','Bajaj Finserv','Financial Services',320000,1],['hdfclife','HDFCLIFE','HDFC Life Insurance','Financial Services',160000,1],
+  ['sbilife','SBILIFE','SBI Life Insurance','Financial Services',180000,1],['shriramfin','SHRIRAMFIN','Shriram Finance','Financial Services',120000,1],
+  ['lt','LT','Larsen & Toubro','Infrastructure',500000,1],['ultracemco','ULTRACEMCO','UltraTech Cement','Infrastructure',330000,1],['adaniports','ADANIPORTS','Adani Ports and SEZ','Infrastructure',300000,1],
+  ['grasim','GRASIM','Grasim Industries','Infrastructure',180000,1],['bhartiartl','BHARTIARTL','Bharti Airtel','Infrastructure',1050000,1],['gmrairport','GMRAIRPORT','GMR Airports','Infrastructure',90000,0],['lindeindia','LINDEINDIA','Linde India','Infrastructure',55000,0],
+  ['dlf','DLF','DLF','Realty',200000,0],['godrejprop','GODREJPROP','Godrej Properties','Realty',70000,0],['oberoirlty','OBEROIRLTY','Oberoi Realty','Realty',65000,0],['prestige','PRESTIGE','Prestige Estates','Realty',70000,0],
+  ['zeel','ZEEL','Zee Entertainment','Media',12000,0],['suntv','SUNTV','Sun TV Network','Media',25000,0],['pvrinox','PVRINOX','PVR INOX','Media',14000,0]
+];
+
+const STOCKS = U.map(([slug, sym, name, sector, mcap, n50]) => {
+  const r = rng(hash(slug)), P = PROF[sector], S = MKT.sectors[sector];
+  const price = Math.round(Math.exp((mcap >= 100000 ? 5.8 : 4.8) + r() * 2.4) * 20) / 20;
+  const pe = P[0] * (0.6 + 0.9 * r()), roe = P[1] * (0.6 + 0.8 * r());
+  const chg = S[0] + gauss(r) * 1.1, r1y = S[3] + gauss(r) * 14;
+  const p = path(hash(slug + 'p'), price, chg, r1y, P[5]);
+  let hi = 0, lo = Infinity; for (let i = N - 250; i < N; i++) { hi = Math.max(hi, p[i]); lo = Math.min(lo, p[i]); }
+  return {
+    slug, sym, name, sector, n50: !!n50, mcap, price, chg, r1y, p, hi, lo,
+    pe, pb: pe * roe / 100, roe, roce: P[2] == null ? null : roe * (1.05 + .3 * r()),
+    de: P[2] == null ? null : P[2] * (0.3 + 1.4 * r()), dy: P[3] * (0.4 + 1.2 * r()),
+    opm: P[4] * (0.75 + .5 * r()), g3y: P[6] * (0.4 + 1.1 * r()), del: 30 + 35 * r(),
+    off52: (price / hi - 1) * 100, fv: [1, 2, 5, 10][Math.floor(r() * 4)], r
+  };
+});
+const BY = Object.fromEntries(STOCKS.map(s => [s.slug, s]));
+const capOf = s => s.mcap >= 100000 ? 'Large' : s.mcap >= 30000 ? 'Mid' : 'Small';
+const IDX = Object.fromEntries(MKT.indices.map(x => [x.k, Object.assign(x, {p: path(hash(x.k), x.v, x.c, x.r1y, x.vol)})]));
+
+/* ---------- charts ---------- */
+function niceTicks(lo, hi, n) {
+  const span = hi - lo, raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || mag * 10;
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(v);
+  return out;
+}
+function spark(vals) {
+  const W = 200, H = 30, lo = Math.min(...vals), hi = Math.max(...vals), k = (hi - lo) || 1;
+  const pts = Array.from(vals, (v, i) => (i * W / (vals.length - 1)).toFixed(1) + ',' + (H - 2 - (v - lo) / k * (H - 4)).toFixed(1));
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0,${H} L${pts.join(' L')} L${W},${H} Z"/><polyline class="ln" vector-effect="non-scaling-stroke" points="${pts.join(' ')}"/></svg>`;
+}
+/* interactive line chart: price over a window, crosshair + tooltip on hover/touch */
+function lineChart(box, series, days, opts = {}) {
+  box._args = [series, days, opts]; const W = Math.max(300, Math.round(box.clientWidth || 720)), H = opts.h || (W < 500 ? 220 : 280), L = 8, R = 62, T = 12, B = 26;
+  const vals = Array.from(series.slice(series.length - days)), ds = DATES.slice(N - days);
+  const lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = (hi0 - lo0) * .08 || 1;
+  const lo = lo0 - pad, hi = hi0 + pad, pw = W - L - R, ph = H - T - B;
+  const X = i => L + i * pw / (vals.length - 1), Y = v => T + (hi - v) / (hi - lo) * ph;
+  const t = tone(vals[vals.length - 1] - vals[0]);
+  box.className = 'chart-box ' + (opts.neutral ? 'n' : t === 'down' ? 'd' : 'u');
+  const ticks = niceTicks(lo, hi, 4), dp = hi > 1000 ? 0 : 2;
+  const xt = (W < 500 ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => Math.round(f * (vals.length - 1)));
+  const pts = vals.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1));
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Price chart')}">
+    ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${fmt(v, dp)}</text>`).join('')}
+    ${xt.map((i, j) => `<text class="tk" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${dlabel(ds[i], days > 300)}</text>`).join('')}
+    <path class="ar" d="M${X(0)},${T + ph} L${pts.join(' L')} L${X(vals.length - 1)},${T + ph} Z"/>
+    <polyline class="ln" points="${pts.join(' ')}"/>
+    <g class="hov" visibility="hidden"><line class="cross" y1="${T}" y2="${T + ph}"/><circle r="4" fill="var(--ink)"/></g>
+    <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" class="hit"/></svg><div class="tip"></div>`;
+  const svg = box.firstElementChild, g = svg.querySelector('.hov'), tip = box.querySelector('.tip');
+  const move = ev => {
+    const rc = svg.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * W;
+    const i = Math.max(0, Math.min(vals.length - 1, Math.round((x - L) / pw * (vals.length - 1))));
+    const cx = X(i), cy = Y(vals[i]);
+    g.setAttribute('visibility', 'visible');
+    g.firstElementChild.setAttribute('x1', cx); g.firstElementChild.setAttribute('x2', cx);
+    g.lastElementChild.setAttribute('cx', cx); g.lastElementChild.setAttribute('cy', cy);
+    tip.innerHTML = `${dlabel(ds[i], true)} &nbsp;<b>${opts.pre || ''}${fmt(vals[i], 2)}</b>`;
+    tip.style.left = Math.min(Math.max(cx / W * 100, 12), 88) + '%'; tip.style.opacity = 1;
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', () => { g.setAttribute('visibility', 'hidden'); tip.style.opacity = 0; });
+}
+function flowsChart() {
+  const rows = MKT.flows, W = 640, H = 230, L = 52, R = 8, T = 10, B = 28, pw = W - L - R, ph = H - T - B, top = 3000;
+  const Y = v => T + (top - v) / (2 * top) * ph, gw = pw / rows.length, bw = gw * .3;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="FII and DII net cash flows, last 10 sessions, rupees crore">`;
+  for (let v = -top; v <= top; v += 1000) s += `<line class="${v ? 'gl' : 'gl0'}" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v ? sgn(v, 0) : '0'}</text>`;
+  rows.forEach(([d, f, di], i) => {
+    const gx = L + i * gw + gw / 2, op = i === rows.length - 1 ? 1 : .55;
+    [[f, gx - bw - 1, '#2B5CA6', 'FII'], [di, gx + 1, '#D7A64A', 'DII']].forEach(([v, x, c, k]) => {
+      const a = Math.min(Y(0), Y(v)), h = Math.max(Math.abs(Y(v) - Y(0)), 1);
+      s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}" opacity="${op}"><title>${k} ${d} Nov: ${sgn(v, 0)} cr</title></rect>`;
+    });
+    s += `<text class="tk" x="${gx}" y="${H - 8}" text-anchor="middle">${i ? d : d + ' Nov'}</text>`;
+  });
+  return s + '</svg>';
+}
+const heatClass = (v, sc) => 'h-' + (v >= 0 ? 'u' : 'd') + (1 + Math.min(Math.floor(Math.min(Math.abs(v) / sc, 1) * 5), 4));
+const term = (w, tip) => `<button type="button" class="term" data-tip="${esc(tip)}">${esc(w)}</button>`;
+
+/* ---------- views ---------- */
+const app = $('#app');
+const state = {secPer: 0, idx: 'nifty', idxDays: 250, movers: 'g'};
+const F = {
+  price: ['Price', 2, '₹'], chg: ['1D %', 2], mcap: ['Market cap (₹ cr)', 0], pe: ['P/E', 1], pb: ['P/B', 1], roe: ['ROE %', 1], roce: ['ROCE %', 1],
+  de: ['Debt / equity', 2], dy: ['Dividend yield %', 2], r1y: ['1Y return %', 1], g3y: ['Sales growth 3Y %', 1], del: ['Delivery %', 1], off52: ['From 52W high %', 1]
+};
+const scr = {q: '', sectors: new Set(), caps: new Set(), ranges: {}, near: false, n50: false, rule: '', ruleFn: null, sort: 'mcap', dir: -1, page: 0};
+
+function viewHome() {
+  const b = MKT.breadth, tot = b.adv + b.dec + b.unch, ix = IDX[state.idx];
+  const n50 = STOCKS.filter(s => s.n50).sort((a, c) => c.chg - a.chg);
+  const mv = state.movers === 'g' ? n50.slice(0, 6) : n50.slice(-6).reverse();
+  const secs = Object.entries(MKT.sectors).sort((a, c) => c[1][state.secPer] - a[1][state.secPer]);
+  const cal = [['Mon 23 Nov', 18, ['bharatforg', 'ashokley', 'glandpharma']], ['Tue 24 Nov', 11, ['jublpharma', 'hindcopper']], ['Wed 25 Nov', 9, ['nhpc', 'lindeindia']], ['Thu 26 Nov', 6, ['gujgasltd']], ['Fri 27 Nov', 4, ['pvrinox']]];
+  app.innerHTML = `
+  <section class="hero">
+    <div class="hero-text">
+      <span class="eyebrow">Market pulse · ${MKT.date}</span>
+      <h1>${esc(MKT.verdict[0])}<span class="hl">${esc(MKT.verdict[1])}</span>${esc(MKT.verdict[2])}</h1>
+      <p>Everything the Indian market did today, in plain words and clear charts. Then dig into any of ${STOCKS.length} sample stocks with your own filters.</p>
+      <div class="hero-cta"><a class="btn" href="#stocks">Explore all stocks</a><a class="btn ghost" href="#stock-reliance">Open a company page</a></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div>
+        <div class="seg" role="group" aria-label="Index">${['nifty', 'bank', 'mid'].map(k => `<button data-idx="${k}" aria-pressed="${state.idx === k}">${IDX[k].name}</button>`).join('')}</div>
+        <div class="big-idx" style="margin-top:10px"><span class="v num">${fmt(ix.v)}</span><span class="c num ${tone(ix.c)}">${sgn(ix.v - ix.v / (1 + ix.c / 100))} (${sgn(ix.c, 2, '%')}) today</span></div></div>
+        <div class="seg" role="group" aria-label="Period">${[['1M', 21], ['6M', 125], ['1Y', 250], ['5Y', 1250]].map(([l, d]) => `<button data-days="${d}" aria-pressed="${state.idxDays === d}">${l}</button>`).join('')}</div>
+      </div>
+      <div id="idxChart"></div>
+    </div>
   </section>
-
-  <section class="tiles" aria-label="Headline indices"><article class="tile up" aria-label="Nifty 50"><span class="name">Nifty 50</span><span class="num close">26,142.35</span><span class="num chg">▲ +217.80 (+0.84%)</span><svg class="spark" viewBox="0 0 132 40" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M2,40 L2.0,26.7 L6.4,21.6 L10.8,25.1 L15.2,21.0 L19.7,21.9 L24.1,22.8 L28.5,15.0 L32.9,14.3 L37.3,14.3 L41.7,11.2 L46.1,6.5 L50.6,6.5 L55.0,4.0 L59.4,7.8 L63.8,9.1 L68.2,10.7 L72.6,15.9 L77.0,21.8 L81.4,28.1 L85.9,28.9 L90.3,29.5 L94.7,30.6 L99.1,30.2 L103.5,35.4 L107.9,35.6 L112.3,34.5 L116.8,31.3 L121.2,34.5 L125.6,36.0 L130.0,28.6 L130,40 Z"/><polyline class="spark-line" vector-effect="non-scaling-stroke" points="2.0,26.7 6.4,21.6 10.8,25.1 15.2,21.0 19.7,21.9 24.1,22.8 28.5,15.0 32.9,14.3 37.3,14.3 41.7,11.2 46.1,6.5 50.6,6.5 55.0,4.0 59.4,7.8 63.8,9.1 68.2,10.7 72.6,15.9 77.0,21.8 81.4,28.1 85.9,28.9 90.3,29.5 94.7,30.6 99.1,30.2 103.5,35.4 107.9,35.6 112.3,34.5 116.8,31.3 121.2,34.5 125.6,36.0 130.0,28.6"/></svg></article><article class="tile up" aria-label="Sensex"><span class="name">Sensex</span><span class="num close">85,610.20</span><span class="num chg">▲ +671.45 (+0.79%)</span><svg class="spark" viewBox="0 0 132 40" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M2,40 L2.0,8.1 L6.4,14.3 L10.8,10.4 L15.2,23.0 L19.7,23.6 L24.1,36.0 L28.5,29.7 L32.9,28.3 L37.3,20.6 L41.7,23.2 L46.1,20.8 L50.6,22.2 L55.0,26.1 L59.4,25.1 L63.8,31.9 L68.2,33.7 L72.6,29.6 L77.0,29.1 L81.4,31.2 L85.9,18.8 L90.3,18.3 L94.7,21.3 L99.1,20.3 L103.5,23.0 L107.9,24.9 L112.3,26.7 L116.8,15.2 L121.2,14.9 L125.6,13.7 L130.0,4.0 L130,40 Z"/><polyline class="spark-line" vector-effect="non-scaling-stroke" points="2.0,8.1 6.4,14.3 10.8,10.4 15.2,23.0 19.7,23.6 24.1,36.0 28.5,29.7 32.9,28.3 37.3,20.6 41.7,23.2 46.1,20.8 50.6,22.2 55.0,26.1 59.4,25.1 63.8,31.9 68.2,33.7 72.6,29.6 77.0,29.1 81.4,31.2 85.9,18.8 90.3,18.3 94.7,21.3 99.1,20.3 103.5,23.0 107.9,24.9 112.3,26.7 116.8,15.2 121.2,14.9 125.6,13.7 130.0,4.0"/></svg></article><article class="tile up" aria-label="Bank Nifty"><span class="name">Bank Nifty</span><span class="num close">58,930.10</span><span class="num chg">▲ +768.25 (+1.32%)</span><svg class="spark" viewBox="0 0 132 40" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M2,40 L2.0,36.0 L6.4,31.0 L10.8,28.7 L15.2,26.4 L19.7,25.1 L24.1,24.2 L28.5,22.8 L32.9,22.7 L37.3,23.9 L41.7,25.5 L46.1,27.5 L50.6,26.7 L55.0,25.3 L59.4,21.8 L63.8,20.5 L68.2,19.6 L72.6,18.0 L77.0,17.7 L81.4,21.1 L85.9,18.6 L90.3,19.2 L94.7,18.4 L99.1,18.7 L103.5,12.5 L107.9,9.9 L112.3,8.8 L116.8,10.7 L121.2,8.6 L125.6,10.1 L130.0,4.0 L130,40 Z"/><polyline class="spark-line" vector-effect="non-scaling-stroke" points="2.0,36.0 6.4,31.0 10.8,28.7 15.2,26.4 19.7,25.1 24.1,24.2 28.5,22.8 32.9,22.7 37.3,23.9 41.7,25.5 46.1,27.5 50.6,26.7 55.0,25.3 59.4,21.8 63.8,20.5 68.2,19.6 72.6,18.0 77.0,17.7 81.4,21.1 85.9,18.6 90.3,19.2 94.7,18.4 99.1,18.7 103.5,12.5 107.9,9.9 112.3,8.8 116.8,10.7 121.2,8.6 125.6,10.1 130.0,4.0"/></svg></article><article class="tile up" aria-label="Nifty Midcap 100"><span class="name">Nifty Midcap 100</span><span class="num close">61,284.90</span><span class="num chg">▲ +671.30 (+1.11%)</span><svg class="spark" viewBox="0 0 132 40" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M2,40 L2.0,31.6 L6.4,29.8 L10.8,25.3 L15.2,27.3 L19.7,32.8 L24.1,32.8 L28.5,30.6 L32.9,25.6 L37.3,30.6 L41.7,36.0 L46.1,32.7 L50.6,30.5 L55.0,23.7 L59.4,19.2 L63.8,19.5 L68.2,20.4 L72.6,9.1 L77.0,10.2 L81.4,13.3 L85.9,18.0 L90.3,17.4 L94.7,16.6 L99.1,17.8 L103.5,17.9 L107.9,16.5 L112.3,13.3 L116.8,8.4 L121.2,7.3 L125.6,14.8 L130.0,4.0 L130,40 Z"/><polyline class="spark-line" vector-effect="non-scaling-stroke" points="2.0,31.6 6.4,29.8 10.8,25.3 15.2,27.3 19.7,32.8 24.1,32.8 28.5,30.6 32.9,25.6 37.3,30.6 41.7,36.0 46.1,32.7 50.6,30.5 55.0,23.7 59.4,19.2 63.8,19.5 68.2,20.4 72.6,9.1 77.0,10.2 81.4,13.3 85.9,18.0 90.3,17.4 94.7,16.6 99.1,17.8 103.5,17.9 107.9,16.5 112.3,13.3 116.8,8.4 121.2,7.3 125.6,14.8 130.0,4.0"/></svg></article><article class="tile flat" aria-label="India VIX"><span class="name">India VIX</span><span class="num close">12.41</span><span class="num chg">▼ −0.54 (−4.17%)</span><svg class="spark" viewBox="0 0 132 40" preserveAspectRatio="none" aria-hidden="true"><path class="spark-area" d="M2,40 L2.0,7.4 L6.4,4.0 L10.8,6.5 L15.2,11.5 L19.7,11.2 L24.1,10.0 L28.5,9.4 L32.9,8.4 L37.3,9.0 L41.7,10.8 L46.1,13.0 L50.6,13.8 L55.0,15.0 L59.4,12.9 L63.8,11.6 L68.2,15.0 L72.6,13.4 L77.0,13.7 L81.4,11.1 L85.9,7.4 L90.3,6.2 L94.7,11.0 L99.1,9.5 L103.5,13.7 L107.9,9.9 L112.3,11.8 L116.8,12.5 L121.2,8.0 L125.6,12.7 L130.0,36.0 L130,40 Z"/><polyline class="spark-line" vector-effect="non-scaling-stroke" points="2.0,7.4 6.4,4.0 10.8,6.5 15.2,11.5 19.7,11.2 24.1,10.0 28.5,9.4 32.9,8.4 37.3,9.0 41.7,10.8 46.1,13.0 50.6,13.8 55.0,15.0 59.4,12.9 63.8,11.6 68.2,15.0 72.6,13.4 77.0,13.7 81.4,11.1 85.9,7.4 90.3,6.2 94.7,11.0 99.1,9.5 103.5,13.7 107.9,9.9 112.3,11.8 116.8,12.5 121.2,8.0 125.6,12.7 130.0,36.0"/></svg></article></section>
-
+  <section class="tiles" aria-label="Indices">${MKT.indices.map(x => `<div class="tile ${x.neutral ? 'n' : x.c >= 0 ? 'u' : 'd'}"><div class="nm">${esc(x.name)}</div><div class="v num">${fmt(x.v)}</div><div class="c num ${x.neutral ? 'flat' : tone(x.c)}">${sgn(x.c, 2, '%')}</div>${spark(x.p.slice(N - 60))}</div>`).join('')}</section>
   <div class="grid">
-    <section class="card s8" id="sectors" aria-labelledby="h-sec">
-      <div class="card-h"><div><h2 id="h-sec">Sector moves</h2><span class="sub">NSE sectoral indices, sorted by return</span></div>
-        <div class="seg" role="radiogroup" aria-label="Period"><input type="radio" name="per" id="p1D" checked><label for="p1D">1D</label><input type="radio" name="per" id="p1W"><label for="p1W">1W</label><input type="radio" name="per" id="p1M"><label for="p1M">1M</label><input type="radio" name="per" id="p1Y"><label for="p1Y">1Y</label></div></div>
-      <ol class="heat heat-1D" aria-label="Sector returns, 1D"><li class="cell h-u5"><span class="cell-name">PSU Bank</span><span class="num cell-val">+2.94%</span></li><li class="cell h-u4"><span class="cell-name">Metal</span><span class="num cell-val">+2.11%</span></li><li class="cell h-u3"><span class="cell-name">Realty</span><span class="num cell-val">+1.62%</span></li><li class="cell h-u3"><span class="cell-name">Financial Services</span><span class="num cell-val">+1.21%</span></li><li class="cell h-u2"><span class="cell-name">Auto</span><span class="num cell-val">+1.08%</span></li><li class="cell h-u2"><span class="cell-name">Private Bank</span><span class="num cell-val">+0.97%</span></li><li class="cell h-u2"><span class="cell-name">Energy</span><span class="num cell-val">+0.86%</span></li><li class="cell h-u2"><span class="cell-name">Infrastructure</span><span class="num cell-val">+0.71%</span></li><li class="cell h-u1"><span class="cell-name">FMCG</span><span class="num cell-val">+0.18%</span></li><li class="cell h-d1"><span class="cell-name">Pharma</span><span class="num cell-val">−0.32%</span></li><li class="cell h-d2"><span class="cell-name">IT</span><span class="num cell-val">−0.61%</span></li><li class="cell h-d2"><span class="cell-name">Media</span><span class="num cell-val">−1.14%</span></li></ol><ol class="heat heat-1W" aria-label="Sector returns, 1W"><li class="cell h-u5"><span class="cell-name">PSU Bank</span><span class="num cell-val">+4.81%</span></li><li class="cell h-u4"><span class="cell-name">Metal</span><span class="num cell-val">+3.05%</span></li><li class="cell h-u3"><span class="cell-name">Auto</span><span class="num cell-val">+2.40%</span></li><li class="cell h-u2"><span class="cell-name">Financial Services</span><span class="num cell-val">+1.95%</span></li><li class="cell h-u2"><span class="cell-name">Private Bank</span><span class="num cell-val">+1.62%</span></li><li class="cell h-u2"><span class="cell-name">Infrastructure</span><span class="num cell-val">+1.10%</span></li><li class="cell h-u1"><span class="cell-name">Realty</span><span class="num cell-val">+0.88%</span></li><li class="cell h-u1"><span class="cell-name">Pharma</span><span class="num cell-val">+0.54%</span></li><li class="cell h-d1"><span class="cell-name">Energy</span><span class="num cell-val">−0.44%</span></li><li class="cell h-d1"><span class="cell-name">FMCG</span><span class="num cell-val">−0.62%</span></li><li class="cell h-d2"><span class="cell-name">IT</span><span class="num cell-val">−1.48%</span></li><li class="cell h-d3"><span class="cell-name">Media</span><span class="num cell-val">−2.21%</span></li></ol><ol class="heat heat-1M" aria-label="Sector returns, 1M"><li class="cell h-u5"><span class="cell-name">PSU Bank</span><span class="num cell-val">+7.20%</span></li><li class="cell h-u4"><span class="cell-name">Metal</span><span class="num cell-val">+5.42%</span></li><li class="cell h-u3"><span class="cell-name">Auto</span><span class="num cell-val">+4.05%</span></li><li class="cell h-u2"><span class="cell-name">Financial Services</span><span class="num cell-val">+3.10%</span></li><li class="cell h-u2"><span class="cell-name">Private Bank</span><span class="num cell-val">+2.48%</span></li><li class="cell h-u2"><span class="cell-name">Infrastructure</span><span class="num cell-val">+2.02%</span></li><li class="cell h-u2"><span class="cell-name">Pharma</span><span class="num cell-val">+1.96%</span></li><li class="cell h-u1"><span class="cell-name">Energy</span><span class="num cell-val">+1.12%</span></li><li class="cell h-d2"><span class="cell-name">FMCG</span><span class="num cell-val">−1.84%</span></li><li class="cell h-d2"><span class="cell-name">Realty</span><span class="num cell-val">−2.31%</span></li><li class="cell h-d3"><span class="cell-name">IT</span><span class="num cell-val">−3.92%</span></li><li class="cell h-d3"><span class="cell-name">Media</span><span class="num cell-val">−4.60%</span></li></ol><ol class="heat heat-1Y" aria-label="Sector returns, 1Y"><li class="cell h-u5"><span class="cell-name">Auto</span><span class="num cell-val">+21.30%</span></li><li class="cell h-u5"><span class="cell-name">PSU Bank</span><span class="num cell-val">+18.60%</span></li><li class="cell h-u5"><span class="cell-name">Pharma</span><span class="num cell-val">+16.40%</span></li><li class="cell h-u4"><span class="cell-name">Financial Services</span><span class="num cell-val">+14.80%</span></li><li class="cell h-u4"><span class="cell-name">Metal</span><span class="num cell-val">+12.10%</span></li><li class="cell h-u3"><span class="cell-name">Infrastructure</span><span class="num cell-val">+11.70%</span></li><li class="cell h-u3"><span class="cell-name">Private Bank</span><span class="num cell-val">+10.20%</span></li><li class="cell h-u3"><span class="cell-name">Realty</span><span class="num cell-val">+9.40%</span></li><li class="cell h-u1"><span class="cell-name">FMCG</span><span class="num cell-val">+2.10%</span></li><li class="cell h-d1"><span class="cell-name">Energy</span><span class="num cell-val">−3.60%</span></li><li class="cell h-d2"><span class="cell-name">IT</span><span class="num cell-val">−6.80%</span></li><li class="cell h-d4"><span class="cell-name">Media</span><span class="num cell-val">−15.20%</span></li></ol>
-      <div class="legend"><span><i class="h-d5"></i>Falling</span><span><i class="h-u5"></i>Rising</span><span>Deeper colour means a bigger move for the period</span></div>
+    <section class="card c8" id="sectors">
+      <div class="card-h"><div><h2>Sector moves</h2><div class="sub">NSE sector indices. Tap a sector to see its stocks.</div></div>
+        <div class="seg" role="group" aria-label="Period">${PERIODS.map((p, i) => `<button data-per="${i}" aria-pressed="${state.secPer === i}">${p}</button>`).join('')}</div></div>
+      <ul class="heat">${secs.map(([n, v]) => `<li><button class="cell ${heatClass(v[state.secPer], PSCALE[state.secPer])}" data-sector="${esc(n)}"><span class="cn">${esc(n)}</span><span class="cv num">${sgn(v[state.secPer], 2, '%')}</span></button></li>`).join('')}</ul>
+      <div class="legend"><span>Deeper colour means a bigger move for the period.</span></div>
     </section>
-
-    <section class="card s4" id="breadth" aria-labelledby="h-br">
-      <div class="card-h"><div><h2 id="h-br"><button type="button" class="term" data-tip="How many stocks rose versus fell. A rally with strong breadth is broad, not carried by a few heavyweights.">Breadth</button></h2><span class="sub">All NSE stocks</span></div></div>
-      <div class="brow num"><span class="up">1,842 up</span><span class="flat">96</span><span class="down">1,021 down</span></div>
-      <svg class="bbar" viewBox="0 0 400 14" preserveAspectRatio="none" role="img" aria-label="1842 advances, 1021 declines, 96 unchanged"><rect class="b-up" x="0" y="0" width="249.0" height="14"/><rect class="b-flat" x="249.0" y="0" width="13.0" height="14"/><rect class="b-down" x="262.0" y="0" width="138.0" height="14"/></svg>
+    <section class="card c4" id="breadth">
+      <div class="card-h"><div><h2>${term('Breadth', 'How many stocks rose versus fell. Strong breadth means the move was broad, not carried by a few heavyweights.')}</h2><div class="sub">All NSE stocks</div></div></div>
+      <div class="brow num"><span class="up">${fmt(b.adv, 0)} up</span><span class="muted">${b.unch}</span><span class="down">${fmt(b.dec, 0)} down</span></div>
+      <div class="bbar"><i style="width:${b.adv / tot * 100}%;background:var(--up)"></i><i style="width:${b.unch / tot * 100}%;background:var(--line-strong)"></i><i style="width:${b.dec / tot * 100}%;background:var(--down)"></i></div>
       <ul class="stats">
-        <li><span>Advance / decline ratio</span><b class="num">1.80</b></li>
-        <li><span>52-week highs / lows</span><b class="num"><span class="up">148</span> / <span class="down">23</span></b></li>
-        <li><span><button type="button" class="term" data-tip="Share of Nifty 500 stocks trading above their 200-day moving average, a common gauge of the longer trend.">Above 200-day average</button></span><b class="num">62.4% <span class="up">+3.5</span></b></li>
+        <li><span>Advance / decline ratio</span><b class="num">${(b.adv / b.dec).toFixed(2)}</b></li>
+        <li><span>52-week highs / lows</span><b class="num"><span class="up">${b.hi}</span> / <span class="down">${b.lo}</span></b></li>
+        <li><span>${term('Above 200-day average', 'Share of Nifty 500 stocks trading above their 200-day moving average, a gauge of the longer trend.')}</span><b class="num">${b.a200}% <span class="up">${sgn(b.a200 - b.a200p, 1)}</span></b></li>
       </ul>
     </section>
-
-    <section class="card s7" id="flows" aria-labelledby="h-fl">
-      <div class="card-h"><div><h2 id="h-fl"><button type="button" class="term" data-tip="Net cash-market buying by foreign institutional investors (FII) and domestic institutions such as mutual funds (DII), in rupees crore.">FII / DII</button> net flows</h2><span class="sub">Cash market, last 10 sessions, ₹ crore</span></div>
-        <div class="keys"><span class="key"><i class="k-fii"></i>FII</span><span class="key"><i class="k-dii"></i>DII</span></div></div>
-      <dl class="kpi">
-        <div><dt>FII today</dt><dd class="num up">+2,184 cr</dd></div>
-        <div><dt>DII today</dt><dd class="num up">+1,036 cr</dd></div>
-        <div><dt>FII month to date</dt><dd class="num down">−3,076 cr</dd></div>
-        <div><dt>DII month to date</dt><dd class="num up">+12,938 cr</dd></div>
-      </dl>
-      <div class="chart-wrap"><svg class="chart" viewBox="0 0 640 236" role="img" aria-label="FII and DII net cash flows, last 10 sessions, in rupees crore"><line class="grid" x1="52" x2="628" y1="206.0" y2="206.0"/><text class="tick" x="44" y="210.0" text-anchor="end">−3,000</text><line class="grid" x1="52" x2="628" y1="174.0" y2="174.0"/><text class="tick" x="44" y="178.0" text-anchor="end">−2,000</text><line class="grid" x1="52" x2="628" y1="142.0" y2="142.0"/><text class="tick" x="44" y="146.0" text-anchor="end">−1,000</text><line class="zero" x1="52" x2="628" y1="110.0" y2="110.0"/><text class="tick" x="44" y="114.0" text-anchor="end">0</text><line class="grid" x1="52" x2="628" y1="78.0" y2="78.0"/><text class="tick" x="44" y="82.0" text-anchor="end">+1,000</text><line class="grid" x1="52" x2="628" y1="46.0" y2="46.0"/><text class="tick" x="44" y="50.0" text-anchor="end">+2,000</text><line class="grid" x1="52" x2="628" y1="14.0" y2="14.0"/><text class="tick" x="44" y="18.0" text-anchor="end">+3,000</text><rect class="bar fii" x="62.5" y="110.0" width="17.3" height="58.9" rx="2"><title>FII −1,842 cr</title></rect><rect class="bar dii" x="81.8" y="36.1" width="17.3" height="73.9" rx="2"><title>DII +2,310 cr</title></rect><text class="tick" x="80.8" y="226" text-anchor="middle">9 Nov</text><rect class="bar fii" x="120.1" y="110.0" width="17.3" height="30.9" rx="2"><title>FII −965 cr</title></rect><rect class="bar dii" x="139.4" y="62.4" width="17.3" height="47.6" rx="2"><title>DII +1,488 cr</title></rect><text class="tick" x="138.4" y="226" text-anchor="middle">10</text><rect class="bar fii" x="177.7" y="96.8" width="17.3" height="13.2" rx="2"><title>FII +412 cr</title></rect><rect class="bar dii" x="197.0" y="87.9" width="17.3" height="22.1" rx="2"><title>DII +690 cr</title></rect><text class="tick" x="196.0" y="226" text-anchor="middle">11</text><rect class="bar fii" x="235.3" y="110.0" width="17.3" height="70.7" rx="2"><title>FII −2,210 cr</title></rect><rect class="bar dii" x="254.6" y="14.8" width="17.3" height="95.2" rx="2"><title>DII +2,975 cr</title></rect><text class="tick" x="253.6" y="226" text-anchor="middle">12</text><rect class="bar fii" x="292.9" y="110.0" width="17.3" height="35.3" rx="2"><title>FII −1,104 cr</title></rect><rect class="bar dii" x="312.2" y="58.1" width="17.3" height="51.9" rx="2"><title>DII +1,622 cr</title></rect><text class="tick" x="311.2" y="226" text-anchor="middle">13</text><rect class="bar fii" x="350.5" y="110.0" width="17.3" height="12.2" rx="2"><title>FII −380 cr</title></rect><rect class="bar dii" x="369.8" y="81.0" width="17.3" height="29.0" rx="2"><title>DII +905 cr</title></rect><text class="tick" x="368.8" y="226" text-anchor="middle">16</text><rect class="bar fii" x="408.1" y="110.0" width="17.3" height="49.0" rx="2"><title>FII −1,530 cr</title></rect><rect class="bar dii" x="427.4" y="51.1" width="17.3" height="58.9" rx="2"><title>DII +1,840 cr</title></rect><text class="tick" x="426.4" y="226" text-anchor="middle">17</text><rect class="bar fii" x="465.7" y="82.4" width="17.3" height="27.6" rx="2"><title>FII +864 cr</title></rect><rect class="bar dii" x="485.0" y="100.0" width="17.3" height="10.0" rx="2"><title>DII +312 cr</title></rect><text class="tick" x="484.0" y="226" text-anchor="middle">18</text><rect class="bar fii" x="523.3" y="62.2" width="17.3" height="47.8" rx="2"><title>FII +1,495 cr</title></rect><rect class="bar dii" x="542.6" y="110.0" width="17.3" height="7.7" rx="2"><title>DII −240 cr</title></rect><text class="tick" x="541.6" y="226" text-anchor="middle">19</text><rect class="bar fii last" x="580.9" y="40.1" width="17.3" height="69.9" rx="2"><title>FII +2,184 cr</title></rect><rect class="bar dii last" x="600.2" y="76.8" width="17.3" height="33.2" rx="2"><title>DII +1,036 cr</title></rect><text class="tick" x="599.2" y="226" text-anchor="middle">20</text></svg></div>
+    <section class="card c5" id="movers">
+      <div class="card-h"><div><h2>Biggest moves in Nifty 50</h2><div class="sub">End-of-day change. Facts, not tips.</div></div>
+        <div class="seg" role="group" aria-label="Show">${[['g', 'Gainers'], ['l', 'Losers']].map(([k, l]) => `<button data-mv="${k}" aria-pressed="${state.movers === k}">${l}</button>`).join('')}</div></div>
+      <ul class="movers">${mv.map(s => `<li><a href="#stock-${s.slug}"><span class="mn">${esc(s.name)}<span class="ms">${esc(s.sector)}</span></span><span class="num">₹${fmt(s.price)}</span><span class="pill num ${tone(s.chg)}">${sgn(s.chg, 2, '%')}</span></a></li>`).join('')}</ul>
     </section>
-
-    <section class="card s5" id="delivery" aria-labelledby="h-dl">
-      <div class="card-h"><div><h2 id="h-dl"><button type="button" class="term" data-tip="Share of traded volume taken as delivery rather than squared off the same day. Higher delivery suggests longer-term buying.">Delivery</button> by sector</h2><span class="sub">Today, with a tick at the 20-day average</span></div></div>
-      <dl class="kpi"><div><dt>Market-wide delivery</dt><dd class="num">47.2% <span class="up vs">+2.4 vs avg</span></dd></div></dl>
-      <ul class="dl"><li><span class="dl-name">FMCG</span><svg class="dl-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="dl-track" x="0" y="2" width="100" height="6" rx="3"/><rect class="dl-fill" x="0" y="2" width="58.4" height="6" rx="3"/><rect class="dl-avg" x="54.7" y="0" width="0.8" height="10"/></svg><span class="num dl-val">58.4%</span><span class="num dl-diff up">+3.3</span></li><li><span class="dl-name">Pharma</span><svg class="dl-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="dl-track" x="0" y="2" width="100" height="6" rx="3"/><rect class="dl-fill" x="0" y="2" width="54.9" height="6" rx="3"/><rect class="dl-avg" x="52.3" y="0" width="0.8" height="10"/></svg><span class="num dl-val">54.9%</span><span class="num dl-diff up">+2.2</span></li><li><span class="dl-name">IT</span><svg class="dl-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="dl-track" x="0" y="2" width="100" height="6" rx="3"/><rect class="dl-fill" x="0" y="2" width="52.3" height="6" rx="3"/><rect class="dl-avg" x="53.4" y="0" width="0.8" height="10"/></svg><span class="num dl-val">52.3%</span><span class="num dl-diff down">−1.5</span></li><li><span class="dl-name">PSU Bank</span><svg class="dl-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="dl-track" x="0" y="2" width="100" height="6" rx="3"/><rect class="dl-fill" x="0" y="2" width="49.6" height="6" rx="3"/><rect class="dl-avg" x="40.8" y="0" width="0.8" height="10"/></svg><span class="num dl-val">49.6%</span><span class="num dl-diff up">+8.4</span></li><li><span class="dl-name">Auto</span><svg class="dl-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="dl-track" x="0" y="2" width="100" height="6" rx="3"/><rect class="dl-fill" x="0" y="2" width="46.1" height="6" rx="3"/><rect class="dl-avg" x="44.6" y="0" width="0.8" height="10"/></svg><span class="num dl-val">46.1%</span><span class="num dl-diff up">+1.1</span></li><li><span class="dl-name">Metal</span><svg class="dl-bar" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="dl-track" x="0" y="2" width="100" height="6" rx="3"/><rect class="dl-fill" x="0" y="2" width="41.8" height="6" rx="3"/><rect class="dl-avg" x="36.0" y="0" width="0.8" height="10"/></svg><span class="num dl-val">41.8%</span><span class="num dl-diff up">+5.4</span></li></ul>
+    <section class="card c7" id="flows">
+      <div class="card-h"><div><h2>${term('FII / DII', 'Net cash-market buying by foreign institutional investors (FII) and domestic institutions like mutual funds (DII).')} money flow</h2><div class="sub">Cash market, last 10 sessions, ₹ crore</div></div>
+        <div class="keys"><span><i style="background:#2B5CA6"></i>FII</span><span><i style="background:#D7A64A"></i>DII</span></div></div>
+      <dl class="kpi">${[['FII today', MKT.flows[9][1]], ['DII today', MKT.flows[9][2]], ['FII this month', MKT.mtd.fii], ['DII this month', MKT.mtd.dii]].map(([l, v]) => `<div><dt>${l}</dt><dd class="num ${tone(v)}">${sgn(v, 0)} cr</dd></div>`).join('')}</dl>
+      <div class="chart-box">${flowsChart()}</div>
     </section>
-
-    <section class="card s6" id="results" aria-labelledby="h-rs">
-      <div class="card-h"><div><h2 id="h-rs">Results calendar</h2><span class="sub">Quarterly results due next week</span></div></div>
-      <ul class="cal"><li><span class="day">Mon 23 Nov</span><span class="co">Bharat Forge, Nykaa, Ashok Leyland and others</span><span class="count num">18 companies</span></li><li><span class="day">Tue 24 Nov</span><span class="co">Bata India, IRCTC, Gland Pharma and others</span><span class="count num">11 companies</span></li><li><span class="day">Wed 25 Nov</span><span class="co">Hindustan Copper, NHPC and others</span><span class="count num">9 companies</span></li><li><span class="day">Thu 26 Nov</span><span class="co">Linde India, Jubilant Pharmova and others</span><span class="count num">6 companies</span></li><li><span class="day">Fri 27 Nov</span><span class="co">Gujarat Gas and others</span><span class="count num">4 companies</span></li></ul>
+    <section class="card c7" id="results">
+      <div class="card-h"><div><h2>Results calendar</h2><div class="sub">Quarterly results due next week</div></div></div>
+      <ul class="cal">${cal.map(([d, n, ss]) => `<li><span class="day">${d}</span><span class="co">${ss.map(k => `<a href="#stock-${k}">${esc(BY[k].name)}</a>`).join(', ')} and others</span><span class="pill flat num">${n} companies</span></li>`).join('')}</ul>
     </section>
-
-    <section class="card s6" id="context" aria-labelledby="h-cx">
-      <div class="card-h"><div><h2 id="h-cx">Derivatives context</h2><span class="sub">Index options only, shown as context</span></div></div>
-      <dl class="ctx">
-        <div><dt><button type="button" class="term" data-tip="Open interest in puts divided by calls on Nifty options. Read it as a mood gauge, not a signal.">Nifty put-call ratio</button></dt><dd class="num">1.12</dd></div>
-        <div><dt>Previous session</dt><dd class="num">0.97</dd></div>
-        <div><dt>Index open interest</dt><dd class="num up">+3.4%</dd></div>
-      </dl>
-      <p class="note">Shown to explain the day, never as a trade idea. Market Pulse names no stock to buy or sell.</p>
+    <section class="card c5 cta-card">
+      <h2>Do your own research</h2>
+      <p class="muted" style="margin:0">Filter every stock by valuation, quality, growth and returns, or write your own rule like <code style="background:var(--sunk);padding:1px 5px;border-radius:4px">roe &gt; 18 and pe &lt; 25</code>.</p>
+      <ul><li>Choose every filter yourself</li><li>Sort by any column</li><li>Open any company for its results, peers and shareholding</li></ul>
+      <div><a class="btn" href="#stocks">Open the stock screener</a></div>
     </section>
+  </div>`;
+  lineChart($('#idxChart'), ix.p, state.idxDays, {label: ix.name + ' price', neutral: false});
+  app.querySelectorAll('[data-idx]').forEach(b => b.onclick = () => { state.idx = b.dataset.idx; viewHome(); });
+  app.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { state.idxDays = +b.dataset.days; viewHome(); });
+  app.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { state.secPer = +b.dataset.per; viewHome(); });
+  app.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { state.movers = b.dataset.mv; viewHome(); });
+  app.querySelectorAll('[data-sector]').forEach(b => b.onclick = () => { resetScr(); scr.sectors.add(b.dataset.sector); location.hash = 'stocks'; });
+}
+
+/* ---------- screener ---------- */
+const ALIAS = {pe: 'pe', pb: 'pb', roe: 'roe', roce: 'roce', de: 'de', debt_equity: 'de', dy: 'dy', dividend_yield: 'dy', mcap: 'mcap', market_cap: 'mcap', price: 'price', r1y: 'r1y', return_1y: 'r1y', chg: 'chg', change: 'chg', g3y: 'g3y', sales_growth: 'g3y', del: 'del', delivery: 'del', off52: 'off52'};
+function parseRule(src) {
+  const toks = []; const re = /\s*(>=|<=|!=|==|=|>|<|\(|\)|[A-Za-z_][A-Za-z0-9_]*|-?\d+(?:\.\d+)?)/y; let m, pos = 0;
+  src = src.trim(); if (!src) return null;
+  while (pos < src.length) { re.lastIndex = pos; m = re.exec(src); if (!m) throw new Error(`I don't understand "${src.slice(pos).trim().split(/\s/)[0]}". Use fields, numbers, > < >= <= =, and, or, brackets.`); toks.push(m[1]); pos = re.lastIndex; while (pos < src.length && src[pos] === ' ') pos++; }
+  let i = 0; const peek = () => toks[i], next = () => toks[i++];
+  const val = () => { const t = next(); if (t == null) throw new Error('The rule ends too early.'); if (/^-?\d/.test(t)) return () => +t; const k = ALIAS[t.toLowerCase()]; if (!k) throw new Error(`Unknown field "${t}". Try: pe, pb, roe, roce, de, dy, mcap, price, r1y, chg, g3y, del.`); return s => s[k]; };
+  const OPS = {'>': (a, b) => a > b, '<': (a, b) => a < b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '=': (a, b) => a === b, '==': (a, b) => a === b, '!=': (a, b) => a !== b};
+  const cmp = () => {
+    if (peek() === '(') { next(); const e = or(); if (next() !== ')') throw new Error('A bracket is not closed.'); return e; }
+    const a = val(), op = next(); if (!OPS[op]) throw new Error(`Expected a comparison like > or < after a field.`); const b = val(), f = OPS[op];
+    return s => { const x = a(s), y = b(s); return x != null && y != null && f(x, y); };
+  };
+  const and = () => { let l = cmp(); while ((peek() || '').toLowerCase() === 'and') { next(); const r = cmp(), ll = l; l = s => ll(s) && r(s); } return l; };
+  const or = () => { let l = and(); while ((peek() || '').toLowerCase() === 'or') { next(); const r = and(), ll = l; l = s => ll(s) || r(s); } return l; };
+  const fn = or(); if (i < toks.length) throw new Error(`Unexpected "${toks[i]}". Join conditions with "and" or "or".`); return fn;
+}
+function resetScr() { scr.q = ''; scr.sectors.clear(); scr.caps.clear(); scr.ranges = {}; scr.near = false; scr.n50 = false; scr.rule = ''; scr.ruleFn = null; scr.page = 0; }
+function filtered() {
+  const q = scr.q.trim().toLowerCase();
+  return STOCKS.filter(s => {
+    if (q && !s.name.toLowerCase().includes(q) && !s.sym.toLowerCase().includes(q)) return false;
+    if (scr.sectors.size && !scr.sectors.has(s.sector)) return false;
+    if (scr.caps.size && !scr.caps.has(capOf(s))) return false;
+    if (scr.n50 && !s.n50) return false;
+    if (scr.near && s.off52 < -5) return false;
+    for (const [k, [lo, hi]] of Object.entries(scr.ranges)) { const v = s[k]; if ((lo !== '' && lo != null) || (hi !== '' && hi != null)) { if (v == null) return false; if (lo !== '' && lo != null && v < +lo) return false; if (hi !== '' && hi != null && v > +hi) return false; } }
+    if (scr.ruleFn && !scr.ruleFn(s)) return false;
+    return true;
+  }).sort((a, b) => { const x = a[scr.sort], y = b[scr.sort]; if (typeof x === 'string') return scr.dir * x.localeCompare(y); return scr.dir * ((x ?? -1e15) - (y ?? -1e15)); });
+}
+const COLS = ['name', 'price', 'chg', 'mcap', 'pe', 'roe', 'de', 'dy', 'g3y', 'r1y', 'del'];
+const RANGES = ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'g3y', 'r1y', 'del'];
+const PAGE = 25;
+function viewStocks() {
+  app.innerHTML = `
+  <div class="page-h"><div><h1>All stocks</h1><p>Pick your own filters. Nothing here is a recommendation: you set every condition, we only show the numbers.</p></div>
+    <button class="btn ghost ftoggle" id="ftog" aria-expanded="false" aria-controls="filters">Filters</button></div>
+  <div class="scr">
+    <aside class="card filters" id="filters" data-open="false" aria-label="Filters">
+      <div class="card-h" style="margin-bottom:4px"><h3>Filters</h3><button class="chip" id="reset">Clear all</button></div>
+      <div class="fgroup"><label class="flabel" for="fq">Name or symbol</label><input class="fsearch" id="fq" placeholder="e.g. Tata, INFY" value="${esc(scr.q)}"></div>
+      <div class="fgroup"><span class="flabel">Sector</span><div class="chips">${Object.keys(PROF).sort().map(s => `<button class="chip" data-sec="${esc(s)}" aria-pressed="${scr.sectors.has(s)}">${esc(s)}</button>`).join('')}</div></div>
+      <div class="fgroup"><span class="flabel">Company size (market cap)</span><div class="chips">${[['Large', '≥ ₹1 lakh cr'], ['Mid', '₹30k–1 lakh cr'], ['Small', '< ₹30k cr']].map(([c, t]) => `<button class="chip" data-cap="${c}" aria-pressed="${scr.caps.has(c)}" title="${t}">${c}</button>`).join('')}</div>
+        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>
+      <div class="fgroup"><span class="flabel">Ranges (leave blank to ignore)</span>
+        ${RANGES.map(k => { const [lo, hi] = scr.ranges[k] || ['', '']; return `<div class="range"><label for="r-${k}-lo">${F[k][0]}</label><input id="r-${k}-lo" data-r="${k}" data-e="0" inputmode="decimal" placeholder="min" value="${lo}"><input id="r-${k}-hi" data-r="${k}" data-e="1" inputmode="decimal" placeholder="max" value="${hi}" aria-label="${F[k][0]} max"></div>`; }).join('')}
+        <label class="toggle" style="margin-top:8px"><input type="checkbox" id="fnear" ${scr.near ? 'checked' : ''}>Within 5% of 52-week high</label></div>
+      <div class="fgroup rule"><label class="flabel" for="frule" style="margin:0">Or write your own rule</label>
+        <textarea id="frule" spellcheck="false" placeholder="roe > 18 and (pe < 25 or dy > 2)">${esc(scr.rule)}</textarea><div id="rmsg" class="help">Fields: <code>pe</code> <code>pb</code> <code>roe</code> <code>roce</code> <code>de</code> <code>dy</code> <code>mcap</code> <code>price</code> <code>r1y</code> <code>chg</code> <code>g3y</code> <code>del</code></div></div>
+    </aside>
+    <section class="card" style="padding:16px" aria-live="polite">
+      <div class="results-h"><span class="count" id="count"></span><div class="active" id="active"></div></div>
+      <div class="tbl-wrap"><table><thead><tr>${COLS.map(c => `<th data-sort="${c}" scope="col">${c === 'name' ? 'Company' : F[c][0]}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="pager"><span id="pinfo"></span><span><button class="chip" id="prev">Previous</button> <button class="chip" id="next">Next</button></span></div>
+      <p class="note">On the live site, results load from a protected service, 50 rows at a time, so the full table can't be downloaded in one go.</p>
+    </section>
+  </div>`;
+  const draw = () => {
+    const rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PAGE)); scr.page = Math.min(scr.page, pages - 1);
+    $('#count').textContent = `${rows.length} of ${STOCKS.length} stocks`;
+    $('#rows').innerHTML = rows.slice(scr.page * PAGE, scr.page * PAGE + PAGE).map(s => `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
+      <td>${fmt(s.price)}</td><td class="${tone(s.chg)}">${sgn(s.chg, 2)}</td><td>${fmt(s.mcap, 0)}</td><td>${fmt(s.pe, 1)}</td><td>${fmt(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${fmt(s.dy, 2)}</td><td>${fmt(s.g3y, 1)}</td><td class="${tone(s.r1y)}">${sgn(s.r1y, 1)}</td><td>${fmt(s.del, 1)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px" class="muted">No stocks match. Loosen a filter or clear all.</td></tr>`;
+    $('#pinfo').textContent = `Page ${scr.page + 1} of ${pages}`;
+    $('#prev').disabled = scr.page === 0; $('#next').disabled = scr.page >= pages - 1;
+    app.querySelectorAll('th[data-sort]').forEach(th => { if (th.dataset.sort === scr.sort) th.setAttribute('aria-sort', scr.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
+    const act = [];
+    scr.sectors.forEach(s => act.push([s, () => scr.sectors.delete(s)]));
+    scr.caps.forEach(c => act.push([c + ' cap', () => scr.caps.delete(c)]));
+    if (scr.n50) act.push(['Nifty 50', () => { scr.n50 = false; }]);
+    if (scr.near) act.push(['Near 52W high', () => { scr.near = false; }]);
+    for (const [k, [lo, hi]] of Object.entries(scr.ranges)) if (lo !== '' || hi !== '') act.push([`${F[k][0]} ${lo !== '' ? '≥ ' + lo : ''}${lo !== '' && hi !== '' ? ', ' : ''}${hi !== '' ? '≤ ' + hi : ''}`, () => { delete scr.ranges[k]; }]);
+    if (scr.ruleFn) act.push(['Your rule', () => { scr.rule = ''; scr.ruleFn = null; }]);
+    $('#active').innerHTML = act.map((a, i) => `<button data-a="${i}" aria-label="Remove ${esc(a[0])}">${esc(a[0])}</button>`).join('');
+    $('#active').querySelectorAll('button').forEach(b => b.onclick = () => { act[+b.dataset.a][1](); viewStocks(); });
+  };
+  $('#fq').oninput = e => { scr.q = e.target.value; scr.page = 0; draw(); };
+  app.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { const s = b.dataset.sec; scr.sectors.has(s) ? scr.sectors.delete(s) : scr.sectors.add(s); b.setAttribute('aria-pressed', scr.sectors.has(s)); scr.page = 0; draw(); });
+  app.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => { const s = b.dataset.cap; scr.caps.has(s) ? scr.caps.delete(s) : scr.caps.add(s); b.setAttribute('aria-pressed', scr.caps.has(s)); scr.page = 0; draw(); });
+  app.querySelectorAll('[data-r]').forEach(inp => inp.oninput = () => { const k = inp.dataset.r, r = scr.ranges[k] || ['', '']; r[+inp.dataset.e] = inp.value.trim().replace(/[^\d.\-]/g, ''); scr.ranges[k] = r; scr.page = 0; draw(); });
+  $('#fn50').onchange = e => { scr.n50 = e.target.checked; draw(); };
+  $('#fnear').onchange = e => { scr.near = e.target.checked; draw(); };
+  $('#frule').oninput = e => {
+    scr.rule = e.target.value; const msg = $('#rmsg');
+    try { scr.ruleFn = parseRule(scr.rule); msg.className = scr.ruleFn ? 'ok' : 'help'; msg.textContent = scr.ruleFn ? 'Rule applied.' : ''; }
+    catch (err) { scr.ruleFn = null; msg.className = 'err'; msg.textContent = err.message; }
+    scr.page = 0; draw();
+  };
+  $('#reset').onclick = () => { resetScr(); viewStocks(); };
+  $('#prev').onclick = () => { scr.page--; draw(); };
+  $('#next').onclick = () => { scr.page++; draw(); };
+  $('#ftog').onclick = () => { const f = $('#filters'), o = f.dataset.open !== 'true'; f.dataset.open = o; $('#ftog').setAttribute('aria-expanded', o); };
+  app.querySelectorAll('th[data-sort]').forEach(th => th.onclick = () => { const k = th.dataset.sort; if (scr.sort === k) scr.dir = -scr.dir; else { scr.sort = k; scr.dir = k === 'name' ? 1 : -1; } draw(); });
+  draw();
+}
+
+/* ---------- company ---------- */
+function financials(s) {
+  const r = rng(hash(s.slug + 'f')), profitA = s.mcap / s.pe, npm = s.sector.includes('Bank') ? .2 : s.opm * .55 / 100;
+  const salesA = profitA / npm, shares = s.mcap / s.price, g = 1 + s.g3y / 100;
+  const qs = ['Dec 2024', 'Mar 2025', 'Jun 2025', 'Sep 2025', 'Dec 2025', 'Mar 2026', 'Jun 2026', 'Sep 2026'];
+  const Q = qs.map((l, i) => { const k = 7 - i, sales = salesA / 4 * Math.pow(g, -k / 4) * (1 + .05 * gauss(r)), opm = s.opm * (1 + .08 * gauss(r)) / 100, op = sales * opm, np = sales * npm * (1 + .1 * gauss(r)); return {l, sales, exp: sales - op, op, opm: opm * 100, np, eps: np / shares}; });
+  const Y = ['Mar 2022', 'Mar 2023', 'Mar 2024', 'Mar 2025', 'Mar 2026'].map((l, i) => { const k = 4 - i + .5, sales = salesA * Math.pow(g, -k) * (1 + .03 * gauss(r)), opm = s.opm * (1 + .06 * gauss(r)) / 100, np = sales * npm * (1 + .08 * gauss(r)); return {l, sales, op: sales * opm, opm: opm * 100, np, eps: np / shares, div: s.dy / 100 * s.price * (.8 + .1 * i)}; });
+  let pro = s.sector.includes('PSU') || ['ongc', 'ntpc', 'powergrid', 'coalindia', 'nhpc', 'hindcopper'].includes(s.slug) ? 55 + 20 * r() : s.sector === 'Private Bank' ? (r() < .5 ? 0 : 15 + 15 * r()) : 30 + 40 * r();
+  let fii = 10 + 20 * r(), dii = 8 + 18 * r();
+  const SH = ['Dec 2025', 'Mar 2026', 'Jun 2026', 'Sep 2026'].map(l => { fii += gauss(r) * .8; dii += .3 + gauss(r) * .5; const pub = 100 - pro - fii - dii; return {l, pro, fii, dii, pub}; });
+  return {Q, Y, SH};
+}
+function viewCompany(slug) {
+  const s = BY[slug]; if (!s) { app.innerHTML = `<div class="card"><h2>We couldn't find that company</h2><p class="muted">Search for it above, or <a href="#stocks">browse all stocks</a>.</p></div>`; return; }
+  const fin = financials(s), peers = STOCKS.filter(x => x.sector === s.sector).sort((a, b) => b.mcap - a.mcap);
+  const pos = Math.max(0, Math.min(100, (s.price - s.lo) / ((s.hi - s.lo) || 1) * 100));
+  const qrow = (lab, k, dp = 0, suf = '') => `<tr><td>${lab}</td>${fin.Q.map(q => `<td>${fmt(q[k], dp)}${suf}</td>`).join('')}</tr>`;
+  const yrow = (lab, k, dp = 0, suf = '') => `<tr><td>${lab}</td>${fin.Y.map(q => `<td>${fmt(q[k], dp)}${suf}</td>`).join('')}</tr>`;
+  const cagr = (a, b, n) => (Math.pow(b / a, 1 / n) - 1) * 100;
+  const sh = fin.SH[fin.SH.length - 1];
+  const del = Array.from({length: 10}, (_, i) => Math.max(15, Math.min(85, s.del + gauss(rng(hash(s.slug + i))) * 6)));
+  app.innerHTML = `
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="#stocks">All stocks</a> / <a href="#stocks" id="crumbSec">${esc(s.sector)}</a> / ${esc(s.name)}</nav>
+  <header class="co-head">
+    <div><h1>${esc(s.name)}</h1><div class="co-tags"><span class="tag">NSE: ${esc(s.sym)}</span><span class="tag">${esc(s.sector)}</span><span class="tag">${capOf(s)} cap</span>${s.n50 ? '<span class="tag">Nifty 50</span>' : ''}</div></div>
+    <div class="co-price"><div class="v num">₹${fmt(s.price)}</div><div class="c num ${tone(s.chg)}">${sgn(s.price - s.price / (1 + s.chg / 100))} (${sgn(s.chg, 2, '%')}) today</div><div class="asof">Close on 20 Nov 2026, end-of-day data</div></div>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Sections">${[['ov', 'Overview'], ['ch', 'Chart'], ['pe', 'Peers'], ['qr', 'Quarterly results'], ['pl', 'Profit & loss'], ['sh', 'Shareholding'], ['dl', 'Delivery']].map(([k, l], i) => `<button data-go="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
+  <div class="grid">
+    <section class="card c12 sec" id="s-ov"><div class="card-h"><h2>Key numbers</h2><span class="sub">Ratios on trailing 12 months</span></div>
+      <dl class="metrics">${[['Market cap', '₹' + fmt(s.mcap, 0) + ' cr'], ['Price / earnings (P/E)', fmt(s.pe, 1)], ['Price / book (P/B)', fmt(s.pb, 1)], ['Dividend yield', fmt(s.dy, 2) + '%'], ['Return on equity (ROE)', fmt(s.roe, 1) + '%'], ['Return on capital (ROCE)', na(s.roce, 1, '%')], ['Debt / equity', na(s.de, 2)], ['Sales growth, 3 years', fmt(s.g3y, 1) + '%/yr'], ['1-year return', `<span class="${tone(s.r1y)}">${sgn(s.r1y, 1, '%')}</span>`], ['Face value', '₹' + s.fv]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
+      <div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>Today's close is ${fmt(Math.abs(s.off52), 1)}% below its 52-week high.</div></div>
+      <p class="about">${esc(s.name)} is listed on NSE in the ${esc(s.sector)} sector. A plain-language company profile, built from its annual report and exchange filings, goes here on the live site.</p>
+    </section>
+    <section class="card c12 sec" id="s-ch"><div class="card-h"><div><h2>Price chart</h2><div class="sub">Daily close. Hover or tap the chart to read a date.</div></div>
+      <div class="seg" role="group" aria-label="Period">${[['1M', 21], ['6M', 125], ['1Y', 250], ['5Y', 1250]].map(([l, d]) => `<button data-cd="${d}" aria-pressed="${d === 250}">${l}</button>`).join('')}</div></div>
+      <div id="coChart"></div></section>
+    <section class="card c12 sec" id="s-pe"><div class="card-h"><div><h2>Peer comparison</h2><div class="sub">${esc(s.sector)} companies by market cap</div></div><a class="chip" href="#stocks" id="allPeers">See all in screener</a></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Company</th><th>Price</th><th>Market cap (₹ cr)</th><th>P/E</th><th>ROE %</th><th>Div yield %</th><th>1Y return %</th></tr></thead><tbody>
+      ${peers.slice(0, 8).map(p => `<tr${p === s ? ' style="background:var(--marker)"' : ''}><td><a href="#stock-${p.slug}" style="font-weight:600;color:var(--ink)">${esc(p.name)}</a></td><td>${fmt(p.price)}</td><td>${fmt(p.mcap, 0)}</td><td>${fmt(p.pe, 1)}</td><td>${fmt(p.roe, 1)}</td><td>${fmt(p.dy, 2)}</td><td class="${tone(p.r1y)}">${sgn(p.r1y, 1)}</td></tr>`).join('')}</tbody></table></div></section>
+    <section class="card c12 sec" id="s-qr"><div class="card-h"><div><h2>Quarterly results</h2><div class="sub">Consolidated, ₹ crore. Oldest to newest.</div></div></div>
+      <div class="tbl-wrap"><table><thead><tr><th></th>${fin.Q.map(q => `<th>${q.l}</th>`).join('')}</tr></thead><tbody>
+      ${qrow('Sales', 'sales')}${qrow('Expenses', 'exp')}${qrow('Operating profit', 'op')}${qrow('Operating margin', 'opm', 1, '%')}${qrow('Net profit', 'np')}${qrow('EPS (₹)', 'eps', 2)}</tbody></table></div></section>
+    <section class="card c7 sec" id="s-pl"><div class="card-h"><div><h2>Profit & loss</h2><div class="sub">Yearly, ₹ crore</div></div></div>
+      <div class="tbl-wrap"><table><thead><tr><th></th>${fin.Y.map(q => `<th>${q.l}</th>`).join('')}</tr></thead><tbody>
+      ${yrow('Sales', 'sales')}${yrow('Operating profit', 'op')}${yrow('Operating margin', 'opm', 1, '%')}${yrow('Net profit', 'np')}${yrow('EPS (₹)', 'eps', 2)}${yrow('Dividend per share (₹)', 'div', 2)}</tbody></table></div>
+      <dl class="kpi" style="margin-top:14px"><div><dt>Sales growth, 4 years</dt><dd class="num">${fmt(cagr(fin.Y[0].sales, fin.Y[4].sales, 4), 1)}%/yr</dd></div><div><dt>Profit growth, 4 years</dt><dd class="num">${fmt(cagr(fin.Y[0].np, fin.Y[4].np, 4), 1)}%/yr</dd></div></dl></section>
+    <section class="card c5 sec" id="s-sh"><div class="card-h"><div><h2>Shareholding</h2><div class="sub">Who owns the company, % of shares</div></div></div>
+      <div class="sh-bars">${fin.SH.map(q => `<div class="sh-row"><span class="muted">${q.l}</span><div class="sh-stack" role="img" aria-label="${q.l}: promoters ${q.pro.toFixed(1)}%, FII ${q.fii.toFixed(1)}%, DII ${q.dii.toFixed(1)}%, public ${q.pub.toFixed(1)}%"><i class="k-pro" style="width:${q.pro}%"></i><i class="k-fii" style="width:${q.fii}%"></i><i class="k-dii" style="width:${q.dii}%"></i><i class="k-pub" style="width:${q.pub}%"></i></div></div>`).join('')}</div>
+      <ul class="stats">${[['k-pro', 'Promoters', sh.pro], ['k-fii', 'Foreign institutions (FII)', sh.fii], ['k-dii', 'Domestic institutions (DII)', sh.dii], ['k-pub', 'Public', sh.pub]].map(([c, l, v]) => `<li><span><i class="${c}" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px"></i>${l}</span><b class="num">${fmt(v, 1)}%</b></li>`).join('')}</ul></section>
+    <section class="card c12 sec" id="s-dl"><div class="card-h"><div><h2>${term('Delivery', 'Share of traded shares taken into demat accounts rather than squared off the same day. Higher delivery suggests longer-term buying.')} over 10 sessions</h2><div class="sub">% of traded volume</div></div></div>
+      <div style="display:flex;align-items:flex-end;gap:8px;height:120px">${del.map((v, i) => `<div style="flex:1;display:grid;gap:4px;justify-items:center;font-size:11.5px" class="num"><span class="muted">${fmt(v, 0)}</span><div style="width:100%;max-width:44px;height:${v * 0.9}px;background:${i === 9 ? 'var(--accent)' : 'var(--accent-soft)'};border-radius:4px 4px 0 0"></div><span class="muted">${MKT.flows[i][0]}</span></div>`).join('')}</div></section>
   </div>
-</div></main>
+  <p class="facts">Facts only. MarketMatrix shows no ratings, target prices or buy/sell calls for any company. Figures on this page are sample data for the mockup.</p>`;
+  let days = 250; const draw = () => lineChart($('#coChart'), s.p, days, {label: s.name + ' price', pre: '₹'});
+  draw();
+  app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
+  const tabs = [...app.querySelectorAll('[data-go]')];
+  tabs.forEach(b => b.onclick = () => $('#s-' + b.dataset.go).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) tabs.forEach(t => t.classList.toggle('on', 's-' + t.dataset.go === e.target.id)); }), {rootMargin: '-140px 0px -60% 0px'});
+  app.querySelectorAll('.sec').forEach(x => io.observe(x));
+  const goSec = () => { resetScr(); scr.sectors.add(s.sector); };
+  $('#crumbSec').onclick = goSec; $('#allPeers').onclick = goSec;
+}
 
-<footer class="gutter"><div class="inner">
-  <p><b>Educational content only.</b> MarketMatrix is not a SEBI-registered research analyst or investment adviser. Nothing here is a recommendation to buy, sell or hold any security. Data is end of day and derived from exchange closing figures.</p>
-  <div class="perf"><span>This page: 9 KB compressed</span><span>1 request</span><span>0 web fonts</span><span>0.4 KB JavaScript</span><span>Works with JavaScript off</span></div>
-</div></footer>
-<script>(function(){var r=document.documentElement,b=document.getElementById('theme');function cur(){return r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}try{var s=localStorage.getItem('mm-theme');if(s)r.dataset.theme=s}catch(e){}b.addEventListener('click',function(){var n=cur()==='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('mm-theme',n)}catch(e){}});})();</script></body></html>
+/* ---------- search ---------- */
+function initSearch() {
+  const inp = $('#q'), list = $('#sugg'); let items = [], sel = -1;
+  const close = () => { list.hidden = true; inp.setAttribute('aria-expanded', 'false'); sel = -1; };
+  const render = () => {
+    const q = inp.value.trim().toLowerCase(); if (!q) return close();
+    items = STOCKS.filter(s => s.name.toLowerCase().includes(q) || s.sym.toLowerCase().startsWith(q)).sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || b.mcap - a.mcap).slice(0, 7);
+    list.innerHTML = items.length ? items.map((s, i) => `<li role="option" id="o${i}" aria-selected="${i === sel}" data-i="${i}"><span class="s-name">${esc(s.name)}</span><span class="s-meta">${esc(s.sym)} · ${esc(s.sector)}</span><span class="s-px num">₹${fmt(s.price)}<br><span class="${tone(s.chg)}">${sgn(s.chg, 2, '%')}</span></span></li>`).join('') : `<li class="empty">No company matches "${esc(inp.value)}"</li>`;
+    list.hidden = false; inp.setAttribute('aria-expanded', 'true');
+  };
+  const go = i => { const s = items[i]; if (!s) return; inp.value = ''; close(); inp.blur(); location.hash = 'stock-' + s.slug; };
+  inp.addEventListener('input', () => { sel = -1; render(); });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, items.length - 1); render(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); render(); e.preventDefault(); }
+    else if (e.key === 'Enter') go(sel < 0 ? 0 : sel);
+    else if (e.key === 'Escape') { close(); inp.blur(); }
+  });
+  list.addEventListener('pointerdown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); go(+li.dataset.i); } });
+  inp.addEventListener('blur', () => setTimeout(close, 120));
+  document.addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') { e.preventDefault(); inp.focus(); } });
+}
+
+/* ---------- router ---------- */
+function route() {
+  const h = location.hash.slice(1) || 'home';
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : h)));
+  if (h.startsWith('stock-')) viewCompany(h.slice(6));
+  else if (h === 'stocks') viewStocks();
+  else viewHome();
+  window.scrollTo(0, 0);
+  document.title = h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' · MarketMatrix' : 'MarketMatrix Pulse';
+}
+window.addEventListener('hashchange', route);
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (b._args && b.clientWidth) lineChart(b, ...b._args); }), 150); });
+initSearch();
+route();
+})();
+</script></body></html>

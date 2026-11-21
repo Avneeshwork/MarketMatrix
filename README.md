@@ -12,12 +12,12 @@ A free, educational Indian market site. Phase 1 is **Market Pulse**: an end-of-d
 
 | Path | What it is |
 | --- | --- |
-| `mockup/index.html` | The Market Pulse UI mockup. Open it in a browser. All numbers are **sample data**. |
-| `mockup/build.py` | Builds the page from the export: every number and chart is rendered to HTML/SVG at build time. `python3 mockup/build.py` |
-| `mockup/data/sample-pulse.json` | Sample export in the shape of the planned allowlist. |
+| `mockup/index.html` | The mockup: market home page, all-stocks screener, company pages. Open it in a browser. All numbers are **sample data**. |
+| `mockup/src/` | Source: `shell.html`, `app.css`, `app.js` (vanilla JS, no libraries). |
+| `mockup/build.py` | Packs the source into one file with a hash-based Content Security Policy. `python3 mockup/build.py` |
 | `mockup/_headers` | Security and cache headers for Cloudflare Pages. |
 | `mockup/robots.txt` | Lets search engines in, keeps AI-training crawlers out. |
 
-The mockup itself follows the production rules: one request, about 9 KB compressed, a hash-based Content Security Policy that allows no outside resources, 0.4 KB of JavaScript (theme toggle only), and it works with JavaScript off.
+The mockup is about 22 KB compressed with no frameworks; charts are SVG and search, filters and charts run in the browser. In production the home and company pages are pre-rendered at build time, fonts are self-hosted, and the screener queries a rate-limited service that returns at most 50 rows per request.
 
 The full architecture (trust zones, export allowlist, anti-scraping layers, web security, latency budgets) lives in the "Market Pulse: Security-First Architecture" doc.
