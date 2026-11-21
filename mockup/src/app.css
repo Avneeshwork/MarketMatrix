@@ -1,10 +1,10 @@
-/* Layout: graph-paper page, white cards, pencil-hand headings over a clean reading face.
+/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
   --line:#DADDD5; --line-strong:#B9BDB4; --accent:#2B5CA6; --accent-soft:#E6EDF8; --marker:#FFEFA1;
   --up:#25784A; --up-soft:#E3F1E8; --down:#B23B2E; --down-soft:#F8E6E3; --dii:#B07A1E;
-  --hand:"Kalam","Segoe Print","Bradley Hand",cursive;
+  --hand:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --text:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --r:10px; color-scheme:light;
 }
@@ -30,11 +30,11 @@ button{font:inherit;color:inherit}
 /* ---------- header ---------- */
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
 .top .inner{display:flex;align-items:center;gap:18px;min-height:62px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-family:var(--hand);font-weight:700;font-size:25px;line-height:1;white-space:nowrap}
+.brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-family:var(--hand);font-weight:700;font-size:20px;letter-spacing:-.02em;line-height:1;white-space:nowrap}
 .brand:hover{text-decoration:none}
 .brand svg{width:30px;height:30px;flex:none}
 .nav{display:flex;gap:2px}
-.nav a{font-family:var(--hand);font-size:18px;color:var(--muted);padding:6px 12px;border-radius:8px;white-space:nowrap}
+.nav a{font-family:var(--hand);font-size:15px;font-weight:500;color:var(--muted);padding:6px 12px;border-radius:8px;white-space:nowrap}
 .nav a:hover{color:var(--ink);text-decoration:none;background:var(--sunk)}
 .nav a.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
 .nav a.soon{opacity:.5;pointer-events:none}
@@ -56,17 +56,17 @@ button{font:inherit;color:inherit}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:6px;vertical-align:1px}
 .strip b{color:var(--ink);font-weight:600}
 .sample{color:var(--dii);font-weight:600}
-@media (max-width:760px){.search{order:3;flex:1 0 100%;margin:0 0 10px}.nav{margin-left:auto}.nav a{padding:6px 8px;font-size:17px}.search kbd{display:none}}
+@media (max-width:760px){.search{order:3;flex:1 0 100%;margin:0 0 10px}.nav{margin-left:auto}.nav a{padding:6px 8px;font-size:14.5px}.search kbd{display:none}}
 @media (max-width:420px){.brand span{display:none}}
 
 /* ---------- common ---------- */
 main{padding-block:26px 56px;min-height:70vh}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-width:0}
 .card-h{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:14px}
-h1,h2,h3{font-family:var(--hand);font-weight:700;color:var(--ink);margin:0;letter-spacing:0}
-h1{font-size:clamp(26px,2.9vw,34px);line-height:1.2;text-wrap:balance}
-h2{font-size:23px;line-height:1.2}
-h3{font-size:19px}
+h1,h2,h3{font-family:var(--hand);font-weight:700;color:var(--ink);margin:0;letter-spacing:-.015em}
+h1{font-size:clamp(24px,2.6vw,32px);line-height:1.2;text-wrap:balance}
+h2{font-size:18px;line-height:1.2}
+h3{font-size:16px}
 .sub{font-size:13px;color:var(--muted);margin-top:2px}
 .grid{display:grid;gap:18px}
 @media (min-width:960px){.grid{grid-template-columns:repeat(12,1fr)}.c8{grid-column:span 8}.c4{grid-column:span 4}.c7{grid-column:span 7}.c5{grid-column:span 5}.c6{grid-column:span 6}.c12{grid-column:1/-1}}
@@ -147,7 +147,7 @@ svg .cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
 .cal{list-style:none;margin:0;padding:0}
 .cal li{display:grid;grid-template-columns:100px 1fr auto;gap:4px 12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .cal li:first-child{border-top:0;padding-top:0}
-.cal .day{font-family:var(--hand);font-size:17px;font-weight:700}
+.cal .day{font-family:var(--hand);font-size:14.5px;font-weight:700}
 .cta-card{display:grid;gap:12px;align-content:start;background:var(--card)}
 .cta-card ul{margin:0;padding-left:18px;color:var(--muted);font-size:14px;display:grid;gap:4px}
 @media (max-width:520px){.tiles{grid-template-columns:1fr 1fr;gap:8px}.tile .v{font-size:17px}.hero-cta .btn{flex:1;justify-content:center}}
@@ -181,7 +181,7 @@ svg .cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
 .active{display:flex;flex-wrap:wrap;gap:6px}
 .active button{border:1px solid var(--line-strong);background:var(--marker);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}
 .active button::after{content:" \00d7";font-weight:700}
-.count{font-family:var(--hand);font-size:20px;font-weight:700}
+.count{font-family:var(--hand);font-size:17px;font-weight:700}
 .scr th{cursor:pointer;user-select:none}
 .scr th:hover{color:var(--ink)}
 .scr th[aria-sort]{color:var(--ink)}
@@ -209,7 +209,7 @@ svg .cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
 .co-price .asof{font-size:12.5px;color:var(--muted)}
 .tabs{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:10;background:var(--paper);border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-bottom:18px}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{border:0;background:none;font-family:var(--hand);font-size:17px;color:var(--muted);padding:10px 12px;cursor:pointer;white-space:nowrap}
+.tabs button{border:0;background:none;font-family:var(--hand);font-size:14.5px;font-weight:500;color:var(--muted);padding:10px 12px;cursor:pointer;white-space:nowrap}
 .tabs button:hover{color:var(--ink)}
 .tabs button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
 @media (max-width:760px){.tabs{top:calc(env(safe-area-inset-top,0px) + 112px)}}
