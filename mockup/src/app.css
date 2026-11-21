@@ -101,7 +101,23 @@ svg .gl0{stroke:var(--line-strong);stroke-width:1}
 svg .tk{fill:var(--faint);font:11.5px var(--text)}
 svg .ln{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 svg .ar{stroke:none;opacity:.12}
-svg .cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+svg .cross{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+/* interactive charts: crosshair tags, last-price line, gradient fill, zoom buttons */
+.chart-box{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.chart-box svg{cursor:crosshair}.chart-box.grab,.chart-box.grab svg{cursor:grabbing}
+svg .ln{stroke-width:2}
+svg .dot{fill:var(--ink);stroke:var(--card);stroke-width:2}
+svg .tag rect{fill:var(--ink)} svg .tag text{fill:#fff;font:600 11px var(--text)}
+svg .lastl{stroke-width:1;stroke-dasharray:2 3;opacity:.8}
+.u .gs{stop-color:var(--up)} .d .gs{stop-color:var(--down)} .n .gs{stop-color:var(--muted)}
+.u .lastl{stroke:var(--up)} .d .lastl{stroke:var(--down)} .n .lastl{stroke:var(--muted)}
+.u .lt rect,.u .lastd{fill:var(--up)} .d .lt rect,.d .lastd{fill:var(--down)} .n .lt rect,.n .lastd{fill:var(--muted)}
+.zc{position:absolute;top:6px;left:10px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.chart-box:hover .zc,.chart-box:focus-within .zc{opacity:1}
+@media (hover:none){.zc{opacity:1}}
+.zc button{width:26px;height:24px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:600 13px var(--text);cursor:pointer}
+.zc button:hover{background:var(--sunk)}
+.tip .up{color:#8FE0B4} .tip .down{color:#FFAAA0}
 .u svg .ln,.u .ln{stroke:var(--up)} .u .ar{fill:var(--up)} .d .ln{stroke:var(--down)} .d .ar{fill:var(--down)} .n .ln{stroke:var(--muted)} .n .ar{fill:var(--muted)}
 
 /* ---------- home ---------- */

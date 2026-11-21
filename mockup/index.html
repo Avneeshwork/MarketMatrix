@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2OUrnzkivXrf2AANcefzOScWMuhVlXSRBHicm99PsUU='; style-src 'sha256-d7sy/BEKm4eEQo897MDdnqZnRpsysJ6fTQo36O6PMfQ=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wAsITKvmsxHqQEncY44GTHtRGuZ5o3ZfuCEi7ZChYEM='; style-src 'sha256-0LCHpQNBSFF+r3RlN9lWK/qSseE5IMUHUtV7/ih/XAQ=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -101,7 +101,23 @@ svg .gl0{stroke:var(--line-strong);stroke-width:1}
 svg .tk{fill:var(--faint);font:11.5px var(--text)}
 svg .ln{fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
 svg .ar{stroke:none;opacity:.12}
-svg .cross{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+svg .cross{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+/* interactive charts: crosshair tags, last-price line, gradient fill, zoom buttons */
+.chart-box{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.chart-box svg{cursor:crosshair}.chart-box.grab,.chart-box.grab svg{cursor:grabbing}
+svg .ln{stroke-width:2}
+svg .dot{fill:var(--ink);stroke:var(--card);stroke-width:2}
+svg .tag rect{fill:var(--ink)} svg .tag text{fill:#fff;font:600 11px var(--text)}
+svg .lastl{stroke-width:1;stroke-dasharray:2 3;opacity:.8}
+.u .gs{stop-color:var(--up)} .d .gs{stop-color:var(--down)} .n .gs{stop-color:var(--muted)}
+.u .lastl{stroke:var(--up)} .d .lastl{stroke:var(--down)} .n .lastl{stroke:var(--muted)}
+.u .lt rect,.u .lastd{fill:var(--up)} .d .lt rect,.d .lastd{fill:var(--down)} .n .lt rect,.n .lastd{fill:var(--muted)}
+.zc{position:absolute;top:6px;left:10px;display:flex;gap:4px;opacity:0;transition:opacity .15s}
+.chart-box:hover .zc,.chart-box:focus-within .zc{opacity:1}
+@media (hover:none){.zc{opacity:1}}
+.zc button{width:26px;height:24px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:600 13px var(--text);cursor:pointer}
+.zc button:hover{background:var(--sunk)}
+.tip .up{color:#8FE0B4} .tip .down{color:#FFAAA0}
 .u svg .ln,.u .ln{stroke:var(--up)} .u .ar{fill:var(--up)} .d .ln{stroke:var(--down)} .d .ar{fill:var(--down)} .n .ln{stroke:var(--muted)} .n .ar{fill:var(--muted)}
 
 /* ---------- home ---------- */
@@ -580,41 +596,106 @@ function spark(vals) {
   const pts = Array.from(vals, (v, i) => (i * W / (vals.length - 1)).toFixed(1) + ',' + (H - 2 - (v - lo) / k * (H - 4)).toFixed(1));
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="M0,${H} L${pts.join(' L')} L${W},${H} Z"/><polyline class="ln" vector-effect="non-scaling-stroke" points="${pts.join(' ')}"/></svg>`;
 }
-/* interactive line chart: price over a window, crosshair + tooltip on hover/touch */
-function lineChart(box, series, days, opts = {}) {
-  box._args = [series, days, opts]; const W = Math.max(300, Math.round(box.clientWidth || 720)), H = opts.h || (W < 500 ? 220 : 280), L = 8, R = 62, T = 12, B = 26;
-  let vals = Array.from(series.slice(Math.max(0, series.length - days))), ds = DATES.slice(Math.max(0, N - days));
-  const k0 = vals.findIndex(Number.isFinite); if (k0 > 0) { vals = vals.slice(k0); ds = ds.slice(k0); }
-  if (vals.length < 2) { box.innerHTML = '<p class="note">Not enough history held yet for this range.</p>'; return; }
-  const lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = (hi0 - lo0) * .08 || 1;
-  const lo = lo0 - pad, hi = hi0 + pad, pw = W - L - R, ph = H - T - B;
-  const X = i => L + i * pw / (vals.length - 1), Y = v => T + (hi - v) / (hi - lo) * ph;
-  const t = tone(vals[vals.length - 1] - vals[0]);
-  box.className = 'chart-box ' + (opts.neutral ? 'n' : t === 'down' ? 'd' : 'u');
-  const ticks = niceTicks(lo, hi, 4), dp = hi > 1000 ? 0 : 2;
-  const xt = (W < 500 ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => Math.round(f * (vals.length - 1)));
-  const pts = vals.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1));
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Price chart')}">
-    ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${fmt(v, dp)}</text>`).join('')}
-    ${xt.map((i, j) => `<text class="tk" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${dlabel(ds[i], days > 300)}</text>`).join('')}
-    <path class="ar" d="M${X(0)},${T + ph} L${pts.join(' L')} L${X(vals.length - 1)},${T + ph} Z"/>
-    <polyline class="ln" points="${pts.join(' ')}"/>
-    <g class="hov" visibility="hidden"><line class="cross" y1="${T}" y2="${T + ph}"/><circle r="4" fill="var(--ink)"/></g>
-    <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent" class="hit"/></svg><div class="tip"></div>`;
-  const svg = box.firstElementChild, g = svg.querySelector('.hov'), tip = box.querySelector('.tip');
-  const move = ev => {
-    const rc = svg.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * W;
-    const i = Math.max(0, Math.min(vals.length - 1, Math.round((x - L) / pw * (vals.length - 1))));
-    const cx = X(i), cy = Y(vals[i]);
-    g.setAttribute('visibility', 'visible');
-    g.firstElementChild.setAttribute('x1', cx); g.firstElementChild.setAttribute('x2', cx);
-    g.lastElementChild.setAttribute('cx', cx); g.lastElementChild.setAttribute('cy', cy);
-    tip.innerHTML = `${dlabel(ds[i], true)} &nbsp;<b>${opts.pre || ''}${fmt(vals[i], 2)}</b>`;
-    tip.style.left = Math.min(Math.max(cx / W * 100, 12), 88) + '%'; tip.style.opacity = 1;
+/* ---------- chart interaction, the feel of the EulerLab terminal chart ----------
+   crosshair with price and date tags on the axes, drag to pan, pinch or ⌘/Ctrl-scroll
+   to zoom, sideways trackpad scroll to pan, + / − / ⟲ buttons, double-click to reset. */
+const ZC = '<div class="zc" aria-label="Zoom"><button data-z="i" title="Zoom in">+</button><button data-z="o" title="Zoom out">−</button><button data-z="r" title="Reset">⟲</button></div>';
+function chartView(box, total, start, key, draw) {
+  const v = box._v;
+  if (!v || v.key !== key || v.total !== total) box._v = {key, total, a0: start, a: start, b: total};
+  box._draw = draw; draw(box._v.a, box._v.b); chartUX(box);
+}
+function chartUX(box) {
+  if (box._ux) return; box._ux = 1;
+  const pos = ev => {
+    const svg = box.querySelector('svg'), g = box._geo; if (!svg || !g) return null;
+    const rc = svg.getBoundingClientRect(); return {x: (ev.clientX - rc.left) / rc.width * g.W, y: (ev.clientY - rc.top) / rc.height * g.H, g, px: rc.width * g.pw / g.W};
   };
-  svg.addEventListener('pointermove', move);
-  svg.addEventListener('pointerdown', move);
-  svg.addEventListener('pointerleave', () => { g.setAttribute('visibility', 'hidden'); tip.style.opacity = 0; });
+  const redraw = () => box._draw && box._draw(box._v.a, box._v.b);
+  const zoom = (f, c = 1) => {
+    const v = box._v; if (!v) return;
+    const span = v.b - v.a, ns = Math.max(Math.min(10, v.total), Math.min(v.total, Math.round(span * f))); if (ns === span) return;
+    let a = Math.round(v.a + c * span - c * ns); a = Math.max(0, Math.min(v.total - ns, a)); v.a = a; v.b = a + ns; redraw();
+  };
+  const panTo = a => { const v = box._v; if (!v) return; const span = v.b - v.a; a = Math.max(0, Math.min(v.total - span, a)); if (a === v.a) return; v.a = a; v.b = a + span; redraw(); };
+  const reset = () => { const v = box._v; if (v && (v.a !== v.a0 || v.b !== v.total)) { v.a = v.a0; v.b = v.total; redraw(); } };
+  let drag = null, acc = 0;
+  box.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('.zc')) return; const p = pos(ev); if (!p) return;
+    if (ev.pointerType === 'mouse' && box._v) { drag = {x: ev.clientX, a: box._v.a, px: p.px}; box.classList.add('grab'); }
+    box._hov && box._hov(p.x, p.y);
+  });
+  window.addEventListener('pointerup', () => { if (drag) { drag = null; box.classList.remove('grab'); } });
+  box.addEventListener('pointermove', ev => {
+    const p = pos(ev); if (!p) return;
+    if (drag && box._v) { const span = box._v.b - box._v.a; panTo(drag.a - Math.round((ev.clientX - drag.x) / drag.px * span)); }
+    box._hov && box._hov(p.x, p.y);
+  });
+  box.addEventListener('pointerleave', () => box._out && box._out());
+  box.addEventListener('wheel', ev => {
+    const v = box._v; if (!v) return; const p = pos(ev); if (!p) return;
+    if (ev.ctrlKey || ev.metaKey) { ev.preventDefault(); zoom(ev.deltaY > 0 ? 1.12 : 1 / 1.12, Math.max(0, Math.min(1, (p.x - p.g.L) / p.g.pw))); }
+    else if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY) * 1.5) {
+      ev.preventDefault(); acc += ev.deltaX; const per = p.px / (v.b - v.a), d = Math.trunc(acc / per);
+      if (d) { acc -= d * per; panTo(v.a + d); }
+    }
+    box._hov && box._hov(p.x, p.y);
+  }, {passive: false});
+  box.addEventListener('dblclick', reset);
+  box.addEventListener('click', ev => { const b = ev.target.closest('.zc button'); if (!b) return; b.dataset.z === 'r' ? reset() : zoom(b.dataset.z === 'i' ? .7 : 1 / .7, .5); });
+}
+/* crosshair: a vertical and a horizontal line, dots on the series, a value tag on the right axis and a date tag at the bottom */
+const hovHTML = (L, T, pw, ph, R, nd = 1) => `<g class="hov" visibility="hidden" data-l="${L}" data-r="${R}" data-w="${L + pw + R}"><line class="cross" y1="${T}" y2="${T + ph}"/><line class="cross" x1="${L}" x2="${L + pw}"/>${'<circle class="dot" r="4"/>'.repeat(nd)}<g class="tag ty"><rect x="${L + pw + 2}" y="0" width="${R - 4}" height="18" rx="4"/><text x="${L + pw + 8}" y="13"></text></g><g class="tag tx"><rect x="0" y="${T + ph + 4}" width="92" height="18" rx="4"/><text x="46" y="${T + ph + 17}" text-anchor="middle"></text></g></g>`;
+function setHov(svg, cx, cy, ylab, xlab, dots) {
+  const g = svg.querySelector('.hov'); if (!g) return; g.setAttribute('visibility', 'visible');
+  const [vl, hl] = g.querySelectorAll('.cross');
+  vl.setAttribute('x1', cx); vl.setAttribute('x2', cx); hl.setAttribute('y1', cy); hl.setAttribute('y2', cy);
+  g.querySelectorAll('.dot').forEach((c, k) => { const d = dots[k]; if (!d) { c.setAttribute('visibility', 'hidden'); return; } c.setAttribute('visibility', 'visible'); c.setAttribute('cx', d[0].toFixed(1)); c.setAttribute('cy', d[1].toFixed(1)); c.style.fill = d[2] || ''; });
+  const ty = g.querySelector('.ty'); ty.setAttribute('transform', `translate(0,${(cy - 9).toFixed(1)})`); ty.lastElementChild.textContent = ylab;
+  const W = +g.dataset.w, x0 = Math.max(+g.dataset.l, Math.min(W - +g.dataset.r - 92, cx - 46));
+  const tx = g.querySelector('.tx'); tx.setAttribute('transform', `translate(${x0.toFixed(1)},0)`); tx.lastElementChild.textContent = xlab;
+}
+function placeTip(tip, cx, W) { tip.style.left = Math.min(Math.max(cx / W * 100, 16), 84) + '%'; tip.style.opacity = 1; }
+const lineD = (v, X, Y) => { let s = '', pen = false; v.forEach((x, i) => { if (!Number.isFinite(x)) { pen = false; return; } s += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(x).toFixed(1); pen = true; }); return s; };
+let GID = 0;
+/* price over a window: area with a fading fill, last-price line and tag, crosshair, pan and zoom across all history held */
+function lineChart(box, series, days, opts = {}) {
+  box._args = [series, days, opts];
+  let all = Array.from(series), ad = DATES.slice(N - all.length);
+  const k0 = all.findIndex(Number.isFinite); if (k0 > 0) { all = all.slice(k0); ad = ad.slice(k0); }
+  if (all.length < 2) { box._v = null; box._geo = null; box.innerHTML = '<p class="note">Not enough history held yet for this range.</p>'; return; }
+  const gid = box._gid || (box._gid = 'cg' + (++GID));
+  chartView(box, all.length, Math.max(0, all.length - days), (opts.label || '') + '|' + days, (a, b) => {
+    const vals = all.slice(a, b), ds = ad.slice(a, b), n = vals.length, fin = vals.filter(Number.isFinite);
+    const W = Math.max(300, Math.round(box.clientWidth || 720)), H = opts.h || (W < 500 ? 230 : 290), L = 8, R = 66, T = 12, B = 26, pw = W - L - R, ph = H - T - B;
+    const lo0 = Math.min(...fin), hi0 = Math.max(...fin), pad = (hi0 - lo0) * .08 || 1, lo = lo0 - pad, hi = hi0 + pad;
+    const X = i => L + i * pw / (n - 1), Y = v => T + (hi - v) / (hi - lo) * ph;
+    const first = fin[0], last = fin[fin.length - 1], t = tone(last - first);
+    box.className = 'chart-box ' + (opts.neutral ? 'n' : t === 'down' ? 'd' : 'u');
+    const ticks = niceTicks(lo, hi, 4), dp = hi > 1000 ? 0 : 2, long = (ds[n - 1] - ds[0]) > 300 * 864e5;
+    const xt = (W < 500 ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => Math.round(f * (n - 1)));
+    const line = lineD(vals, X, Y), li = vals.length - 1 - [...vals].reverse().findIndex(Number.isFinite), ly = Y(last);
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Price chart')}">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop class="gs" offset="0" stop-opacity=".26"/><stop class="gs" offset="1" stop-opacity="0"/></linearGradient></defs>
+      ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${fmt(v, dp)}</text>`).join('')}
+      ${xt.map((i, j) => `<text class="tk" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${dlabel(ds[i], long)}</text>`).join('')}
+      <path d="${line} L${X(li).toFixed(1)},${T + ph} L${X(vals.findIndex(Number.isFinite)).toFixed(1)},${T + ph} Z" fill="url(#${gid})"/>
+      <path class="ln" d="${line}"/>
+      <line class="lastl" x1="${L}" x2="${W - R}" y1="${ly.toFixed(1)}" y2="${ly.toFixed(1)}"/>
+      <circle class="lastd" cx="${X(li).toFixed(1)}" cy="${ly.toFixed(1)}" r="3.5"/>
+      <g class="tag lt"><rect x="${W - R + 2}" y="${(ly - 9).toFixed(1)}" width="${R - 4}" height="18" rx="4"/><text x="${W - R + 8}" y="${(ly + 4).toFixed(1)}">${fmt(last, dp)}</text></g>
+      ${hovHTML(L, T, pw, ph, R)}</svg><div class="tip"></div>${ZC}`;
+    const svg = box.firstElementChild, tip = box.querySelector('.tip');
+    box._geo = {W, H, L, pw};
+    box._hov = (x, y) => {
+      const i = Math.max(0, Math.min(n - 1, Math.round((x - L) / pw * (n - 1)))); if (!Number.isFinite(vals[i])) return;
+      const cx = X(i), yy = Math.max(T, Math.min(T + ph, y)), ch = (vals[i] / first - 1) * 100;
+      setHov(svg, cx, yy, fmt(hi - (yy - T) / ph * (hi - lo), dp), dlabel(ds[i], true), [[cx, Y(vals[i])]]);
+      tip.innerHTML = `${dlabel(ds[i], true)} &nbsp;<b>${opts.pre || ''}${fmt(vals[i], 2)}</b> &nbsp;<span class="${tone(ch)}">${sgn(ch, 2, '%')}</span>`;
+      placeTip(tip, cx, W);
+    };
+    box._out = () => { svg.querySelector('.hov').setAttribute('visibility', 'hidden'); tip.style.opacity = 0; };
+  });
 }
 function flowRows() {
   const all = MKT.flowsAll || MKT.flows;
@@ -982,34 +1063,43 @@ function analytics() {
 /* ---------- generic charts sized to their box ---------- */
 function frame(box) { const W = Math.max(300, Math.round(box.clientWidth || 640)); return {W, small: W < 500}; }
 function multiChart(box, list, days, opts = {}) {
-  box._margs = [list, days, opts]; box.className = 'chart-box';
-  const {W, small} = frame(box), H = opts.h || (small ? 210 : 260), L = 8, R = 56, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
-  const ds = DATES.slice(N - days);
-  const ser = list.map(s => { let v = Array.from(s.vals.slice(s.vals.length - days)); if (opts.rebase) { const b = v.find(x => !isNaN(x)); v = v.map(x => x / b * 100); } return Object.assign({}, s, {v}); });
-  let lo = Infinity, hi = -Infinity; ser.forEach(s => s.v.forEach(x => { if (!isNaN(x)) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }));
-  if (opts.ref != null) { lo = Math.min(lo, opts.ref); hi = Math.max(hi, opts.ref); }
-  const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
-  const X = i => L + i * pw / (days - 1), Y = v => T + (hi - v) / (hi - lo) * ph;
-  const dp = opts.dp != null ? opts.dp : hi >= 100 ? 0 : 1, ticks = niceTicks(lo, hi, 4);
-  const xt = (small ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => Math.round(f * (days - 1)));
-  const d = v => { let s = '', pen = false; v.forEach((x, i) => { if (isNaN(x)) { pen = false; return; } s += (pen ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(x).toFixed(1); pen = true; }); return s; };
-  const legend = list.length > 1 ? `<div class="legend">${ser.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
-  box.innerHTML = legend + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Chart')}">
-    ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${fmt(v, dp)}${opts.suf || ''}</text>`).join('')}
-    ${opts.ref != null ? `<line class="gl0" stroke-dasharray="4 4" x1="${L}" x2="${W - R}" y1="${Y(opts.ref)}" y2="${Y(opts.ref)}"/>` : ''}
-    ${xt.map((i, j) => `<text class="tk" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${dlabel(ds[i], days > 300)}</text>`).join('')}
-    ${ser.map(s => `<path d="${d(s.v)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 1.8}" ${s.dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>`).join('')}
-    <line class="cross" y1="${T}" y2="${T + ph}" visibility="hidden"/>
-    <rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/></svg><div class="tip"></div>`;
-  const svg = box.querySelector('svg'), cross = svg.querySelector('.cross'), tip = box.querySelector('.tip');
-  const move = ev => {
-    const rc = svg.getBoundingClientRect(), x = (ev.clientX - rc.left) / rc.width * W, i = Math.max(0, Math.min(days - 1, Math.round((x - L) / pw * (days - 1))));
-    cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('visibility', 'visible');
-    tip.innerHTML = `${dlabel(ds[i], true)}` + ser.map(s => isNaN(s.v[i]) ? '' : `<br><i style="background:${s.color}"></i>${esc(s.name)} <b>${fmt(s.v[i], opts.tdp != null ? opts.tdp : dp + 1)}${opts.suf || ''}</b>`).join('');
-    tip.style.left = Math.min(Math.max(X(i) / W * 100, 18), 82) + '%'; tip.style.top = (legend ? 30 : 0) + 'px'; tip.style.opacity = 1;
-  };
-  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
-  svg.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip.style.opacity = 0; });
+  box._margs = [list, days, opts];
+  const all = DATES.slice(N - days);
+  const ser0 = list.map(s => Object.assign({}, s, {v: Array.from(s.vals.slice(s.vals.length - days))}));
+  const gid = box._gid || (box._gid = 'cg' + (++GID));
+  chartView(box, days, 0, (opts.label || '') + '|' + days + '|' + list.map(s => s.name).join(','), (a, b) => {
+    box.className = 'chart-box';
+    const {W, small} = frame(box), H = opts.h || (small ? 210 : 260), L = 8, R = 56, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
+    const ds = all.slice(a, b), n = ds.length;
+    const ser = ser0.map(s => { let v = s.v.slice(a, b); if (opts.rebase) { const r = v.find(x => Number.isFinite(x)); v = v.map(x => x / r * 100); } return Object.assign({}, s, {v}); });
+    let lo = Infinity, hi = -Infinity; ser.forEach(s => s.v.forEach(x => { if (Number.isFinite(x)) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }));
+    if (opts.ref != null) { lo = Math.min(lo, opts.ref); hi = Math.max(hi, opts.ref); }
+    if (!Number.isFinite(lo)) { box.innerHTML = '<p class="muted">Not enough history held yet.</p>'; box._geo = null; return; }
+    const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
+    const X = i => L + i * pw / Math.max(1, n - 1), Y = v => T + (hi - v) / (hi - lo) * ph;
+    const dp = opts.dp != null ? opts.dp : hi >= 100 ? 0 : 1, ticks = niceTicks(lo, hi, 4), long = (ds[n - 1] - ds[0]) > 300 * 864e5;
+    const xt = (small ? [0, .5, 1] : [0, .25, .5, .75, 1]).map(f => Math.round(f * (n - 1)));
+    const legend = list.length > 1 ? `<div class="legend">${ser.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
+    const one = ser.length === 1 && !opts.ref ? ser[0] : null, d1 = one ? lineD(one.v, X, Y) : '';
+    const fi = one ? one.v.findIndex(Number.isFinite) : 0, la = one ? one.v.length - 1 - [...one.v].reverse().findIndex(Number.isFinite) : 0;
+    box.innerHTML = legend + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || 'Chart')}">
+      ${one ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${one.color}" stop-opacity=".22"/><stop offset="1" stop-color="${one.color}" stop-opacity="0"/></linearGradient></defs>` : ''}
+      ${ticks.map(v => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${fmt(v, dp)}${opts.suf || ''}</text>`).join('')}
+      ${opts.ref != null ? `<line class="gl0" stroke-dasharray="4 4" x1="${L}" x2="${W - R}" y1="${Y(opts.ref)}" y2="${Y(opts.ref)}"/>` : ''}
+      ${xt.map((i, j) => `<text class="tk" x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${dlabel(ds[i], long)}</text>`).join('')}
+      ${one && d1 ? `<path d="${d1} L${X(la).toFixed(1)},${T + ph} L${X(fi).toFixed(1)},${T + ph} Z" fill="url(#${gid})"/>` : ''}
+      ${ser.map(s => `<path d="${lineD(s.v, X, Y)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 1.8}" ${s.dash ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
+      ${hovHTML(L, T, pw, ph, R, ser.length)}</svg><div class="tip"></div>${ZC}`;
+    const svg = box.querySelector('svg'), tip = box.querySelector('.tip');
+    box._geo = {W, H, L, pw};
+    box._hov = (x, y) => {
+      const i = Math.max(0, Math.min(n - 1, Math.round((x - L) / pw * (n - 1)))), cx = X(i), yy = Math.max(T, Math.min(T + ph, y));
+      setHov(svg, cx, yy, fmt(hi - (yy - T) / ph * (hi - lo), dp) + (opts.suf || ''), dlabel(ds[i], true), ser.map(s => Number.isFinite(s.v[i]) ? [cx, Y(s.v[i]), s.color] : null));
+      tip.innerHTML = `${dlabel(ds[i], true)}` + ser.map(s => !Number.isFinite(s.v[i]) ? '' : `<br><i style="background:${s.color}"></i>${esc(s.name)} <b>${fmt(s.v[i], opts.tdp != null ? opts.tdp : dp + 1)}${opts.suf || ''}</b>`).join('');
+      tip.style.top = (legend ? 30 : 0) + 'px'; placeTip(tip, cx, W);
+    };
+    box._out = () => { svg.querySelector('.hov').setAttribute('visibility', 'hidden'); tip.style.opacity = 0; };
+  });
 }
 /* vertical bars; rows: [{label, v, color}] or grouped: [{label, a, b}] */
 function barChart(box, rows, opts = {}) {
