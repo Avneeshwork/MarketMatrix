@@ -184,10 +184,13 @@ const F = {
 };
 const scr = {q: '', sectors: new Set(), caps: new Set(), ranges: {}, near: false, n50: false, rule: '', ruleFn: null, sort: 'mcap', dir: -1, page: 0};
 
+const bigIdxHTML = ix => `<span class="v num">${fmt(ix.v)}</span><span class="c num ${tone(ix.c)}">${sgn(ix.v - ix.v / (1 + ix.c / 100))} (${sgn(ix.c, 2, '%')}) today</span>`;
+const tilesHTML = () => MKT.indices.map(x => `<div class="tile ${x.neutral ? 'n' : x.c >= 0 ? 'u' : 'd'}" data-k="${x.k}"><div class="nm">${esc(x.name)}</div><div class="v num">${fmt(x.v)}</div><div class="c num ${x.neutral ? 'flat' : tone(x.c)}">${sgn(x.c, 2, '%')}</div>${spark(x.p.slice(N - 60))}</div>`).join('');
+function moversHTML() { const n50 = STOCKS.filter(s => s.n50).sort((a, c) => c.chg - a.chg), mv = state.movers === 'g' ? n50.slice(0, 6) : n50.slice(-6).reverse(); return mv.map(s => `<li><a href="#stock-${s.slug}"><span class="mn">${esc(s.name)}<span class="ms">${esc(s.sector)}</span></span><span class="num">\u20b9${fmt(s.price)}</span><span class="pill num ${tone(s.chg)}">${sgn(s.chg, 2, '%')}</span></a></li>`).join(''); }
+const coPriceHTML = s => `<div class="v num">\u20b9${fmt(s.price)}</div><div class="c num ${tone(s.chg)}">${sgn(s.price - s.price / (1 + s.chg / 100))} (${sgn(s.chg, 2, '%')}) today</div><div class="asof">${LIVE.on ? 'Live, 15 minutes delayed' : 'Close on 20 Nov 2026, end-of-day data'}</div>`;
 function viewHome() {
   const b = MKT.breadth, tot = b.adv + b.dec + b.unch, ix = IDX[state.idx];
   const n50 = STOCKS.filter(s => s.n50).sort((a, c) => c.chg - a.chg);
-  const mv = state.movers === 'g' ? n50.slice(0, 6) : n50.slice(-6).reverse();
   const secs = Object.entries(MKT.sectors).sort((a, c) => c[1][state.secPer] - a[1][state.secPer]);
   const cal = [['Mon 23 Nov', 18, ['bharatforg', 'ashokley', 'glandpharma']], ['Tue 24 Nov', 11, ['jublpharma', 'hindcopper']], ['Wed 25 Nov', 9, ['nhpc', 'lindeindia']], ['Thu 26 Nov', 6, ['gujgasltd']], ['Fri 27 Nov', 4, ['pvrinox']]];
   app.innerHTML = `
@@ -201,13 +204,13 @@ function viewHome() {
     <div class="card">
       <div class="card-h"><div>
         <div class="seg" role="group" aria-label="Index">${['nifty', 'bank', 'mid'].map(k => `<button data-idx="${k}" aria-pressed="${state.idx === k}">${IDX[k].name}</button>`).join('')}</div>
-        <div class="big-idx" style="margin-top:10px"><span class="v num">${fmt(ix.v)}</span><span class="c num ${tone(ix.c)}">${sgn(ix.v - ix.v / (1 + ix.c / 100))} (${sgn(ix.c, 2, '%')}) today</span></div></div>
+        <div class="big-idx" id="bigIdx" style="margin-top:10px">${bigIdxHTML(ix)}</div></div>
         <div class="seg" role="group" aria-label="Period">${[['1M', 21], ['6M', 125], ['1Y', 250], ['5Y', 1250]].map(([l, d]) => `<button data-days="${d}" aria-pressed="${state.idxDays === d}">${l}</button>`).join('')}</div>
       </div>
       <div id="idxChart"></div>
     </div>
   </section>
-  <section class="tiles" aria-label="Indices">${MKT.indices.map(x => `<div class="tile ${x.neutral ? 'n' : x.c >= 0 ? 'u' : 'd'}"><div class="nm">${esc(x.name)}</div><div class="v num">${fmt(x.v)}</div><div class="c num ${x.neutral ? 'flat' : tone(x.c)}">${sgn(x.c, 2, '%')}</div>${spark(x.p.slice(N - 60))}</div>`).join('')}</section>
+  <section class="tiles" id="tiles" aria-label="Indices">${tilesHTML()}</section>
   <section class="explore">${[['brief', 'Market brief', 'Today in plain words, 3 minutes'], ['market', 'Market analysis', 'Trend, breadth, VIX, valuation'], ['sectors', 'Sector analysis', 'Returns, strength, rotation'], ['options', 'Options data', 'Open interest, PCR, volatility'], ['stocks', 'All stocks', 'Filter and research yourself']].map(([h, t, d]) => `<a class="card ex" href="#${h}"><b>${t} →</b><span>${d}</span></a>`).join('')}</section>
   <div class="grid">
     <section class="card c8" id="home-sectors">
@@ -229,7 +232,7 @@ function viewHome() {
     <section class="card c5" id="movers">
       <div class="card-h"><div><h2>Biggest moves in Nifty 50</h2><div class="sub">End-of-day change. Facts, not tips.</div></div>
         <div class="seg" role="group" aria-label="Show">${[['g', 'Gainers'], ['l', 'Losers']].map(([k, l]) => `<button data-mv="${k}" aria-pressed="${state.movers === k}">${l}</button>`).join('')}</div></div>
-      <ul class="movers">${mv.map(s => `<li><a href="#stock-${s.slug}"><span class="mn">${esc(s.name)}<span class="ms">${esc(s.sector)}</span></span><span class="num">₹${fmt(s.price)}</span><span class="pill num ${tone(s.chg)}">${sgn(s.chg, 2, '%')}</span></a></li>`).join('')}</ul>
+      <ul class="movers" id="moversList">${moversHTML()}</ul>
     </section>
     <section class="card c7" id="flows">
       <div class="card-h"><div><h2>${term('FII / DII', 'Net cash-market buying by foreign institutional investors (FII) and domestic institutions like mutual funds (DII).')} money flow</h2><div class="sub">Cash market, last 10 sessions, ₹ crore</div></div>
@@ -318,7 +321,8 @@ function viewStocks() {
   const draw = () => {
     const rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PAGE)); scr.page = Math.min(scr.page, pages - 1);
     $('#count').textContent = `${rows.length} of ${STOCKS.length} stocks`;
-    $('#rows').innerHTML = rows.slice(scr.page * PAGE, scr.page * PAGE + PAGE).map(s => `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
+    let shown; try { shown = API.page(rows.slice(scr.page * PAGE), PAGE); } catch (e) { $('#rows').innerHTML = `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px">${RATE_MSG}</td></tr>`; return; }
+    $('#rows').innerHTML = shown.map(s => `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
       <td>${fmt(s.price)}</td><td class="${tone(s.chg)}">${sgn(s.chg, 2)}</td><td>${fmt(s.mcap, 0)}</td><td>${fmt(s.pe, 1)}</td><td>${fmt(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${fmt(s.dy, 2)}</td><td>${fmt(s.g3y, 1)}</td><td class="${tone(s.r1y)}">${sgn(s.r1y, 1)}</td><td>${fmt(s.del, 1)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px" class="muted">No stocks match. Loosen a filter or clear all.</td></tr>`;
     $('#pinfo').textContent = `Page ${scr.page + 1} of ${pages}`;
     $('#prev').disabled = scr.page === 0; $('#next').disabled = scr.page >= pages - 1;
@@ -378,7 +382,7 @@ function viewCompany(slug) {
   <nav class="crumbs" aria-label="Breadcrumb"><a href="#stocks">All stocks</a> / <a href="#stocks" id="crumbSec">${esc(s.sector)}</a> / ${esc(s.name)}</nav>
   <header class="co-head">
     <div><h1>${esc(s.name)}</h1><div class="co-tags"><span class="tag">NSE: ${esc(s.sym)}</span><span class="tag">${esc(s.sector)}</span><span class="tag">${capOf(s)} cap</span>${s.n50 ? '<span class="tag">Nifty 50</span>' : ''}</div></div>
-    <div class="co-price"><div class="v num">₹${fmt(s.price)}</div><div class="c num ${tone(s.chg)}">${sgn(s.price - s.price / (1 + s.chg / 100))} (${sgn(s.chg, 2, '%')}) today</div><div class="asof">Close on 20 Nov 2026, end-of-day data</div></div>
+    <div class="co-price" id="coPrice" data-slug="${s.slug}">${coPriceHTML(s)}</div>
   </header>
   <div class="tabs" role="tablist" aria-label="Sections">${[['ov', 'Overview'], ['ch', 'Chart'], ['pe', 'Peers'], ['qr', 'Quarterly results'], ['pl', 'Profit & loss'], ['sh', 'Shareholding'], ['dl', 'Delivery']].map(([k, l], i) => `<button data-go="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('')}</div>
   <div class="grid">
@@ -716,9 +720,35 @@ function initSearch() {
 }
 
 /* ---------- router ---------- */
-function route() {
-  const h = location.hash.slice(1) || 'home';
+/* ---------- protected data API (simulated) ----------
+   In production every view calls the edge API with a short-lived session token.
+   Answers are view-sized, cached at the edge for 30-60 s, and limited per token. */
+const RATE_MSG = '<b>Slow down a little.</b> You have made a lot of requests in the last minute. Wait a few seconds and try again. This limit stops automated copying; normal reading never reaches it.';
+const API = (() => {
+  const LIMIT = 120, cache = new Map(); let tok = null, exp = 0, used = 0, win = Date.now(), last = '', lastCached = false, stream = '';
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const session = () => { if (!tok || Date.now() > exp) { tok = 'mm_' + Math.random().toString(36).slice(2, 10); exp = Date.now() + 10 * 60e3; } };
+  const count = () => { if (Date.now() - win > 60e3) { win = Date.now(); used = 0; } used++; if (used > LIMIT) { const e = new Error('rate'); e.rate = true; throw e; } };
+  function badge() {
+    const el = document.getElementById('apiBadge'); if (!el) return;
+    const left = Math.max(1, Math.round((exp - Date.now()) / 60e3));
+    el.innerHTML = `<span><i class="lock"></i><b>Protected data API</b></span><span>${used} of ${LIMIT} requests this minute</span><span>session token renews in ${left} min</span>${last ? `<span>last: <code>${esc(last)}</code>${lastCached ? ' from edge cache' : ''}</span>` : ''}${stream ? `<span>live stream: <code>${esc(stream)}</code></span>` : ''}`;
+  }
+  async function get(path) { session(); last = path; const hit = cache.get(path); if (hit && Date.now() - hit < 45e3) { lastCached = true; badge(); return; } count(); lastCached = false; badge(); await sleep(20 + Math.random() * 40); cache.set(path, Date.now()); }
+  function page(rows, n) { session(); count(); last = '/v1/screener?page=' + (scr.page + 1) + '&limit=' + Math.min(n, 50); lastCached = false; badge(); return rows.slice(0, Math.min(n, 50)); }
+  const prefetch = path => { if (!cache.has(path)) get(path).catch(() => {}); };
+  const setStream = s => { stream = s; badge(); };
+  return {get, page, prefetch, badge, setStream};
+})();
+const pathFor = h => '/v1/' + (h.startsWith('stock-') ? 'company/' + h.slice(6) : h);
+const skeleton = () => `<div class="skel-wrap"><div class="skel" style="height:38px;width:40%"></div><div class="skel" style="height:220px"></div><div class="skel" style="height:160px"></div></div>`;
+let routeSeq = 0;
+async function route() {
+  const h = location.hash.slice(1) || 'home', seq = ++routeSeq;
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : h)));
+  const slow = setTimeout(() => { if (seq === routeSeq) app.innerHTML = skeleton(); }, 150);
+  try { await API.get(pathFor(h)); } catch (e) { clearTimeout(slow); app.innerHTML = `<div class="card">${RATE_MSG}</div>`; return; }
+  clearTimeout(slow); if (seq !== routeSeq) return;
   if (h.startsWith('stock-')) viewCompany(h.slice(6));
   else if (h === 'stocks') viewStocks();
   else if (h === 'market') viewMarket();
@@ -727,8 +757,45 @@ function route() {
   else if (h === 'brief') viewBrief();
   else viewHome();
   window.scrollTo(0, 0);
-  document.title = h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' · MarketMatrix' : 'MarketMatrix Pulse';
+  document.title = h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 MarketMatrix' : 'MarketMatrix Pulse';
+  updateStream();
 }
+/* prefetch a page's data when the pointer rests on its link, so the click feels instant */
+document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href').length > 1) API.prefetch(pathFor(a.getAttribute('href').slice(1))); });
+
+/* ---------- live market-hours preview ---------- */
+const LIVE = {on: false, timer: null, clock: null, last: 0};
+const PREV = {}; MKT.indices.forEach(x => { PREV[x.k] = x.v / (1 + x.c / 100); }); STOCKS.forEach(s => { s.prev = s.price / (1 + s.chg / 100); });
+function updateStream() {
+  const h = location.hash.slice(1) || 'home';
+  if (!LIVE.on) return API.setStream('');
+  const n = h.startsWith('stock-') ? 1 : h === 'home' ? MKT.indices.length + 6 : 0;
+  API.setStream(n ? `/v1/live?symbols=${n} on screen, every 5 s` : 'paused (nothing live on this page)');
+}
+function flash(el, dir) { if (!el) return; el.classList.remove('fl-up', 'fl-down'); void el.offsetWidth; el.classList.add(dir > 0 ? 'fl-up' : 'fl-down'); }
+function liveTick() {
+  const r = Math.random;
+  MKT.indices.forEach(x => { const old = x.v; x.v = Math.round(x.v * (1 + (r() - .49) * (x.neutral ? .006 : .0012)) * 100) / 100; x.c = (x.v / PREV[x.k] - 1) * 100; x.p[N - 1] = x.v; x._d = x.v - old; });
+  STOCKS.forEach(s => { if (r() < .6) { s.price = Math.max(1, Math.round(s.price * (1 + (r() - .49) * .004) * 20) / 20); s.chg = (s.price / s.prev - 1) * 100; s.p[N - 1] = s.price; } });
+  LIVE.last = Date.now(); paintStatus();
+  const t = $('#tiles'); if (t) { t.innerHTML = tilesHTML(); MKT.indices.forEach(x => { if (x._d) flash(t.querySelector(`[data-k="${x.k}"] .v`), x._d); }); }
+  const b = $('#bigIdx'); if (b) { const ix = IDX[state.idx]; b.innerHTML = bigIdxHTML(ix); flash(b.querySelector('.v'), ix._d); }
+  const m = $('#moversList'); if (m) m.innerHTML = moversHTML();
+  const cp = $('#coPrice'); if (cp) { const s = BY[cp.dataset.slug], old = cp.querySelector('.v').textContent; cp.innerHTML = coPriceHTML(s); if (old !== cp.querySelector('.v').textContent) flash(cp.querySelector('.v'), s.chg); }
+}
+function paintStatus() {
+  const st = $('#mstat'), nx = $('#mnext'); if (!st) return;
+  if (LIVE.on) { const ago = Math.max(0, Math.round((Date.now() - LIVE.last) / 1000)); st.innerHTML = `<i class="dot on"></i><b>Market open</b> \u00b7 prices 15 minutes delayed`; nx.textContent = `Updated ${ago < 2 ? 'just now' : ago + ' s ago'}`; }
+  else { st.innerHTML = `<i class="dot"></i><b>Market closed</b> \u00b7 end-of-day data for Fri 20 Nov 2026`; nx.textContent = 'Next update tonight after 7 PM IST'; }
+}
+function setLive(on) {
+  LIVE.on = on; const b = $('#liveBtn'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Back to end of day' : 'Preview market hours';
+  clearInterval(LIVE.timer); clearInterval(LIVE.clock);
+  if (on) { LIVE.last = Date.now(); LIVE.timer = setInterval(liveTick, 5000); LIVE.clock = setInterval(paintStatus, 1000); }
+  paintStatus(); updateStream();
+  const cp = $('#coPrice'); if (cp) cp.innerHTML = coPriceHTML(BY[cp.dataset.slug]);
+}
+$('#liveBtn').onclick = () => setLive(!LIVE.on);
 window.addEventListener('hashchange', route);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); }), 150); });
 initSearch();
