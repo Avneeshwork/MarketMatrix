@@ -1,0 +1,20 @@
+[project]
+name = "mmengine"
+version = "0.1.0"
+description = "MarketMatrix data engine: NSE end-of-day ingest, market context and options analytics."
+requires-python = ">=3.12"
+dependencies = ["numpy>=2.0", "orjson>=3.10", "pyarrow>=17", "pyyaml>=6.0"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

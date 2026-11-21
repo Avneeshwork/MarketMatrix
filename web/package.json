@@ -1,0 +1,21 @@
+{
+  "name": "marketmatrix-web",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MarketMatrix React panels (ported from EulerLab) and their data client.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types lib/*.test.ts"
+  },
+  "dependencies": {
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "@types/react": "19.1.2",
+    "@types/react-dom": "19.1.2",
+    "typescript": "5.8.3"
+  }
+}

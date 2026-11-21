@@ -311,3 +311,7 @@ footer p{margin:0;max-width:95ch}
 .calc input:focus,.calc select:focus,.legs select:focus,.legs input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .btn.ghost[disabled]{opacity:.45;cursor:not-allowed}
 #oTools .seg{flex-wrap:wrap}
+.upd{font-size:11.5px;color:var(--faint,#8a8f96);font-weight:500;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.upd-top{margin:0 0 8px}
+.upd-row{margin:-8px 0 14px;text-align:right}
+.page-h .upd{margin-top:6px}

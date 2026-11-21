@@ -21,3 +21,14 @@ A free, educational Indian market site. Phase 1 is **Market Pulse**: an end-of-d
 The mockup is about 22 KB compressed with no frameworks; charts are SVG and search, filters and charts run in the browser. In production the home and company pages are pre-rendered at build time, fonts are self-hosted, and the screener queries a rate-limited service that returns at most 50 rows per request.
 
 The full architecture (trust zones, export allowlist, anti-scraping layers, web security, latency budgets) lives in the "Market Pulse: Security-First Architecture" doc.
+
+## Repository layout
+
+- `mockup/` the fast single-file UI mockup (vanilla JS, SVG charts, strict CSP).
+- `engine/` the Python data engine (`mmengine`), copied from EulerLab and now
+  independent: NSE ingest, market context, options analytics, deals and
+  filings, and the allowlisted public export. 393 offline tests.
+- `web/` the React panels and a slim data client, copied from EulerLab and
+  trimmed to educational content only.
+
+Every number on the site shows when it was last updated (date and time, IST).

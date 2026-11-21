@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WDoGz+2tGyn/Qg7RNFkvJ2UEanHFOP4APNuXNnLzlbM='; style-src 'sha256-5T6vB/IUJqIhtFHnyFguSi7OGLThEz0GRznFvAz4z10=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s3bPpC3SlkMxa4/0GZnLPXZyxe4hM+FG3coahNvsBvg='; style-src 'sha256-88LSpbs/t0oeqh1EAXi28k1QtX/G2GVIoolB6+GqCpM=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -311,6 +311,10 @@ footer p{margin:0;max-width:95ch}
 .calc input:focus,.calc select:focus,.legs select:focus,.legs input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .btn.ghost[disabled]{opacity:.45;cursor:not-allowed}
 #oTools .seg{flex-wrap:wrap}
+.upd{font-size:11.5px;color:var(--faint,#8a8f96);font-weight:500;margin-top:3px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.upd-top{margin:0 0 8px}
+.upd-row{margin:-8px 0 14px;text-align:right}
+.page-h .upd{margin-top:6px}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="MarketMatrix home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MarketMatrix</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -322,7 +326,7 @@ footer p{margin:0;max-width:95ch}
   </div>
 </div></header>
 <div class="strip gutter"><div class="inner">
-  <span id="mstat"><i class="dot"></i><b>Market closed</b> · end-of-day data for Fri 20 Nov 2026</span>
+  <span id="mstat"><i class="dot"></i><b>Market closed</b> · end-of-day data for Fri 20 Nov 2026 · last updated 6:05 PM IST</span>
   <span id="mnext">Next update tonight after 7 PM IST</span>
   <span>Educational, not investment advice</span>
   <span class="sample">Mockup: every number is sample data</span>
@@ -332,7 +336,7 @@ footer p{margin:0;max-width:95ch}
 <footer class="gutter"><div class="inner">
   <p><b>Educational content only.</b> MarketMatrix is not a SEBI-registered research analyst or investment adviser. Nothing here is a recommendation to buy, sell or hold any security. Prices are end of day; company figures come from exchange filings.</p>
   <div class="api" id="apiBadge" aria-live="off"></div>
-  <div class="perf"><span>This app: 40 KB compressed</span><span>No frameworks</span><span>Charts drawn as SVG</span><span>Search, filters and charts run instantly in your browser</span></div>
+  <div class="perf"><span>This app: 41 KB compressed</span><span>No frameworks</span><span>Charts drawn as SVG</span><span>Search, filters and charts run instantly in your browser</span></div>
 </div></footer>
 <script>/* MarketMatrix Pulse mockup. Vanilla JS, no libraries.
    ALL DATA IS SAMPLE DATA, generated deterministically below so the mockup is
@@ -1198,6 +1202,39 @@ document.addEventListener('pointerover', e => { const a = e.target.closest && e.
 
 /* ---------- live market-hours preview ---------- */
 const LIVE = {on: false, timer: null, clock: null, last: 0};
+/* ---------- "Last updated" stamps on every page and card ---------- */
+const UPD = {px: 'Fri 20 Nov 2026, 6:05 PM', flows: 'Fri 20 Nov 2026, 7:30 PM', opt: 'Fri 20 Nov 2026, 6:20 PM', fil: 'Thu 19 Nov 2026, 9:10 PM', brief: 'Fri 20 Nov 2026, 8:00 PM'};
+const istNow = () => { const o = {}; new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true}).formatToParts(new Date()).forEach(x => { o[x.type] = x.value; }); return `${o.weekday} ${o.day} ${o.month} ${o.year}, ${o.hour}:${o.minute}:${o.second} ${o.dayPeriod.toUpperCase()}`; };
+const updText = k => 'Last updated ' + (LIVE.on && k === 'px' ? istNow() : UPD[k]) + ' IST';
+function updKind(el) {
+  if (el.dataset.upd) return el.dataset.upd;
+  const t = (el.querySelector('h1,h2,h3') || el).textContent.toLowerCase(), h = location.hash.slice(1) || 'home';
+  if (h === 'brief') return 'brief';
+  if (/fii|dii|money flow/.test(t)) return 'flows';
+  if (/option|open interest|put-call|volatility smile|max pain|payoff|greeks|expected move|straddle/.test(t) || h === 'options') return 'opt';
+  if (/results|profit|shareholding|key numbers|peer|financial|calendar/.test(t)) return 'fil';
+  return 'px';
+}
+const updHTML = k => `<div class="upd" data-k="${k}"><time>${updText(k)}</time></div>`;
+let stamping = false;
+function stampAll() {
+  if (stamping) return; stamping = true;
+  app.querySelectorAll('.card:not(.ex):not(.cta-card):not(.filters):not(.rg):not(.archive)').forEach(c => {
+    if (c.querySelector(':scope > .upd, :scope > .card-h .upd, :scope > .upd-top')) return;
+    const k = updKind(c), head = c.querySelector(':scope > .card-h > div') || c.querySelector(':scope > .card-h');
+    if (head) head.insertAdjacentHTML('beforeend', updHTML(k));
+    else c.insertAdjacentHTML('afterbegin', `<div class="upd upd-top" data-k="${k}"><time>${updText(k)}</time></div>`);
+  });
+  app.querySelectorAll('.page-h > div:first-child, .regime, .tiles').forEach(el => {
+    const host = el.classList.contains('regime') || el.classList.contains('tiles') ? el : el;
+    if (host.classList.contains('regime') || host.classList.contains('tiles')) { if (!host.nextElementSibling || !host.nextElementSibling.classList.contains('upd-row')) host.insertAdjacentHTML('afterend', `<div class="upd upd-row" data-k="${updKind(host)}"><time>${updText(updKind(host))}</time></div>`); }
+    else if (!host.querySelector('.upd')) { const h = location.hash.slice(1) || 'home'; host.insertAdjacentHTML('beforeend', updHTML(h === 'options' ? 'opt' : h === 'brief' ? 'brief' : 'px')); }
+  });
+  stamping = false;
+}
+function refreshStamps() { document.querySelectorAll('.upd[data-k] time').forEach(t => { t.textContent = updText(t.parentElement.dataset.k); }); }
+new MutationObserver(() => { if (!stamping) queueMicrotask(stampAll); }).observe(app, {childList: true, subtree: true});
+
 const PREV = {}; MKT.indices.forEach(x => { PREV[x.k] = x.v / (1 + x.c / 100); }); STOCKS.forEach(s => { s.prev = s.price / (1 + s.chg / 100); });
 function updateStream() {
   const h = location.hash.slice(1) || 'home';
@@ -1210,7 +1247,7 @@ function liveTick() {
   const r = Math.random;
   MKT.indices.forEach(x => { const old = x.v; x.v = Math.round(x.v * (1 + (r() - .49) * (x.neutral ? .006 : .0012)) * 100) / 100; x.c = (x.v / PREV[x.k] - 1) * 100; x.p[N - 1] = x.v; x._d = x.v - old; });
   STOCKS.forEach(s => { if (r() < .6) { s.price = Math.max(1, Math.round(s.price * (1 + (r() - .49) * .004) * 20) / 20); s.chg = (s.price / s.prev - 1) * 100; s.p[N - 1] = s.price; } });
-  LIVE.last = Date.now(); paintStatus();
+  LIVE.last = Date.now(); paintStatus(); refreshStamps();
   const t = $('#tiles'); if (t) { t.innerHTML = tilesHTML(); MKT.indices.forEach(x => { if (x._d) flash(t.querySelector(`[data-k="${x.k}"] .v`), x._d); }); }
   const b = $('#bigIdx'); if (b) { const ix = IDX[state.idx]; b.innerHTML = bigIdxHTML(ix); flash(b.querySelector('.v'), ix._d); }
   const m = $('#moversList'); if (m) m.innerHTML = moversHTML();
@@ -1219,13 +1256,13 @@ function liveTick() {
 function paintStatus() {
   const st = $('#mstat'), nx = $('#mnext'); if (!st) return;
   if (LIVE.on) { const ago = Math.max(0, Math.round((Date.now() - LIVE.last) / 1000)); st.innerHTML = `<i class="dot on"></i><b>Market open</b> \u00b7 prices 15 minutes delayed`; nx.textContent = `Updated ${ago < 2 ? 'just now' : ago + ' s ago'}`; }
-  else { st.innerHTML = `<i class="dot"></i><b>Market closed</b> \u00b7 end-of-day data for Fri 20 Nov 2026`; nx.textContent = 'Next update tonight after 7 PM IST'; }
+  else { st.innerHTML = `<i class="dot"></i><b>Market closed</b> \u00b7 end-of-day data for Fri 20 Nov 2026 \u00b7 last updated 6:05 PM IST`; nx.textContent = 'Next update tonight after 7 PM IST'; }
 }
 function setLive(on) {
   LIVE.on = on; const b = $('#liveBtn'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Back to end of day' : 'Preview market hours';
   clearInterval(LIVE.timer); clearInterval(LIVE.clock);
   if (on) { LIVE.last = Date.now(); LIVE.timer = setInterval(liveTick, 5000); LIVE.clock = setInterval(paintStatus, 1000); }
-  paintStatus(); updateStream();
+  paintStatus(); updateStream(); refreshStamps();
   const cp = $('#coPrice'); if (cp) cp.innerHTML = coPriceHTML(BY[cp.dataset.slug]);
 }
 $('#liveBtn').onclick = () => setLive(!LIVE.on);
