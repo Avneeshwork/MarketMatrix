@@ -1,0 +1,16 @@
+# Search engines may index pages. AI training crawlers and bulk scrapers may not.
+User-agent: GPTBot
+Disallow: /
+User-agent: ClaudeBot
+Disallow: /
+User-agent: CCBot
+Disallow: /
+User-agent: Google-Extended
+Disallow: /
+User-agent: Bytespider
+Disallow: /
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: *
+Allow: /

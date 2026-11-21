@@ -1,0 +1,64 @@
+{
+  "_note": "SAMPLE DATA for the UI mockup only. Not real market data. Shape mirrors the planned nightly export allowlist.",
+  "trading_date": "2026-11-20",
+  "trading_day_label": "Fri 20 Nov 2026",
+  "verdict": "Broad rally led by PSU banks and metals. FIIs were net buyers for a third straight session, and breadth was the strongest in five weeks.",
+  "indices": [
+    {"name": "Nifty 50", "close": 26142.35, "chg": 217.80, "pct": 0.84, "seed": 3},
+    {"name": "Sensex", "close": 85610.20, "chg": 671.45, "pct": 0.79, "seed": 5},
+    {"name": "Bank Nifty", "close": 58930.10, "chg": 768.25, "pct": 1.32, "seed": 8},
+    {"name": "Nifty Midcap 100", "close": 61284.90, "chg": 671.30, "pct": 1.11, "seed": 11},
+    {"name": "India VIX", "close": 12.41, "chg": -0.54, "pct": -4.17, "seed": 13, "invert": true}
+  ],
+  "breadth": {
+    "advances": 1842, "declines": 1021, "unchanged": 96,
+    "highs_52w": 148, "lows_52w": 23,
+    "above_200dma_pct": 62.4, "above_200dma_prev": 58.9
+  },
+  "sectors": [
+    {"name": "PSU Bank",        "p": {"1D": 2.94, "1W": 4.81, "1M": 7.20, "1Y": 18.6}},
+    {"name": "Metal",           "p": {"1D": 2.11, "1W": 3.05, "1M": 5.42, "1Y": 12.1}},
+    {"name": "Realty",          "p": {"1D": 1.62, "1W": 0.88, "1M": -2.31, "1Y": 9.4}},
+    {"name": "Financial Services","p": {"1D": 1.21, "1W": 1.95, "1M": 3.10, "1Y": 14.8}},
+    {"name": "Auto",            "p": {"1D": 1.08, "1W": 2.40, "1M": 4.05, "1Y": 21.3}},
+    {"name": "Private Bank",    "p": {"1D": 0.97, "1W": 1.62, "1M": 2.48, "1Y": 10.2}},
+    {"name": "Energy",          "p": {"1D": 0.86, "1W": -0.44, "1M": 1.12, "1Y": -3.6}},
+    {"name": "Infrastructure",  "p": {"1D": 0.71, "1W": 1.10, "1M": 2.02, "1Y": 11.7}},
+    {"name": "FMCG",            "p": {"1D": 0.18, "1W": -0.62, "1M": -1.84, "1Y": 2.1}},
+    {"name": "Pharma",          "p": {"1D": -0.32, "1W": 0.54, "1M": 1.96, "1Y": 16.4}},
+    {"name": "IT",              "p": {"1D": -0.61, "1W": -1.48, "1M": -3.92, "1Y": -6.8}},
+    {"name": "Media",           "p": {"1D": -1.14, "1W": -2.21, "1M": -4.60, "1Y": -15.2}}
+  ],
+  "flows": [
+    {"d": "2026-11-09", "fii": -1842, "dii": 2310},
+    {"d": "2026-11-10", "fii": -965,  "dii": 1488},
+    {"d": "2026-11-11", "fii": 412,   "dii": 690},
+    {"d": "2026-11-12", "fii": -2210, "dii": 2975},
+    {"d": "2026-11-13", "fii": -1104, "dii": 1622},
+    {"d": "2026-11-16", "fii": -380,  "dii": 905},
+    {"d": "2026-11-17", "fii": -1530, "dii": 1840},
+    {"d": "2026-11-18", "fii": 864,   "dii": 312},
+    {"d": "2026-11-19", "fii": 1495,  "dii": -240},
+    {"d": "2026-11-20", "fii": 2184,  "dii": 1036}
+  ],
+  "flows_mtd": {"fii": -3076, "dii": 12938},
+  "delivery": {
+    "market_pct": 47.2, "avg20_pct": 44.8,
+    "sectors": [
+      {"name": "FMCG", "pct": 58.4, "avg20": 55.1},
+      {"name": "Pharma", "pct": 54.9, "avg20": 52.7},
+      {"name": "IT", "pct": 52.3, "avg20": 53.8},
+      {"name": "PSU Bank", "pct": 49.6, "avg20": 41.2},
+      {"name": "Auto", "pct": 46.1, "avg20": 45.0},
+      {"name": "Metal", "pct": 41.8, "avg20": 36.4}
+    ]
+  },
+  "derivatives": {"nifty_pcr": 1.12, "nifty_pcr_prev": 0.97, "index_oi_chg_pct": 3.4},
+  "results": [
+    {"day": "Mon 23 Nov", "count": 18, "names": ["Bharat Forge", "Nykaa", "Ashok Leyland"]},
+    {"day": "Tue 24 Nov", "count": 11, "names": ["Bata India", "IRCTC", "Gland Pharma"]},
+    {"day": "Wed 25 Nov", "count": 9,  "names": ["Hindustan Copper", "NHPC"]},
+    {"day": "Thu 26 Nov", "count": 6,  "names": ["Linde India", "Jubilant Pharmova"]},
+    {"day": "Fri 27 Nov", "count": 4,  "names": ["Gujarat Gas"]}
+  ]
+}
