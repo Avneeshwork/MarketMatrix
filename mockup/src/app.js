@@ -122,6 +122,7 @@ const SRC = {px: false, opt: false, flows: false, breadth: false};
 const DAYNAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const dayText = iso => { const d = new Date(iso + 'T00:00:00Z'); return `${DAYNAMES[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 const timeText = iso => { const o = {}; new Intl.DateTimeFormat('en-IN', {timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}).formatToParts(new Date(iso)).forEach(x => { o[x.type] = x.value; }); return `${o.weekday} ${o.day} ${o.month} ${o.year}, ${o.hour}:${o.minute} ${String(o.dayPeriod).toUpperCase()}`; };
+let SCR_ALL = null;
 if (REAL && REAL.meta) applyReal();
 function alignSeries(days, values) {
   /* right-align a dated series onto DATES; earlier slots stay NaN (never drawn) */
@@ -156,6 +157,15 @@ function applyReal() {
     const pts = REAL.series && REAL.series[st.sym];
     st.p = pts ? alignSeries(pts.map(p => p[0]), pts.map(p => p[1])) : alignSeries([meta.as_of], [r.c]);
   });
+  if (rows.length) {
+    const known = Object.fromEntries(STOCKS.map(st => [st.sym, st]));
+    SCR_ALL = rows.map(r => {
+      const k = known[r.s];
+      return {sym: r.s, name: k ? k.name : r.s, slug: k ? k.slug : null, sector: k ? k.sector : '', n50: !!(k && k.n50),
+        price: r.c, chg: r.d1, w1: r.w1, m1: r.m1, m3: r.m3, r1y: r.y1, to: r.to, del: r.dl,
+        off52: r.hi ? (r.c / r.hi - 1) * 100 : null};
+    });
+  }
   if (rows.length) {
     const b = (REAL.context && REAL.context.breadth) || {}, L = b.latest || {}, ser = b.series || {};
     const prev200 = (ser.above_200 || []).filter(v => v != null);
@@ -363,9 +373,10 @@ const app = $('#app');
 const state = {secPer: 0, idx: 'nifty', idxDays: 250, movers: 'g', flowN: 10, flowMode: 'day'};
 const F = {
   price: ['Price', 2, '₹'], chg: ['1D %', 2], mcap: ['Market cap (₹ cr)', 0], pe: ['P/E', 1], pb: ['P/B', 1], roe: ['ROE %', 1], roce: ['ROCE %', 1],
-  de: ['Debt / equity', 2], dy: ['Dividend yield %', 2], r1y: ['1Y return %', 1], g3y: ['Sales growth 3Y %', 1], del: ['Delivery %', 1], off52: ['From 52W high %', 1]
+  de: ['Debt / equity', 2], dy: ['Dividend yield %', 2], r1y: ['1Y return %', 1], g3y: ['Sales growth 3Y %', 1], del: ['Delivery %', 1], off52: ['From 52W high %', 1],
+  w1: ['1W %', 1], m1: ['1M %', 1], m3: ['3M %', 1], to: ['Turnover (₹ cr)', 0]
 };
-const scr = {q: '', sectors: new Set(), caps: new Set(), ranges: {}, near: false, n50: false, rule: '', ruleFn: null, sort: 'mcap', dir: -1, page: 0};
+const scr = {q: '', sectors: new Set(), caps: new Set(), ranges: {}, near: false, n50: false, rule: '', ruleFn: null, sort: SCR_ALL ? 'to' : 'mcap', dir: -1, page: 0};
 
 const bigIdxHTML = ix => `<span class="v num">${fmt(ix.v)}</span><span class="c num ${tone(ix.c)}">${sgn(ix.v - ix.v / (1 + ix.c / 100))} (${sgn(ix.c, 2, '%')}) today</span>`;
 const tilesHTML = () => MKT.indices.map(x => `<div class="tile ${x.neutral ? 'n' : x.c >= 0 ? 'u' : 'd'}" data-k="${x.k}"><div class="nm">${esc(x.name)}</div><div class="v num">${fmt(x.v)}</div><div class="c num ${x.neutral ? 'flat' : tone(x.c)}">${sgn(x.c, 2, '%')}</div>${spark(x.p.slice(N - 60))}</div>`).join('');
@@ -440,13 +451,13 @@ function viewHome() {
 }
 
 /* ---------- screener ---------- */
-const ALIAS = {pe: 'pe', pb: 'pb', roe: 'roe', roce: 'roce', de: 'de', debt_equity: 'de', dy: 'dy', dividend_yield: 'dy', mcap: 'mcap', market_cap: 'mcap', price: 'price', r1y: 'r1y', return_1y: 'r1y', chg: 'chg', change: 'chg', g3y: 'g3y', sales_growth: 'g3y', del: 'del', delivery: 'del', off52: 'off52'};
+const ALIAS = {pe: 'pe', pb: 'pb', roe: 'roe', roce: 'roce', de: 'de', debt_equity: 'de', dy: 'dy', dividend_yield: 'dy', mcap: 'mcap', market_cap: 'mcap', price: 'price', r1y: 'r1y', return_1y: 'r1y', chg: 'chg', change: 'chg', g3y: 'g3y', sales_growth: 'g3y', del: 'del', delivery: 'del', off52: 'off52', w1: 'w1', m1: 'm1', m3: 'm3', to: 'to', turnover: 'to', return_1w: 'w1', return_1m: 'm1', return_3m: 'm3'};
 function parseRule(src) {
   const toks = []; const re = /\s*(>=|<=|!=|==|=|>|<|\(|\)|[A-Za-z_][A-Za-z0-9_]*|-?\d+(?:\.\d+)?)/y; let m, pos = 0;
   src = src.trim(); if (!src) return null;
   while (pos < src.length) { re.lastIndex = pos; m = re.exec(src); if (!m) throw new Error(`I don't understand "${src.slice(pos).trim().split(/\s/)[0]}". Use fields, numbers, > < >= <= =, and, or, brackets.`); toks.push(m[1]); pos = re.lastIndex; while (pos < src.length && src[pos] === ' ') pos++; }
   let i = 0; const peek = () => toks[i], next = () => toks[i++];
-  const val = () => { const t = next(); if (t == null) throw new Error('The rule ends too early.'); if (/^-?\d/.test(t)) return () => +t; const k = ALIAS[t.toLowerCase()]; if (!k) throw new Error(`Unknown field "${t}". Try: pe, pb, roe, roce, de, dy, mcap, price, r1y, chg, g3y, del.`); return s => s[k]; };
+  const val = () => { const t = next(); if (t == null) throw new Error('The rule ends too early.'); if (/^-?\d/.test(t)) return () => +t; const k0 = ALIAS[t.toLowerCase()], k = SCR_ALL && !RANGES_R.includes(k0) ? null : k0; if (!k) throw new Error(`Unknown field "${t}". Try: ${SCR_ALL ? 'price, chg, w1, m1, m3, r1y, off52, to, del' : 'pe, pb, roe, roce, de, dy, mcap, price, r1y, chg, g3y, del'}.`); return s => s[k]; };
   const OPS = {'>': (a, b) => a > b, '<': (a, b) => a < b, '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '=': (a, b) => a === b, '==': (a, b) => a === b, '!=': (a, b) => a !== b};
   const cmp = () => {
     if (peek() === '(') { next(); const e = or(); if (next() !== ')') throw new Error('A bracket is not closed.'); return e; }
@@ -460,7 +471,7 @@ function parseRule(src) {
 function resetScr() { scr.q = ''; scr.sectors.clear(); scr.caps.clear(); scr.ranges = {}; scr.near = false; scr.n50 = false; scr.rule = ''; scr.ruleFn = null; scr.page = 0; }
 function filtered() {
   const q = scr.q.trim().toLowerCase();
-  return STOCKS.filter(s => {
+  return scrList().filter(s => {
     if (q && !s.name.toLowerCase().includes(q) && !s.sym.toLowerCase().includes(q)) return false;
     if (scr.sectors.size && !scr.sectors.has(s.sector)) return false;
     if (scr.caps.size && !scr.caps.has(capOf(s))) return false;
@@ -471,10 +482,15 @@ function filtered() {
     return true;
   }).sort((a, b) => { const x = a[scr.sort], y = b[scr.sort]; if (typeof x === 'string') return scr.dir * x.localeCompare(y); return scr.dir * ((x ?? -1e15) - (y ?? -1e15)); });
 }
-const COLS = ['name', 'price', 'chg', 'mcap', 'pe', 'roe', 'de', 'dy', 'g3y', 'r1y', 'del'];
-const RANGES = ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'g3y', 'r1y', 'del'];
+const scrList = () => SCR_ALL || STOCKS;
+const COLS_S = ['name', 'price', 'chg', 'mcap', 'pe', 'roe', 'de', 'dy', 'g3y', 'r1y', 'del'];
+const RANGES_S = ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'g3y', 'r1y', 'del'];
+const COLS_R = ['name', 'price', 'chg', 'w1', 'm1', 'm3', 'r1y', 'off52', 'to', 'del'];
+const RANGES_R = ['price', 'chg', 'w1', 'm1', 'm3', 'r1y', 'off52', 'to', 'del'];
 const PAGE = 25;
 function viewStocks() {
+  const R = !!SCR_ALL, COLS = R ? COLS_R : COLS_S, RANGES = R ? RANGES_R : RANGES_S, ALL = scrList();
+  const fields = R ? ['price', 'chg', 'w1', 'm1', 'm3', 'r1y', 'off52', 'to', 'del'] : ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'mcap', 'price', 'r1y', 'chg', 'g3y', 'del'];
   app.innerHTML = `
   <div class="page-h"><div><h1>All stocks</h1><p>Pick your own filters. Nothing here is a recommendation: you set every condition, we only show the numbers.</p></div>
     <button class="btn ghost ftoggle" id="ftog" aria-expanded="false" aria-controls="filters">Filters</button></div>
@@ -482,14 +498,14 @@ function viewStocks() {
     <aside class="card filters" id="filters" data-open="false" aria-label="Filters">
       <div class="card-h" style="margin-bottom:4px"><h3>Filters</h3><button class="chip" id="reset">Clear all</button></div>
       <div class="fgroup"><label class="flabel" for="fq">Name or symbol</label><input class="fsearch" id="fq" placeholder="e.g. Tata, INFY" value="${esc(scr.q)}"></div>
-      <div class="fgroup"><span class="flabel">Sector</span><div class="chips">${Object.keys(PROF).sort().map(s => `<button class="chip" data-sec="${esc(s)}" aria-pressed="${scr.sectors.has(s)}">${esc(s)}</button>`).join('')}</div></div>
+      ${R ? `<div class="fgroup"><label class="toggle"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>` : `<div class="fgroup"><span class="flabel">Sector</span><div class="chips">${Object.keys(PROF).sort().map(s => `<button class="chip" data-sec="${esc(s)}" aria-pressed="${scr.sectors.has(s)}">${esc(s)}</button>`).join('')}</div></div>
       <div class="fgroup"><span class="flabel">Company size (market cap)</span><div class="chips">${[['Large', '≥ ₹1 lakh cr'], ['Mid', '₹30k–1 lakh cr'], ['Small', '< ₹30k cr']].map(([c, t]) => `<button class="chip" data-cap="${c}" aria-pressed="${scr.caps.has(c)}" title="${t}">${c}</button>`).join('')}</div>
-        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>
+        <label class="toggle" style="margin-top:10px"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>`}
       <div class="fgroup"><span class="flabel">Ranges (leave blank to ignore)</span>
         ${RANGES.map(k => { const [lo, hi] = scr.ranges[k] || ['', '']; return `<div class="range"><label for="r-${k}-lo">${F[k][0]}</label><input id="r-${k}-lo" data-r="${k}" data-e="0" inputmode="decimal" placeholder="min" value="${lo}"><input id="r-${k}-hi" data-r="${k}" data-e="1" inputmode="decimal" placeholder="max" value="${hi}" aria-label="${F[k][0]} max"></div>`; }).join('')}
         <label class="toggle" style="margin-top:8px"><input type="checkbox" id="fnear" ${scr.near ? 'checked' : ''}>Within 5% of 52-week high</label></div>
       <div class="fgroup rule"><label class="flabel" for="frule" style="margin:0">Or write your own rule</label>
-        <textarea id="frule" spellcheck="false" placeholder="roe > 18 and (pe < 25 or dy > 2)">${esc(scr.rule)}</textarea><div id="rmsg" class="help">Fields: <code>pe</code> <code>pb</code> <code>roe</code> <code>roce</code> <code>de</code> <code>dy</code> <code>mcap</code> <code>price</code> <code>r1y</code> <code>chg</code> <code>g3y</code> <code>del</code></div></div>
+        <textarea id="frule" spellcheck="false" placeholder="${R ? 'm3 > 10 and to > 50 and off52 > -5' : 'roe > 18 and (pe < 25 or dy > 2)'}">${esc(scr.rule)}</textarea><div id="rmsg" class="help">Fields: ${fields.map(f => `<code>${f}</code>`).join(' ')}</div></div>
     </aside>
     <section class="card" style="padding:16px" aria-live="polite">
       <div class="results-h"><span class="count" id="count"></span><div class="active" id="active"></div></div>
@@ -500,9 +516,10 @@ function viewStocks() {
   </div>`;
   const draw = () => {
     const rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PAGE)); scr.page = Math.min(scr.page, pages - 1);
-    $('#count').textContent = `${rows.length} of ${STOCKS.length} stocks`;
+    $('#count').textContent = `${fmt(rows.length, 0)} of ${fmt(ALL.length, 0)} stocks`;
     let shown; try { shown = API.page(rows.slice(scr.page * PAGE), PAGE); } catch (e) { $('#rows').innerHTML = `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px">${RATE_MSG}</td></tr>`; return; }
-    $('#rows').innerHTML = shown.map(s => `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
+    $('#rows').innerHTML = shown.map(s => R ? `<tr><td>${s.slug ? `<a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)}</small>` : `<b>${esc(s.sym)}</b>`}</td>
+      <td>${fmt(s.price)}</td>${['chg', 'w1', 'm1', 'm3', 'r1y'].map(k => `<td class="${tone(s[k])}">${sgn(s[k], k === 'chg' ? 2 : 1)}</td>`).join('')}<td>${sgn(s.off52, 1)}</td><td>${fmt(s.to, 0)}</td><td>${fmt(s.del, 1)}</td></tr>` : `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
       <td>${fmt(s.price)}</td><td class="${tone(s.chg)}">${sgn(s.chg, 2)}</td><td>${fmt(s.mcap, 0)}</td><td>${fmt(s.pe, 1)}</td><td>${fmt(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${fmt(s.dy, 2)}</td><td>${fmt(s.g3y, 1)}</td><td class="${tone(s.r1y)}">${sgn(s.r1y, 1)}</td><td>${fmt(s.del, 1)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px" class="muted">No stocks match. Loosen a filter or clear all.</td></tr>`;
     $('#pinfo').textContent = `Page ${scr.page + 1} of ${pages}`;
     $('#prev').disabled = scr.page === 0; $('#next').disabled = scr.page >= pages - 1;
