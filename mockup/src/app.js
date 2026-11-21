@@ -507,11 +507,10 @@ function viewStocks() {
       <div class="fgroup rule"><label class="flabel" for="frule" style="margin:0">Or write your own rule</label>
         <textarea id="frule" spellcheck="false" placeholder="${R ? 'm3 > 10 and to > 50 and off52 > -5' : 'roe > 18 and (pe < 25 or dy > 2)'}">${esc(scr.rule)}</textarea><div id="rmsg" class="help">Fields: ${fields.map(f => `<code>${f}</code>`).join(' ')}</div></div>
     </aside>
-    <section class="card" style="padding:16px" aria-live="polite">
+    <section class="card" style="padding:16px" aria-live="polite" data-upd="px">
       <div class="results-h"><span class="count" id="count"></span><div class="active" id="active"></div></div>
       <div class="tbl-wrap"><table><thead><tr>${COLS.map(c => `<th data-sort="${c}" scope="col">${c === 'name' ? 'Company' : F[c][0]}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>
       <div class="pager"><span id="pinfo"></span><span><button class="chip" id="prev">Previous</button> <button class="chip" id="next">Next</button></span></div>
-      <p class="note">On the live site, results load from a protected service, 50 rows at a time, so the full table can't be downloaded in one go.</p>
     </section>
   </div>`;
   const draw = () => {
