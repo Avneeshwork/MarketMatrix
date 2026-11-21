@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4T4/ahnYUeh610aoUaKp15xcQ8yK37fDoY1Vv1xXgj4='; style-src 'sha256-qb+Qy9Krk1q9hw1PRlEQdcEJqBYwi3m+ss3x2xEFqV0=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2OUrnzkivXrf2AANcefzOScWMuhVlXSRBHicm99PsUU='; style-src 'sha256-d7sy/BEKm4eEQo897MDdnqZnRpsysJ6fTQo36O6PMfQ=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -337,6 +337,29 @@ footer p{margin:0;max-width:95ch}
 /* lean pages: titles, numbers and pictures; the explanation stays behind the ⓘ terms */
 .card-h .sub,.page-h p,.facts,.note,.hero-text p,.cta-card p,.cta-card ul,.rg p{display:none}
 .upd{font-size:11px;color:var(--faint,#9aa0a6);font-weight:400}
+.gtip{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.5;border-radius:8px;padding:6px 10px;opacity:0;transition:opacity .08s;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.gtip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+.col{fill:transparent;cursor:crosshair}.col:hover{fill:rgba(36,39,43,.06)}
+.rrg .rrg-s{transition:opacity .15s;cursor:pointer}.rrg:hover .rrg-s{opacity:.22}.rrg .rrg-s:hover{opacity:1}
+.pcard{display:grid;gap:8px;align-content:start;padding:14px 16px;border:1px solid var(--line);border-top:3px solid var(--faint,#9aa0a6);border-radius:12px;background:var(--card)}
+.pcard.up{border-top-color:var(--up)}.pcard.down{border-top-color:var(--down)}
+.pword{font-size:21px;font-weight:700;letter-spacing:-.01em}.pcard.up .pword{color:var(--up)}.pcard.down .pword{color:var(--down)}.pword i{font-style:normal}
+.pcard .pill{justify-self:start}
+.facts2{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}.facts2 b{color:var(--ink);font-weight:600}.facts2 b.up{color:var(--up)}.facts2 b.down{color:var(--down)}
+.dial{margin:0}.dial svg{display:block;width:100%;max-width:190px;margin:0 auto}
+.dz{fill:none;stroke-width:9}.dz.good{stroke:var(--up);opacity:.75}.dz.mid{stroke:#D7A64A;opacity:.75}.dz.bad{stroke:var(--down);opacity:.75}
+.dn{stroke:var(--ink);stroke-width:2.4;stroke-linecap:round}.dh{fill:var(--ink)}
+.dial figcaption{display:flex;justify-content:space-between;max-width:190px;margin:0 auto;font-size:11px;color:var(--muted)}
+.spk{display:block;width:100%}.spk .sl{fill:none;stroke:var(--ink);stroke-width:1.8;vector-effect:non-scaling-stroke}.spk .sa{fill:var(--ink);opacity:.06}
+.spk.up .sl{stroke:var(--up)}.spk.up .sa{fill:var(--up);opacity:.12}.spk.down .sl{stroke:var(--down)}.spk.down .sa{fill:var(--down);opacity:.12}
+.spk .sv{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.split{position:relative;display:flex;height:22px;border-radius:6px;overflow:visible;font-size:11px;font-weight:600;color:#fff}
+.split i{display:flex;align-items:center;justify-content:center;font-style:normal}
+.split i.lg{background:var(--up);border-radius:6px 0 0 6px}.split i.sh{background:var(--down);opacity:.85;border-radius:0 6px 6px 0}
+.split b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);transform:translateX(-1px)}
+.splits{display:grid;gap:10px}.srow{display:grid;grid-template-columns:minmax(110px,1fr) 2.4fr 64px;gap:10px;align-items:center;font-size:13px}.srow small{text-align:right}
+.splits-k{display:flex;gap:14px;font-size:11.5px;color:var(--muted)}.splits-k i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}.splits-k i.lg{background:var(--up)}.splits-k i.sh{background:var(--down)}.splits-k b{display:inline-block;width:2px;height:10px;background:var(--ink);margin-right:5px;vertical-align:-1px}
+@media (max-width:520px){.srow{grid-template-columns:1fr 1.6fr}.srow small{display:none}}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="MarketMatrix home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MarketMatrix</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -610,18 +633,19 @@ function flowsChart(rows = flowRows(), mode = state.flowMode) {
     [[1, '#2B5CA6', 'FII'], [2, '#D7A64A', 'DII']].forEach(([k, c, name]) => {
       const pts = series.map((r, i) => `${(L + i * gw + gw / 2).toFixed(1)},${Y(r[k]).toFixed(1)}`);
       s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-width="2.2" stroke-linejoin="round"/>`;
-      series.forEach((r, i) => { s += `<circle cx="${(L + i * gw + gw / 2).toFixed(1)}" cy="${Y(r[k]).toFixed(1)}" r="${n > 30 ? 1.5 : 3}" fill="${c}"><title>${name} total to ${lab(r[0])}: ${sgn(r[k], 0)} cr</title></circle>`; });
+      series.forEach((r, i) => { s += `<circle cx="${(L + i * gw + gw / 2).toFixed(1)}" cy="${Y(r[k]).toFixed(1)}" r="${n > 30 ? 1.5 : 3}" fill="${c}"/>`; });
     });
   } else {
     rows.forEach(([d, f, di], i) => {
       const gx = L + i * gw + gw / 2, op = i === n - 1 ? 1 : .6;
       [[f, gx - bw - .5, '#2B5CA6', 'FII'], [di, gx + .5, '#D7A64A', 'DII']].forEach(([v, x, c, k]) => {
         const a = Math.min(Y(0), Y(v)), h = Math.max(Math.abs(Y(v) - Y(0)), 1);
-        s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${c}" opacity="${op}"><title>${k} ${lab(d)}: ${sgn(v, 0)} cr</title></rect>`;
+        s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${c}" opacity="${op}"/>`;
       });
     });
   }
   rows.forEach(([d], i) => { if ((n - 1 - i) % every === 0) s += `<text class="tk" x="${(L + i * gw + gw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${lab(d)}</text>`; });
+  series.forEach((r, i) => { s += `<rect class="col" x="${(L + i * gw).toFixed(1)}" y="${T}" width="${gw.toFixed(1)}" height="${ph}" data-tip="${esc(`<b>${lab(r[0])}${mode === 'cum' ? ' · running total' : ''}</b><br><i style=background:#2B5CA6></i>FII ${sgn(r[1], 0)} cr<br><i style=background:#D7A64A></i>DII ${sgn(r[2], 0)} cr`)}"/>`; });
   return s + '</svg>';
 }
 function flowsCard() {
@@ -1003,8 +1027,10 @@ function barChart(box, rows, opts = {}) {
     const gx = L + i * gw;
     const bars = opts.group ? [[r.a, opts.colors[0], gx + gw * .14], [r.b, opts.colors[1], gx + gw * .5]] : [[r.v, r.color || (r.v >= 0 ? 'var(--up)' : 'var(--down)'), gx + gw * .2]];
     const bw = opts.group ? gw * .36 : gw * .6;
-    bars.forEach(([v, c, x]) => { if (!Number.isFinite(v)) return; const a = Math.min(Y(base), Y(v)), h = Math.max(Math.abs(Y(v) - Y(base)), 1); s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"><title>${esc(r.label)}: ${fmt(v, opts.dp || 0)}${opts.suf || ''}</title></rect>`; });
+    bars.forEach(([v, c, x]) => { if (!Number.isFinite(v)) return; const a = Math.min(Y(base), Y(v)), h = Math.max(Math.abs(Y(v) - Y(base)), 1); s += `<rect x="${x.toFixed(1)}" y="${a.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${c}"></rect>`; });
     if (i % every === 0 || (i === rows.length - 1 && i % every > every / 2)) s += `<text class="tk" x="${(gx + gw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(r.label)}</text>`;
+    const tv = v => `${fmt(v, opts.dp || 0)}${opts.suf || ''}`, nm = opts.names || ['', ''];
+    s += `<rect class="col" x="${gx.toFixed(1)}" y="${T}" width="${gw.toFixed(1)}" height="${ph}" data-tip="${esc(`<b>${esc(r.label)}</b><br>` + (opts.group ? `<i style=background:${opts.colors[0]}></i>${nm[0]} ${tv(opts.absB ? r.a : r.a)}<br><i style=background:${opts.colors[1]}></i>${nm[1]} ${tv(opts.absB ? Math.abs(r.b) : r.b)}` : tv(r.v)))}"/>`;
   });
   box.innerHTML = s + '</svg>';
 }
@@ -1054,12 +1080,41 @@ function viewMarket() {
   app.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { app.querySelectorAll('[data-mt]').forEach(x => x.setAttribute('aria-pressed', x === b)); trend(+b.dataset.mt); });
   multiChart($('#mA200'), [{name: '% above 200-day', vals: A.a200, color: '#2B5CA6'}], 249, {ref: 50, suf: '%', dp: 0, tdp: 1, label: 'Percent of stocks above 200-day average'});
   multiChart($('#mAdl'), [{name: 'A/D line', vals: A.adl, color: '#2E8B6E'}], 249, {label: 'Advance-decline line', dp: 0, tdp: 0});
-  barChart($('#mHL'), A.hi.map((h, i) => ({label: A.hlDays ? dlabel(Date.parse(A.hlDays[i] + 'T00:00:00Z')) : dlabel(DATES[N - A.hi.length + i]), a: h, b: -A.lo[i]})), {group: true, colors: ['var(--up)', 'var(--down)'], label: 'New highs and lows'});
+  barChart($('#mHL'), A.hi.map((h, i) => ({label: A.hlDays ? dlabel(Date.parse(A.hlDays[i] + 'T00:00:00Z')) : dlabel(DATES[N - A.hi.length + i]), a: h, b: -A.lo[i]})), {group: true, colors: ['var(--up)', 'var(--down)'], names: ['New highs', 'New lows'], absB: true, label: 'New highs and lows'});
   multiChart($('#mVix'), [{name: 'India VIX', vals: IDX.vix.p, color: '#8A4FB0'}], 250, {dp: 0, tdp: 2, label: 'India VIX'});
   drawMarketExtras();
-  barChart($('#mMon'), (MONTHLY_REAL || MONTHLY).map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], label: 'Monthly FII and DII flows'});
+  barChart($('#mMon'), (MONTHLY_REAL || MONTHLY).map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], names: ['FII', 'DII'], suf: ' cr', label: 'Monthly FII and DII flows'});
 }
 
+
+
+/* ---------- market pulse gauges (after EulerLab's) ---------- */
+function dialSVG(v, zones, cols, labels) {
+  const r = 40, cx = 50, cy = 50, at = x => { const a = Math.PI * (1 - Math.min(100, Math.max(0, x)) / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const arc = (f, t) => { const [x1, y1] = at(f), [x2, y2] = at(t); return `M${x1.toFixed(2)},${y1.toFixed(2)}A${r},${r} 0 0 1 ${x2.toFixed(2)},${y2.toFixed(2)}`; };
+  const [nx, ny] = at(v), b = [[0, zones[0]], [zones[0], zones[1]], [zones[1], 100]];
+  return `<figure class="dial"><svg viewBox="0 0 100 58" role="img" aria-label="${fmt(v, 0)} of 100">${b.map(([f, t], k) => t > f ? `<path class="dz ${cols[k]}" d="${arc(f, t)}"/>` : '').join('')}<line class="dn" x1="${cx}" y1="${cy}" x2="${nx.toFixed(2)}" y2="${ny.toFixed(2)}"/><circle class="dh" cx="${cx}" cy="${cy}" r="3"/></svg><figcaption>${labels.map(l => `<span>${l}</span>`).join('')}</figcaption></figure>`;
+}
+function sparkAvg(vals, avg, tone, h = 52) {
+  vals = (vals || []).filter(Number.isFinite); if (vals.length < 2) return '';
+  const all = [...vals, ...(avg || []).filter(Number.isFinite)], lo = Math.min(...all), hi = Math.max(...all), sp = hi - lo || 1;
+  const X = (i, n) => i / (n - 1) * 100, Yv = v => 4 + (1 - (v - lo) / sp) * 92, line = a => a.map((v, i) => `${i ? 'L' : 'M'}${X(i, a.length).toFixed(2)},${Yv(v).toFixed(2)}`).join('');
+  return `<svg class="spk ${tone}" viewBox="0 0 100 100" preserveAspectRatio="none" style="height:${h}px" aria-hidden="true"><path class="sa" d="${line(vals)}L100,100L0,100Z"/>${avg && avg.length > 1 ? `<path class="sv" d="${line(avg.filter(Number.isFinite))}"/>` : ''}<path class="sl" d="${line(vals)}"/></svg>`;
+}
+function splitBar(share, usual) {
+  const L = Math.max(0, Math.min(100, share * 100));
+  return `<div class="split" data-tip="${esc(`<b>${fmt(L, 0)} of 100</b> futures long${usual != null ? `<br>Usual ${fmt(usual * 100, 0)}` : ''}`)}"><i class="lg" style="width:${L}%">${L >= 9 ? fmt(L, 0) : ''}</i><i class="sh" style="width:${100 - L}%">${100 - L >= 9 ? fmt(100 - L, 0) : ''}</i>${usual != null ? `<b style="left:${(usual * 100).toFixed(1)}%"></b>` : ''}</div>`;
+}
+function pulseCard(c) {
+  const AR = {up: '↑', down: '↓', flat: '→'}, T = {good: 'up', bad: 'down', neutral: 'neutral'}[c.tone] || 'neutral';
+  const f = (l, v, cls = '') => `<span>${l} <b class="${cls}">${v}</b></span>`;
+  let g = '';
+  if (c.key === 'trend') g = `${c.badge ? `<span class="pill down">${esc(c.badge)}</span>` : ''}${sparkAvg(c.spark, c.spark_average, T)}<div class="facts2">${f('vs 10M avg', sgn(c.value * 100, 1, '%'), tone(c.value))}${f('Off 52W high', c.drawdown == null ? '—' : sgn(c.drawdown * 100, 1, '%'), 'down')}</div><div class="facts2">${f('Month-end', c.month_end ? c.month_end.slice(0, 7) : '—')}${f('10M avg', fmt(c.average, 0))}</div>`;
+  else if (c.key === 'participation') g = `${c.tag ? `<span class="pill ${c.tag === 'Stretched' ? 'up' : 'down'}">${esc(c.tag)}</span>` : ''}${dialSVG(c.value, c.zones || [50, 50], ['bad', 'mid', 'good'], ['0', '50', '100'])}<div class="facts2">${f('Above 200D', fmt(c.value, 0) + '%')}${f('H-L index', fmt(c.high_low, 0))}</div><div class="facts2">${f('Above 50D', c.above_50 == null ? '—' : fmt(c.above_50, 0) + '%')}<span>Highs <b class="up">${c.new_highs ?? '—'}</b> · Lows <b class="down">${c.new_lows ?? '—'}</b></span></div>`;
+  else if (c.key === 'fear') g = `${dialSVG(c.value, c.zones || [30, 70], ['good', 'mid', 'bad'], ['Calm', 'Normal', 'Elevated'])}<div class="facts2">${f('VIX', fmt(c.level, 2))}${f('1Y median', fmt(c.median, 2))}${f('Rank', fmt(c.value, 0))}</div>`;
+  else if (c.key === 'money') g = `${splitBar(c.value, c.usual)}${sparkAvg(c.spark, null, 'neutral', 40)}<div class="facts2">${f('FII long', fmt(c.value * 100, 0) + '/100')}${f('Rank', fmt(c.percentile, 0))}</div>`;
+  return `<article class="pcard ${T}"><div class="pcard-h"><span class="eyebrow">${term(c.title, c.info)}</span></div><b class="pword"><i aria-hidden="true">${AR[c.direction]}</i> ${esc(c.word)}</b>${g}</article>`;
+}
 
 /* ---------- market indicators from the build (real mode only) ---------- */
 const pct1 = v => v == null ? '—' : sgn(v * 100, 1, '%');
@@ -1073,12 +1128,7 @@ function marketExtras() {
   const p = C.pulse;
   if (p && p.available && p.cards.length) {
     const AR = {up: '↑', down: '↓', flat: '→'}, TN = {good: 'up', bad: 'down', neutral: ''};
-    out.top = (`<section class="card c12">${H('Market pulse', 'Each word follows a fixed published rule. Context, not a signal.', p.note)}
-      <div class="pulse">${p.cards.map(c => `<div class="pc"><span class="eyebrow">${term(c.title, c.info)}</span><b class="${TN[c.tone]}"><i aria-hidden="true">${AR[c.direction]}</i> ${esc(c.word)}</b>${
-        c.key === 'money' ? `${gaugeBar(c.value * 100, 0, 100, c.usual != null ? c.usual * 100 : null)}<small class="muted">FII long ${fmt(c.value * 100, 1)}% of index futures, usual ${c.usual != null ? fmt(c.usual * 100, 1) + '%' : '—'}</small>`
-        : c.key === 'fear' ? `${gaugeBar(c.value, 0, 100, 50)}<small class="muted">VIX ${fmt(c.level, 2)}, higher than ${fmt(c.value, 0)}% of the past year</small>`
-        : c.key === 'trend' ? `<small class="muted">Nifty ${fmt(c.close, 0)} vs 10-month average ${fmt(c.average, 0)}${c.drawdown != null ? `, ${fmt(Math.abs(c.drawdown) * 100, 1)}% below its 52-week high` : ''}${c.badge ? ` · ${esc(c.badge)}` : ''}</small>`
-        : `${gaugeBar(c.value, 0, 100, 50)}<small class="muted">${c.above_50 != null ? fmt(c.above_50, 0) + '% above 50-day' : ''}${c.high_low != null ? ` · High-Low index ${fmt(c.high_low, 0)}` : ''}${c.tag ? ` · ${esc(c.tag)}` : ''}</small>`}</div>`).join('')}</div></section>`);
+    out.top = `<section class="card c12">${H('Market pulse', '', p.note)}<div class="pulse">${p.cards.map(pulseCard).join('')}</div></section>`;
   }
   const st = C.strip;
   if (st && st.available) {
@@ -1101,7 +1151,7 @@ function marketExtras() {
   if (ps && ps.available) {
     const WHO = {FII: 'Foreign institutions', DII: 'Domestic institutions', Pro: 'Brokers (own book)', Client: 'Individuals and others'};
     out.push(`<section class="card c6">${H('Who is long index futures', `Share of each group's Nifty and Bank Nifty futures that are long, ${dayText(ps.as_of)}. Tick = their usual level.`, ps.note)}
-      <ul class="glist">${ps.participants.map(x => `<li><span>${WHO[x.participant] || x.participant}</span>${x.index_futures_long_share == null ? '—' : `${gaugeBar(x.index_futures_long_share * 100, 0, 100, x.usual != null ? x.usual * 100 : null)}<b class="num">${fmt(x.index_futures_long_share * 100, 0)}%</b><small class="num ${tone(x.change_1d)}">${x.change_1d == null ? '' : sgn(x.change_1d * 100, 1) + ' pts'}</small>`}</li>`).join('')}</ul>
+      <div class="splits"><div class="splits-k"><span><i class="lg"></i>Long</span><span><i class="sh"></i>Short</span><span><b></b>Usual</span></div>${ps.participants.map(x => `<div class="srow"><span>${WHO[x.participant] || x.participant}</span>${x.index_futures_long_share == null ? '—' : splitBar(x.index_futures_long_share, x.usual)}<small class="num ${tone(x.change_1d)}">${x.change_1d == null ? '' : sgn(x.change_1d * 100, 1) + ' pts'}</small></div>`).join('')}</div>
       <div id="mPos" style="margin-top:10px"></div></section>`);
   }
   const o = C.options;
@@ -1173,16 +1223,19 @@ function rrgChart(box) {
   dx *= 1.15; dy *= 1.15;
   const X = v => P + (v - (100 - dx)) / (2 * dx) * (W - 2 * P), Y = v => P + ((100 + dy) - v) / (2 * dy) * (H - 2 * P), cx = X(100), cy = Y(100);
   const q = [['Improving', P, P, '#2B5CA6'], ['Leading', cx, P, 'var(--up)'], ['Lagging', P, cy, 'var(--down)'], ['Weakening', cx, cy, '#B07A1E']];
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sector rotation map">`;
+  let s = `<svg class="rrg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sector rotation map">`;
   q.forEach(([n, x, y, c]) => { s += `<rect x="${x}" y="${y}" width="${(W - 2 * P) / 2}" height="${(H - 2 * P) / 2}" fill="${c}" opacity=".06"/><text x="${x + (x === P ? 6 : (W - 2 * P) / 2 - 6)}" y="${y + (y === P ? 16 : (H - 2 * P) / 2 - 8)}" text-anchor="${x === P ? 'start' : 'end'}" class="tk" style="fill:${c};font-weight:700">${n}</text>`; });
   s += `<line class="gl0" x1="${cx}" x2="${cx}" y1="${P}" y2="${H - P}"/><line class="gl0" x1="${P}" x2="${W - P}" y1="${cy}" y2="${cy}"/>`;
   s += `<text class="tk" x="${W / 2}" y="${H - 6}" text-anchor="middle">Weaker ← strength vs Nifty → stronger</text>`;
   const placed = [];
+  const PHC = {Leading: 'var(--up)', Weakening: '#B07A1E', Improving: '#2B5CA6', Lagging: 'var(--down)'};
+  const ph = ([x, y]) => x >= 100 ? (y >= 100 ? 'Leading' : 'Weakening') : (y >= 100 ? 'Improving' : 'Lagging');
   SEC.map((sc, i) => [sc, i]).filter(([sc]) => sc.rrg.length).sort((a, b) => Y(a[0].rrg.at(-1)[1]) - Y(b[0].rrg.at(-1)[1])).forEach(([sc, i]) => {
-    const pts = sc.rrg.map(([x, y]) => [X(x), Y(y)]), [lx, ly0] = pts[pts.length - 1], c = COLORS[i % 5];
+    const last = sc.rrg.at(-1), c = PHC[ph(last)], pts = sc.rrg.map(([x, y]) => [X(x), Y(y)]), [lx, ly0] = pts[pts.length - 1];
     let ly = ly0; placed.forEach(([px, py]) => { if (Math.abs(px - lx) < 70 && Math.abs(py - ly) < 12) ly = py + 12; }); placed.push([lx, ly]);
-    s += `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="1.3" opacity=".6"/><circle cx="${lx.toFixed(1)}" cy="${ly0.toFixed(1)}" r="4" fill="${c}"><title>${esc(sc.name)}</title></circle>`;
-    s += `<text x="${(lx + 6).toFixed(1)}" y="${(ly + 4).toFixed(1)}" class="tk" style="fill:var(--ink);font-size:11px">${esc(SHORT[sc.name] || sc.name)}</text>`;
+    const tip = esc(`<b>${esc(sc.name)}</b> · ${ph(last)}<br>Strength vs Nifty ${fmt(last[0], 1)}<br>Momentum ${fmt(last[1], 1)}<br>1M ${sgn(sc.r.m1, 1, '%')} · 3M ${sgn(sc.r.m3, 1, '%')}`);
+    s += `<g class="rrg-s" data-name="${esc(sc.name)}"><polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" opacity=".55"/>${pts.slice(0, -1).map(([x, y]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2" fill="${c}" opacity=".5"/>`).join('')}<circle cx="${lx.toFixed(1)}" cy="${ly0.toFixed(1)}" r="5.5" fill="${c}" stroke="#fff" stroke-width="1.5" data-tip="${tip}"/>`;
+    s += `<text x="${(lx + 8).toFixed(1)}" y="${(ly + 4).toFixed(1)}" class="tk" style="fill:var(--ink);font-size:11.5px;font-weight:600" data-tip="${tip}">${esc(SHORT[sc.name] || sc.name)}</text></g>`;
   });
   box.innerHTML = s + '</svg>';
 }
@@ -1528,6 +1581,12 @@ function setLive(on) {
   const cp = $('#coPrice'); if (cp) cp.innerHTML = coPriceHTML(BY[cp.dataset.slug]);
 }
 window.addEventListener('hashchange', route);
+/* one tooltip for every chart element that carries data-tip */
+const GT = document.createElement('div'); GT.className = 'gtip'; GT.setAttribute('role', 'tooltip'); document.body.appendChild(GT);
+const tipAt = (e, el) => { GT.innerHTML = el.getAttribute('data-tip'); GT.style.opacity = 1; const w = GT.offsetWidth, h = GT.offsetHeight, x = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - w / 2)), y = e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14; GT.style.transform = `translate(${x}px,${y}px)`; };
+document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); else GT.style.opacity = 0; }, {passive: true});
+document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); });
+document.addEventListener('scroll', () => { GT.style.opacity = 0; }, {passive: true});
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }), 150); });
 initSearch();
 route();
