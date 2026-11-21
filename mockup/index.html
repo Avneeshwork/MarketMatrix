@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wK2HhK6lNt4e56U2KbpMzDOkVhVc+2uKWZxBoaXCG/A='; style-src 'sha256-wnWoE+iWKeSIS56jUGpHwAB73tA8kXUMc+EVTqowg0k=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MarketMatrix Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KCWntF0fuw5arLsV6oO7dDO6qAyUqoqmhH75Iit//8w='; style-src 'sha256-KErXJacS1RL71jdaL+OCOrFkrwVAJLAU5N7PYxVINgk=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -316,6 +316,7 @@ footer p{margin:0;max-width:95ch}
 .upd-row{margin:-8px 0 14px;text-align:right}
 .page-h .upd{margin-top:6px}
 .upd.smp{color:var(--warn,#9a6b00)}
+.fine{max-width:1240px;margin:24px auto 20px;font-size:12px;color:var(--muted);text-align:center}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="MarketMatrix home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>MarketMatrix</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -326,19 +327,8 @@ footer p{margin:0;max-width:95ch}
     <ul class="sugg" id="sugg" role="listbox" hidden></ul>
   </div>
 </div></header>
-<div class="strip gutter"><div class="inner">
-  <span id="mstat"><i class="dot"></i><b>Market closed</b> · end-of-day data for Fri 20 Nov 2026 · last updated 6:05 PM IST</span>
-  <span id="mnext">Next update tonight after 7 PM IST</span>
-  <span>Educational, not investment advice</span>
-  <span class="sample">Mockup: every number is sample data</span>
-  <button class="chip live-btn" id="liveBtn" type="button" aria-pressed="false">Preview market hours</button>
-</div></div>
 <main class="gutter"><div class="inner" id="app"></div></main>
-<footer class="gutter"><div class="inner">
-  <p><b>Educational content only.</b> MarketMatrix is not a SEBI-registered research analyst or investment adviser. Nothing here is a recommendation to buy, sell or hold any security. Prices are end of day; company figures come from exchange filings.</p>
-  <div class="api" id="apiBadge" aria-live="off"></div>
-  <div class="perf"><span>This app: 45 KB compressed</span><span>No frameworks</span><span>Charts drawn as SVG</span><span>Search, filters and charts run instantly in your browser</span></div>
-</div></footer>
+<p class="fine gutter">Educational only, not investment advice. MarketMatrix is not SEBI-registered.</p>
 <script>/* MarketMatrix Pulse mockup. Vanilla JS, no libraries.
    ALL DATA IS SAMPLE DATA, generated deterministically below so the mockup is
    self-contained. In production every number comes from the nightly export,
@@ -1388,17 +1378,15 @@ function paintStatus() {
   else { st.innerHTML = `<i class="dot"></i><b>Market closed</b> \u00b7 end-of-day data for ${MKT.date} \u00b7 last updated ${REAL ? timeText(REAL.meta.updated_at).split(', ')[1] : '6:05 PM'} IST`; nx.textContent = 'Next update tonight after 7 PM IST'; }
 }
 function setLive(on) {
-  LIVE.on = on; const b = $('#liveBtn'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Back to end of day' : 'Preview market hours';
+  LIVE.on = on; const b = $('#liveBtn'); if (b) b.setAttribute('aria-pressed', on); if (b) b.textContent = on ? 'Back to end of day' : 'Preview market hours';
   clearInterval(LIVE.timer); clearInterval(LIVE.clock);
   if (on) { LIVE.last = Date.now(); LIVE.timer = setInterval(liveTick, 5000); LIVE.clock = setInterval(paintStatus, 1000); }
   paintStatus(); updateStream(); refreshStamps();
   const cp = $('#coPrice'); if (cp) cp.innerHTML = coPriceHTML(BY[cp.dataset.slug]);
 }
-$('#liveBtn').onclick = () => setLive(!LIVE.on);
 window.addEventListener('hashchange', route);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }), 150); });
 initSearch();
-if (REAL) { paintStatus(); const sm = $('.strip .sample'); if (sm) sm.textContent = 'Local preview: real NSE end-of-day data, sample where a card says so'; }
 route();
 })();
 </script></body></html>

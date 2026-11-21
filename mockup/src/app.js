@@ -1047,16 +1047,14 @@ function paintStatus() {
   else { st.innerHTML = `<i class="dot"></i><b>Market closed</b> \u00b7 end-of-day data for ${MKT.date} \u00b7 last updated ${REAL ? timeText(REAL.meta.updated_at).split(', ')[1] : '6:05 PM'} IST`; nx.textContent = 'Next update tonight after 7 PM IST'; }
 }
 function setLive(on) {
-  LIVE.on = on; const b = $('#liveBtn'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'Back to end of day' : 'Preview market hours';
+  LIVE.on = on; const b = $('#liveBtn'); if (b) b.setAttribute('aria-pressed', on); if (b) b.textContent = on ? 'Back to end of day' : 'Preview market hours';
   clearInterval(LIVE.timer); clearInterval(LIVE.clock);
   if (on) { LIVE.last = Date.now(); LIVE.timer = setInterval(liveTick, 5000); LIVE.clock = setInterval(paintStatus, 1000); }
   paintStatus(); updateStream(); refreshStamps();
   const cp = $('#coPrice'); if (cp) cp.innerHTML = coPriceHTML(BY[cp.dataset.slug]);
 }
-$('#liveBtn').onclick = () => setLive(!LIVE.on);
 window.addEventListener('hashchange', route);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => document.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }), 150); });
 initSearch();
-if (REAL) { paintStatus(); const sm = $('.strip .sample'); if (sm) sm.textContent = 'Local preview: real NSE end-of-day data, sample where a card says so'; }
 route();
 })();
