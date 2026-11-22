@@ -413,7 +413,7 @@ function viewHome() {
     </div>
   </section>
   <section class="tiles" id="tiles" aria-label="Indices">${tilesHTML()}</section>
-  <section class="explore">${[['brief', 'Market brief', 'Today in plain words, 3 minutes'], ['market', 'Market analysis', 'Trend, breadth, VIX, valuation'], ['sectors', 'Sector analysis', 'Returns, strength, rotation'], ['options', 'Options data', 'Open interest, PCR, volatility'], ['stocks', 'All stocks', 'Filter and research yourself']].map(([h, t, d]) => `<a class="card ex" href="#${h}"><b>${t} →</b><span>${d}</span></a>`).join('')}</section>
+  <section class="explore">${[...(REAL ? [] : [['brief', 'Market brief', 'Today in plain words, 3 minutes']]), ['market', 'Market analysis', 'Trend, breadth, VIX, valuation'], ['sectors', 'Sector analysis', 'Returns, strength, rotation'], ['options', 'Options data', 'Open interest, PCR, volatility'], ['stocks', 'All stocks', 'Filter and research yourself']].map(([h, t, d]) => `<a class="card ex" href="#${h}"><b>${t} →</b><span>${d}</span></a>`).join('')}</section>
   <div class="grid">
     <section class="card c8" id="home-sectors">
       <div class="card-h"><div><h2>Sector moves</h2><div class="sub">NSE sector indices. Tap a sector to see more.</div></div>
@@ -580,7 +580,7 @@ const STATUS = {upcoming: 'Upcoming', reported: 'Reported', held: 'Meeting held'
 const calRows = () => (CAL.rows || []).map(r => ({...r, row: SCR_ALL && realRow(r.s)})).filter(r => r.row);
 const TODAY_ISO = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 function homeCalCard() {
-  return `<section class="card c7" id="results"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
+  return `<section class="card c7" id="results" data-upd="px"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
 }
 function drawHomeCal() {
   const box = $('#calHome'); if (!box) return;
@@ -600,7 +600,7 @@ function drawHomeCal() {
 }
 const calState = {week: '', sec: '', n50: false, st: '', n: 40};
 function marketCalCard() {
-  return REAL ? `<section class="card c12" id="calFull"><div class="card-h"><h2>Results calendar</h2><span class="muted" style="font-size:12px">Board meetings announced on NSE</span></div><div id="calBox"><div class="skel" style="height:160px"></div></div></section>` : '';
+  return REAL ? `<section class="card c12" id="calFull" data-upd="px"><div class="card-h"><h2>Results calendar</h2><span class="muted" style="font-size:12px">Board meetings announced on NSE</span></div><div id="calBox"><div class="skel" style="height:160px"></div></div></section>` : '';
 }
 function drawMarketCal() {
   const box = $('#calBox'); if (!box) return;
@@ -1643,7 +1643,7 @@ async function route() {
   else if (h === 'market') viewMarket();
   else if (h === 'sectors') viewSectors();
   else if (h === 'options') viewOptions();
-  else if (h === 'brief') viewBrief();
+  else if (h === 'brief' && !REAL) viewBrief();  // the brief is still sample text: hidden on real data
   else viewHome();
   window.scrollTo(0, 0);
   const rr = h.startsWith('stock-') && SCR_ALL ? realRow(BY[h.slice(6)] ? BY[h.slice(6)].sym : decodeURIComponent(h.slice(6))) : null;
@@ -1742,6 +1742,7 @@ function setLive(on) {
   const cp = $('#coPrice'); if (cp) cp.innerHTML = coPriceHTML(BY[cp.dataset.slug]);
 }
 window.addEventListener('hashchange', route);
+if (REAL) { const b = document.querySelector('.nav a[data-v="brief"]'); if (b) b.remove(); if (location.hash === '#brief') location.hash = 'home'; }
 /* one tooltip for every chart element that carries data-tip */
 const GT = document.createElement('div'); GT.className = 'gtip'; GT.setAttribute('role', 'tooltip'); document.body.appendChild(GT);
 let tipEl = null;
