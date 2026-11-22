@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from mmengine import companies, company_pages, market_context, news, results_calendar, market_history, market_pulse, market_reports, publish
+from mmengine import companies, company_pages, market_context, news, price_audit, results_calendar, market_history, market_pulse, market_reports, publish
 from mmengine.features.panel import PanelRow
 from mmengine.ingest import fii_dii_cash, landing_reader
 from mmengine.ingest.landing import Landing
@@ -182,6 +182,34 @@ def extend_cash(limit: int = CASH_SESSIONS) -> int:
     return added
 
 
+RIGHTS: dict[str, list[tuple[date, int, int, float, float]]] = {}
+"""symbol -> rights issues (ex-date, new, held, premium, face value), filled by corp_action_factors."""
+AUDIT_INPUT: dict[str, Any] = {}
+"""What load_cash saw, for the price audit: NSE's previous closes, volumes, action kinds, joined symbols."""
+
+
+def action_kinds(rows: Iterable[Mapping[str, Any]], since: date) -> dict[str, list[tuple[date, str]]]:
+    """symbol -> [(ex-date, kind)] for every parsed corporate action (dividends included, marked as such)."""
+    from mmengine.corp_actions.parse import parse_rows
+
+    acts, _ = parse_rows([dict(r) for r in rows])
+    out: dict[str, list[tuple[date, str]]] = {}
+    for act in acts:
+        if act.ex_date >= since:
+            for comp in act.components:
+                out.setdefault(act.symbol or act.isin, []).append((act.ex_date, comp.kind.value))
+    return out
+
+
+def rights_factor(cum: float, new: int, held: int, premium: float, face: float) -> float | None:
+    """cum / theoretical ex-rights price; None when the issue is priced at or above market."""
+    issue = face + premium
+    if cum <= 0 or issue >= cum:
+        return None
+    terp = (held * cum + new * issue) / (held + new)
+    return cum / terp
+
+
 def corp_action_factors(rows: Iterable[Mapping[str, Any]], since: date) -> dict[str, list[tuple[date, float]]]:
     """Symbol -> [(ex-date, factor)] for bonuses and splits from NSE's corporate-actions feed.
 
@@ -210,6 +238,16 @@ def corp_action_factors(rows: Iterable[Mapping[str, Any]], since: date) -> dict[
     for act in actions:  # demergers: the ratio is not in the subject, the price gap is measured later
         if act.ex_date >= since and any(c.kind.value == "demerger" for c in act.components):
             out.setdefault(act.symbol or act.isin, []).append((act.ex_date, float("nan")))
+    rights: dict[str, list[tuple[date, float]]] = {}
+    for act in actions:  # rights: priced against the close before the ex-date, in load_cash
+        for comp in act.components:
+            if act.ex_date >= since and comp.kind.value == "rights" and comp.ratio_new and comp.ratio_held and comp.rights_premium is not None:
+                key = (act.symbol or act.isin, act.ex_date, comp.raw.lower())
+                if key not in seen:
+                    seen.add(key)
+                    RIGHTS.setdefault(act.symbol or act.isin, []).append(
+                        (act.ex_date, comp.ratio_new, comp.ratio_held, comp.rights_premium, act.face_value or 0.0))
+    del rights
     merged: dict[str, list[tuple[date, float]]] = {}
     for isin, events in out.items():
         by_day: dict[date, float] = {}
@@ -266,11 +304,24 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
     rows: list[PanelRow] = []
     last_close: dict[str, float] = {}
     actions: dict[str, list[tuple[date, float]]] = {}
+    # a renamed stock keeps its ISIN: join its old and new symbols under the latest one
+    latest_symbol: dict[str, str] = {}
+    for d in ordered:
+        for symbol, isin, *_ in days[d]:
+            latest_symbol[isin or symbol] = symbol
+    joined = sorted({(symbol, latest_symbol[isin or symbol]) for d in ordered for symbol, isin, *_ in days[d] if latest_symbol[isin or symbol] != symbol})
+    prev_nse: dict[str, dict[date, float]] = {}
+    volumes: dict[str, dict[date, float]] = {}
     for d in ordered:
         day = date.fromisoformat(d)
         for symbol, isin, close, prev, volume, turnover in days[d]:
             key = isin or symbol
+            symbol = latest_symbol[key]
             rows.append(PanelRow(day=day, symbol=symbol, close=close, volume=volume, turnover=turnover, isin=key))
+            before_raw = last_close.get(key)
+            if prev and before_raw:
+                prev_nse.setdefault(symbol, {})[day] = prev / before_raw  # 1.0 unless NSE re-based that day
+            volumes.setdefault(symbol, {})[day] = volume
             before = last_close.get(key)
             if before and prev and prev > 0:
                 factor = before / prev
@@ -279,8 +330,12 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
             last_close[key] = close
     if ordered:
         saved = data_path("derived/corp_factors.json")
+        kinds: dict[str, list[tuple[date, str]]] = {}
+        RIGHTS.clear()
         try:
-            feed = corp_action_factors(fetch_corp_actions(date.fromisoformat(ordered[0])), date.fromisoformat(ordered[0]))
+            raw_actions = fetch_corp_actions(date.fromisoformat(ordered[0]))
+            feed = corp_action_factors(raw_actions, date.fromisoformat(ordered[0]))
+            kinds = action_kinds(raw_actions, date.fromisoformat(ordered[0]))
             saved.parent.mkdir(parents=True, exist_ok=True)
             saved.write_text(json.dumps({k: [[d.isoformat(), m] for d, m in v] for k, v in feed.items()}), encoding="utf-8")
         except Exception as exc:
@@ -315,7 +370,19 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
             events = fixed
             # the feed wins on its own ex-dates; price-based detections stay for anything it lacks
             actions[key] = sorted([e for e in actions.get(key, []) if e[0] not in {d for d, _ in events}] + events)
-        log(f"corporate actions: {sum(len(v) for v in feed.values()):,} bonus/split events from NSE's feed")
+        n_rights = 0
+        for symbol, issues in RIGHTS.items():
+            key = key_of.get(symbol)
+            c = closes.get(symbol, {})
+            for day, new, held, premium, face in issues:
+                before = [d for d in c if d < day]
+                factor = rights_factor(c[max(before)], new, held, premium, face) if before else None
+                if key and factor and factor > 1.005 and day not in {d for d, _ in actions.get(key, [])}:
+                    actions.setdefault(key, []).append((day, factor))
+                    actions[key].sort()
+                    n_rights += 1
+        log(f"corporate actions: {sum(len(v) for v in feed.values()):,} bonus/split/demerger events, {n_rights} rights issues; {len(joined)} renamed symbols joined")
+        AUDIT_INPUT.update(prev=prev_nse, volumes=volumes, kinds=kinds, joined=joined)
     return rows, actions
 
 
@@ -542,6 +609,15 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
         firms = section("companies", lambda: companies.build([r["s"] for r in table]))
         years = firms.pop("history", {}) if isinstance(firms, dict) else {}
         pages = company_pages.merge(company_pages.build([r["s"] for r in table]), years)
+        nifty500 = {sym for sym, pg in pages.items() if "Nifty 500" in (pg.get("indices") or [])}
+        report = price_audit.run(grid, AUDIT_INPUT.get("volumes", {}), AUDIT_INPUT.get("prev", {}), AUDIT_INPUT.get("kinds", {}),
+                                 nifty500, AUDIT_INPUT.get("joined", ()))
+        audit_file = data_path("derived/audit/price_audit.json")
+        audit_file.parent.mkdir(parents=True, exist_ok=True)
+        audit_file.write_text(json.dumps({"built": stamp, **report}), encoding="utf-8")
+        log(f"price audit: {report['counts']}, {len(report['joined'])} renamed symbols joined, {len(report['blocking'])} blocking")
+        if report["blocking"]:
+            raise RuntimeError(f"price audit: unexplained jumps over 40% in Nifty 500 stocks, not publishing: {report['blocking'][:5]}")
         for symbol, page in pages.items():
             fv = (page.get("facts") or {}).get("face_value")
             if fv is not None and isinstance(firms, dict) and symbol in firms.get("rows", {}):
