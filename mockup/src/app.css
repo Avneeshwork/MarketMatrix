@@ -462,7 +462,7 @@ a.credit{margin:0}
 /* company Financials card: one table, a tab per statement, last 6 periods */
 .fin-tabs{margin:0 0 12px}
 .fin-note{font-size:12px}
-@media (max-width:560px){table.fin{font-size:11px}table.fin th,table.fin td{padding:6px 2px;text-overflow:clip}table.fin th{font-size:10.5px}table.fin td:first-child{font-size:11px}}
+@media (max-width:560px){table.fin{font-size:10.5px;letter-spacing:-.01em}table.fin th,table.fin td{padding:6px 1px;text-overflow:clip}table.fin th{font-size:10px}table.fin td:first-child{font-size:10.5px;padding-left:4px}}
 
 /* news: headlines right, official news / pulse / trending stacked left; cards keep their own height */
 .newswrap{display:grid;gap:18px;align-items:start;grid-column:1/-1}

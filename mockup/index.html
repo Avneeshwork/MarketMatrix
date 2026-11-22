@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aIw/EzRQ4gTqRFCd0Zv4ixWRqmlVUGVH9WZ+caxWRuk='; connect-src 'self'; style-src 'sha256-Nd/uUOPMBINCVwxHrFVNhdWPeo0Iuj9ca/ErB7xopIA=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-frAp7PTfTarvDKOB8qyEtcdufZtfy7Ijgu584EZaNxo='; connect-src 'self'; style-src 'sha256-fkRm9tEREN7DRzhSDJdBkS12hKTwHD1YOMtKUfKEZk0=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -462,7 +462,7 @@ a.credit{margin:0}
 /* company Financials card: one table, a tab per statement, last 6 periods */
 .fin-tabs{margin:0 0 12px}
 .fin-note{font-size:12px}
-@media (max-width:560px){table.fin{font-size:11px}table.fin th,table.fin td{padding:6px 2px;text-overflow:clip}table.fin th{font-size:10.5px}table.fin td:first-child{font-size:11px}}
+@media (max-width:560px){table.fin{font-size:10.5px;letter-spacing:-.01em}table.fin th,table.fin td{padding:6px 1px;text-overflow:clip}table.fin th{font-size:10px}table.fin td:first-child{font-size:10.5px;padding-left:4px}}
 
 /* news: headlines right, official news / pulse / trending stacked left; cards keep their own height */
 .newswrap{display:grid;gap:18px;align-items:start;grid-column:1/-1}
@@ -497,6 +497,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const fmt = (x, dp = 2) => x == null || !Number.isFinite(Number(x)) ? '—' : Number(x).toLocaleString('en-IN', {minimumFractionDigits: dp, maximumFractionDigits: dp});
 const sgn = (x, dp = 2, suf = '') => x == null || !Number.isFinite(Number(x)) ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), dp) + suf;
 const tone = x => x > 0 ? 'up' : x < 0 ? 'down' : 'flat';
+/* units: every number on the page carries one (owner, 2026-11-22). Data stays raw; only display adds the unit. */
+const ok = x => x != null && Number.isFinite(Number(x));
+const rs = (x, dp = 2) => ok(x) ? (x < 0 ? '−₹' : '₹') + fmt(Math.abs(x), dp) : '—';                     // ₹1,377.50
+const crs = x => !ok(x) ? '—' : Math.abs(x) >= 1e5 ? (x < 0 ? '−₹' : '₹') + fmt(Math.abs(x) / 1e5, 2) + ' L cr' : (x < 0 ? '−₹' : '₹') + fmt(Math.abs(x), 0) + ' cr';  // ₹13.57 L cr, ₹2,491 cr
+const pc = (x, dp = 1) => ok(x) ? fmt(x, dp) + '%' : '—';                                                 // 63.2%
+const spc = (x, dp = 1) => ok(x) ? sgn(x, dp, '%') : '—';                                                 // +2.94%
+const xx = (x, dp = 1) => ok(x) ? fmt(x, dp) + '×' : '—';                                                 // 23.1×
+const nar = (s, raw) => raw == null ? '<span class="muted">—</span>' : s;                                 // muted dash for missing
 const na = (x, dp = 1, suf = '') => x == null ? '<span class="muted">—</span>' : fmt(x, dp) + suf;
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -903,7 +911,7 @@ function viewHome() {
       <div class="brow num"><span class="up">${fmt(b.adv, 0)} up</span><span class="muted">${b.unch}</span><span class="down">${fmt(b.dec, 0)} down</span></div>
       <div class="bbar"><i style="width:${b.adv / tot * 100}%;background:var(--up)"></i><i style="width:${b.unch / tot * 100}%;background:var(--line-strong)"></i><i style="width:${b.dec / tot * 100}%;background:var(--down)"></i></div>
       <ul class="stats">
-        <li><span>Advance / decline ratio</span><b class="num">${(b.adv / b.dec).toFixed(2)}</b></li>
+        <li><span>Advance / decline ratio</span><b class="num">${xx(b.adv / b.dec, 2)}</b></li>
         <li><span>52-week highs / lows</span><b class="num"><span class="up">${b.hi}</span> / <span class="down">${b.lo}</span></b></li>
         <li><span>${term('Above 200-day average', 'Share of Nifty 500 stocks trading above their 200-day moving average, a gauge of the longer trend.')}</span><b class="num">${b.a200 == null ? '<span class="muted">needs 200 sessions</span>' : fmt(b.a200, 1) + '%' + (b.a200p == null ? '' : ` <span class="${tone(b.a200 - b.a200p)}">${sgn(b.a200 - b.a200p, 1)}</span>`)}</b></li>
       </ul>
@@ -1008,8 +1016,8 @@ function viewStocks() {
     $('#count').textContent = `${fmt(rows.length, 0)} of ${fmt(ALL.length, 0)} stocks`;
     let shown; try { shown = API.page(rows.slice(scr.page * PAGE), PAGE); } catch (e) { $('#rows').innerHTML = `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px">${RATE_MSG}</td></tr>`; return; }
     $('#rows').innerHTML = shown.map(s => R ? `<tr><td><a href="${coHref(s)}">${esc(s.name)}</a><small>${esc(s.sym)}${s.sector ? ' · ' + esc(s.sector) : ''}</small></td>
-      <td>${fmt(s.price)}</td>${['chg', 'm1', 'r1y'].map(k => `<td class="${tone(s[k])}">${sgn(s[k], k === 'chg' ? 2 : 1)}</td>`).join('')}<td>${na(s.mcap, 0)}</td><td>${na(s.pe, 1)}</td><td>${na(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${na(s.dy, 2)}</td><td>${fmt(s.to, 0)}</td><td>${fmt(s.del, 1)}</td></tr>` : `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
-      <td>${fmt(s.price)}</td><td class="${tone(s.chg)}">${sgn(s.chg, 2)}</td><td>${fmt(s.mcap, 0)}</td><td>${fmt(s.pe, 1)}</td><td>${fmt(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${fmt(s.dy, 2)}</td><td>${fmt(s.g3y, 1)}</td><td class="${tone(s.r1y)}">${sgn(s.r1y, 1)}</td><td>${fmt(s.del, 1)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px" class="muted">No stocks match. Loosen a filter or clear all.</td></tr>`;
+      <td>${rs(s.price)}</td>${['chg', 'm1', 'r1y'].map(k => `<td class="${tone(s[k])}">${spc(s[k], k === 'chg' ? 2 : 1)}</td>`).join('')}<td>${nar(crs(s.mcap), s.mcap)}</td><td>${nar(xx(s.pe), s.pe)}</td><td>${nar(pc(s.roe), s.roe)}</td><td>${nar(xx(s.de, 2), s.de)}</td><td>${nar(pc(s.dy, 2), s.dy)}</td><td>${crs(s.to)}</td><td>${pc(s.del)}</td></tr>` : `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
+      <td>${rs(s.price)}</td><td class="${tone(s.chg)}">${spc(s.chg, 2)}</td><td>${crs(s.mcap)}</td><td>${xx(s.pe)}</td><td>${pc(s.roe)}</td><td>${nar(xx(s.de, 2), s.de)}</td><td>${pc(s.dy, 2)}</td><td>${spc(s.g3y)}</td><td class="${tone(s.r1y)}">${spc(s.r1y)}</td><td>${pc(s.del)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px" class="muted">No stocks match. Loosen a filter or clear all.</td></tr>`;
     $('#rows').querySelectorAll('tr').forEach(tr => { if (tr.children.length === COLS.length) [...tr.children].forEach((td, i) => { td.classList.add('col-' + COLS[i]); if (i) td.dataset.l = F[COLS[i]][0]; }); });
     $('#pinfo').textContent = `Page ${scr.page + 1} of ${pages}`;
     $('#prev').disabled = scr.page === 0; $('#next').disabled = scr.page >= pages - 1;
@@ -1183,12 +1191,16 @@ const realRow = sym => SCR_ALL && SCR_ALL.find(x => x.sym === sym);
 const PLABL = p => { const [y, m] = p.split('-'); return MONTHS[+m - 1] + ' ' + y; };
 const PLAB = p => { const [y, m] = p.split('-'); return MONTHS[+m - 1] + ' ' + y.slice(2); };
 function finTable(box, sec, opts = {}) {
-  const P = sec.periods, rows = sec.rows, w = box.clientWidth || 700, lw = w < 560 ? 84 : 190, cw = w < 560 ? 64 : 78;
+  const P = sec.periods, rows = sec.rows, w = box.clientWidth || 700, lw = w < 560 ? 74 : 190, cw = w < 560 ? 64 : 78;
   const fit = opts.fit ? Math.min(opts.fit, P.length) : Math.max(2, Math.min(P.length, Math.floor((w - lw) / cw)));
   const all = !!box._all, blocks = [];
   for (let end = P.length; end > 0; end -= fit) { blocks.push([Math.max(0, end - fit), end]); if (!all) break; }
   const small = w < 560, short = v => { const a = Math.abs(v); return a >= 1e5 ? fmt(v / 1e5, a >= 1e6 ? 0 : 1) + 'L' : a >= 1e4 ? fmt(v / 1e3, 0) + 'k' : a >= 1e3 ? fmt(v / 1e3, 1) + 'k' : fmt(v, 0); };
-  const cell = (label, v) => (v = v === 0 ? 0 : v, v == null) ? '<span class="muted">—</span>' : /%|Days|ratio|EBITDA/i.test(label) ? fmt(v, Math.abs(v) < 10 && !/Days/.test(label) ? 1 : 0) + (/%/.test(label) ? '%' : '') : /EPS|₹/.test(label) ? fmt(v, 2) : /count/.test(label) ? (small ? short(v) : fmt(v, 0)) : (small ? short(v) : fmt(v, 0));
+  /* units by row: % for rates and holdings, d for days, ₹ for EPS, ₹ … for crore amounts, plain only for counts */
+  const kind = label => opts.unit === '%' && !/count/i.test(label) ? 'pct' : /count/i.test(label) ? 'count' : /%|growth|EBITDA/i.test(label) ? 'pct' : /Days|Cycle/i.test(label) ? 'days' : /EPS|₹/.test(label) ? 'eps' : 'money';
+  const money = v => (v < 0 ? '−₹' : '₹') + (small ? short(Math.abs(v)) : fmt(Math.abs(v), 0));
+  const cell = (label, v) => { if (v == null) return '<span class="muted">—</span>'; v = v === 0 ? 0 : v;
+    const k = kind(label); return k === 'pct' ? fmt(v, Math.abs(v) < 10 ? 1 : 0) + '%' : k === 'days' ? fmt(v, 0) + ' d' : k === 'eps' ? rs(v, small ? 1 : 2) : k === 'count' ? (small ? short(v) : fmt(v, 0)) : money(v); };
   box.innerHTML = blocks.map(([a, b]) => `<table class="fin"><colgroup><col style="width:${lw}px">${P.slice(a, b).map(() => '<col>').join('')}</colgroup><thead><tr><th>${opts.unit || '₹ crore'}</th>${P.slice(a, b).map(p => `<th>${small ? PLAB(p).replace(' ', '<br>') : PLAB(p)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([lab, vals]) => `<tr class="${/^(Sales|Revenue|Net Profit|Total Assets|Operating Profit|Total Liabilities|Net Cash Flow|Promoters)$/.test(lab) ? 'strong' : ''}"><td>${esc(lab)}</td>${vals.slice(a, b).map(v => `<td>${cell(lab, v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')
     + (P.length > fit ? `<button class="chip more" type="button">${all ? 'Show fewer' : `Show all ${P.length} ${opts.what || 'periods'}`}</button>` : '');
@@ -1228,18 +1240,18 @@ function viewCompanyReal(sym) {
     ${companyHeadlines(s.sym)}
     <div id="coMore" style="display:contents"><section class="card c12"><div class="skel" style="height:180px"></div></section></div>
     <section class="card c12 sec" id="s-peers" data-t="Peers" data-upd="px"><div class="card-h"><h2>Peers</h2>${c.ind ? `<span class="muted" style="font-size:12px">${esc(c.ind)}</span>` : ''}</div>
-      ${peers.length ? `<div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Price</th><th>Mcap (₹ cr)</th><th>P/E</th><th>P/B</th><th>ROE %</th><th>Div yield %</th><th>1Y %</th></tr></thead><tbody>${peerRows.map(p => `<tr${p === s ? ' class="me"' : ''}><td><a href="${coHref(p)}">${esc(p.name)}</a></td><td>${fmt(p.price)}</td><td>${na(p.mcap, 0)}</td><td>${na(p.pe, 1)}</td><td>${na(p.pb, 1)}</td><td>${na(p.roe, 1)}</td><td>${na(p.dy, 2)}</td><td class="${tone(p.r1y)}">${sgn(p.r1y, 1)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No listed peers in the same industry.</p>'}</section>
+      ${peers.length ? `<div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Price</th><th>Mcap (₹ cr)</th><th>P/E</th><th>P/B</th><th>ROE %</th><th>Div yield %</th><th>1Y %</th></tr></thead><tbody>${peerRows.map(p => `<tr${p === s ? ' class="me"' : ''}><td><a href="${coHref(p)}">${esc(p.name)}</a></td><td>${rs(p.price)}</td><td>${nar(crs(p.mcap), p.mcap)}</td><td>${nar(xx(p.pe), p.pe)}</td><td>${nar(xx(p.pb), p.pb)}</td><td>${nar(pc(p.roe), p.roe)}</td><td>${nar(pc(p.dy, 2), p.dy)}</td><td class="${tone(p.r1y)}">${spc(p.r1y)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No listed peers in the same industry.</p>'}</section>
   </div>
   <p class="facts">Facts only, no ratings or calls. Prices and delivery: NSE end-of-day. ${esc(CO.src)}</p>`;
   let lastFacts = null;
   const key = fv => {
     lastFacts = fv;
     const pos = s.hi && s.lo ? Math.max(0, Math.min(100, (s.price - s.lo) / ((s.hi - s.lo) || 1) * 100)) : null, bv = (fv && fv.book_value) || c.bv;
-    const M = [['Market cap', s.mcap ? '₹' + fmt(s.mcap, 0) + ' cr' : null], ['Current price', '₹' + fmt(s.price)], ['52-week high / low', s.hi ? `₹${fmt(s.hi)} / ${fmt(s.lo)}` : null], ['P/E', s.pe != null ? fmt(s.pe, 1) : null],
-      ['P/B', s.pb != null ? fmt(s.pb, 1) : bv ? fmt(s.price / bv, 1) : null], ['Book value', bv ? '₹' + fmt(bv, 0) : null], ['Dividend yield', s.dy != null ? fmt(s.dy, 2) + '%' : null], ['Face value', fv && fv.face_value != null ? '₹' + fmt(fv.face_value, 2) : c.fv != null ? '₹' + fmt(c.fv, 2) : null],
-      ['ROE', c.roe != null ? fmt(c.roe, 1) + '%' : null], ['ROCE', c.roce != null ? fmt(c.roce, 1) + '%' : null], ['Debt / equity', c.de != null ? fmt(c.de, 2) : null], ['Operating margin', c.opm != null ? fmt(c.opm, 1) + '%' : null],
+    const M = [['Market cap', s.mcap ? crs(s.mcap) : null], ['Current price', '₹' + fmt(s.price)], ['52-week high / low', s.hi ? `₹${fmt(s.hi)} / ${fmt(s.lo)}` : null], ['P/E', s.pe != null ? xx(s.pe) : null],
+      ['P/B', s.pb != null ? xx(s.pb) : bv ? xx(s.price / bv) : null], ['Book value', bv ? '₹' + fmt(bv, 0) : null], ['Dividend yield', s.dy != null ? fmt(s.dy, 2) + '%' : null], ['Face value', fv && fv.face_value != null ? '₹' + fmt(fv.face_value, 2) : c.fv != null ? '₹' + fmt(c.fv, 2) : null],
+      ['ROE', c.roe != null ? fmt(c.roe, 1) + '%' : null], ['ROCE', c.roce != null ? fmt(c.roce, 1) + '%' : null], ['Debt / equity', c.de != null ? xx(c.de, 2) : null], ['Operating margin', c.opm != null ? fmt(c.opm, 1) + '%' : null],
       ['Sales growth, 3Y', c.g3 != null ? sgn(c.g3, 1, '%/yr') : null], ['Profit growth, 3Y', c.p3 != null ? sgn(c.p3, 1, '%/yr') : null], ['EPS (FY ' + (c.fy || '').slice(0, 4) + ')', c.eps != null ? '₹' + fmt(c.eps, 2) : null],
-      ['Next results', CAL.by && CAL.by[s.sym] ? (CAL.by[s.sym].due ? `${QLAB(CAL.by[s.sym].q)} qtr, due any day` : `expected around ${winText(CAL.by[s.sym])}`) : null], ['Turnover, 20-day median', s.to != null ? '₹' + fmt(s.to, 0) + ' cr' : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null]].filter(m => m[1] != null);
+      ['Next results', CAL.by && CAL.by[s.sym] ? (CAL.by[s.sym].due ? `${QLAB(CAL.by[s.sym].q)} qtr, due any day` : `expected around ${winText(CAL.by[s.sym])}`) : null], ['Turnover, 20-day median', s.to != null ? crs(s.to) : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null]].filter(m => m[1] != null);
     $('#coKey').innerHTML = M.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('');
     $('#co52').innerHTML = pos != null ? `<div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>${s.off52 != null && s.off52 > -0.05 ? 'At its 52-week high.' : `${fmt(Math.abs(s.off52 ?? 0), 1)}% below its 52-week high.`}</div></div>` : '';
   };
@@ -1546,7 +1558,7 @@ function viewMarket() {
     <section class="card c6"><div class="card-h"><div><h2>New 52-week highs and lows</h2><div class="sub">Number of stocks, last 30 sessions</div></div><div class="keys"><span><i style="background:var(--up)"></i>Highs</span><span><i style="background:var(--down)"></i>Lows</span></div></div><div id="mHL"></div></section>
     <section class="card c6"><div class="card-h"><div><h2>${term('India VIX', 'Expected Nifty volatility over the next 30 days, from option prices. Often called the fear gauge.')}</h2><div class="sub">Last 12 months</div></div></div><div id="mVix"></div></section>
     <section class="card c6"><div class="card-h"><div><h2>Nifty 50 valuation</h2><div class="sub">${valSince()}</div></div></div>
-      ${rangeBar('Price / earnings (P/E)', ...VAL.pe.slice(0, 3), VAL.pe[3], 1)}${rangeBar('Price / book (P/B)', ...VAL.pb.slice(0, 3), VAL.pb[3], 2)}${rangeBar('Dividend yield', ...VAL.dy.slice(0, 3), VAL.dy[3], 2, '%')}</section>
+      ${rangeBar('Price / earnings (P/E)', ...VAL.pe.slice(0, 3), VAL.pe[3], 1, '×')}${rangeBar('Price / book (P/B)', ...VAL.pb.slice(0, 3), VAL.pb[3], 2, '×')}${rangeBar('Dividend yield', ...VAL.dy.slice(0, 3), VAL.dy[3], 2, '%')}</section>
     <section class="card c6"><div class="card-h"><div><h2>FII and DII, month by month</h2><div class="sub">Net cash-market flows, ₹ crore, last 12 months</div></div><div class="keys"><span><i style="background:#2B5CA6"></i>FII</span><span><i style="background:#D7A64A"></i>DII</span></div></div><div id="mMon"></div></section>
     ${EX}
     ${newsWrap([officialCard(10), pulseNewsCard(), trendingCard()], headlinesCard(10))}${marketCalCard()}
@@ -1664,7 +1676,7 @@ function marketExtras() {
   if (o && o.available) {
     const em = o.expected_move;
     out.push(`<section class="card c6">${H('Nifty options snapshot', `Nearest expiry ${dayText(o.expiry)}${o.days_to_expiry != null ? `, ${o.days_to_expiry} days away` : ''}`, 'From the end-of-day option chain. See the Options page for the full chain.', '<a class="chip" href="#options">Options page →</a>')}
-      <dl class="kpi"><div><dt>${term('Put-call ratio', 'Open interest in puts divided by calls. Above 1 means more puts are open than calls.')}</dt><dd class="num">${fmt(o.pcr_oi, 2)}</dd><small class="muted">was ${fmt(o.pcr_oi_before, 2)} on ${dayText(o.since)}</small></div>
+      <dl class="kpi"><div><dt>${term('Put-call ratio', 'Open interest in puts divided by calls. Above 1 means more puts are open than calls.')}</dt><dd class="num">${xx(o.pcr_oi, 2)}</dd><small class="muted">was ${xx(o.pcr_oi_before, 2)} on ${dayText(o.since)}</small></div>
         <div><dt>${term('Max pain', 'The strike where option buyers as a group would lose the most at expiry.')}</dt><dd class="num">${fmt(o.max_pain, 0)}</dd></div>
         <div><dt>${term('ATM implied volatility', 'Volatility priced into the at-the-money options, per year.')}</dt><dd class="num">${o.atm_iv == null ? '—' : fmt(o.atm_iv * 100, 1) + '%'}</dd><small class="muted">was ${o.atm_iv_before == null ? '—' : fmt(o.atm_iv_before * 100, 1) + '%'}</small></div>
         ${em ? `<div><dt>${term('Expected move to expiry', 'The at-the-money straddle price: the range the options market prices for the Nifty by expiry. Not a forecast.')}</dt><dd class="num">±${fmt(em.points, 0)}</dd><small class="muted">${fmt(em.low, 0)} to ${fmt(em.high, 0)}</small></div>` : ''}</dl></section>`);
@@ -1703,12 +1715,12 @@ function viewSectors() {
   <div class="grid">
     <section class="card c12"><div class="card-h"><div><h2>Sector returns</h2><div class="sub">${real ? `${SEC.length} NSE sector indices. Tap a column to sort.` : 'NSE sector indices. Tap a column to sort, tap a sector to see its stocks.'}</div></div></div>
       <div class="tbl-wrap"><table class="sec-tbl sortable"><thead><tr>${thS('name', 'Sector')}${cols.map(([k, l]) => thS(k, l)).join('')}${real ? '<th>Rotation</th>' : `${thS('a50', '% above 50-day')}${thS('pe', 'Median P/E')}<th>vs 5Y avg P/E</th>`}</tr></thead><tbody>
-      ${rows.map(s => `<tr><td>${link(s)}${real ? '' : `<small>${s.n} stocks in sample</small>`}</td>${cols.map(([k, , sc]) => `<td><span class="hc ${Number.isFinite(s.r[k]) ? heatClass(s.r[k], sc) : ''}">${sgn(s.r[k], 1)}</span></td>`).join('')}${real ? `<td>${phase(s) ? `<span class="pill ${PH[phase(s)]}">${phase(s)}</span>` : '—'}</td>` : `<td>${fmt(s.a50, 0)}%</td><td>${fmt(s.pe, 1)}</td><td class="${s.pe > s.pe5 ? 'down' : 'up'}">${sgn((s.pe / s.pe5 - 1) * 100, 0, '%')}</td>`}</tr>`).join('')}</tbody></table></div></section>
+      ${rows.map(s => `<tr><td>${link(s)}${real ? '' : `<small>${s.n} stocks in sample</small>`}</td>${cols.map(([k, , sc]) => `<td><span class="hc ${Number.isFinite(s.r[k]) ? heatClass(s.r[k], sc) : ''}">${spc(s.r[k])}</span></td>`).join('')}${real ? `<td>${phase(s) ? `<span class="pill ${PH[phase(s)]}">${phase(s)}</span>` : '—'}</td>` : `<td>${pc(s.a50, 0)}</td><td>${xx(s.pe)}</td><td class="${s.pe > s.pe5 ? 'down' : 'up'}">${sgn((s.pe / s.pe5 - 1) * 100, 0, '%')}</td>`}</tr>`).join('')}</tbody></table></div></section>
     <section class="card c12"><div class="card-h"><div><h2>${term('Rotation map', 'Each sector by its strength against the Nifty (left to right) and whether that strength is rising (up) or fading (down). The tail shows the last four weeks. Sectors usually move clockwise: improving, leading, weakening, lagging.')}</h2><div class="sub">Relative strength vs momentum, against the Nifty 50. Weekly points, last 4 weeks.</div></div></div><div id="sRRG"></div></section>
     <section class="card c12"><div class="card-h"><div><h2>${term('Relative strength vs Nifty', 'Each sector rebased to 100 at the start of the period. Above the Nifty line means the sector did better than the market.')}</h2><div class="sub">Pick up to 4 sectors. Rebased to 100.</div></div>${segBtns('sd', [[63, '3M'], [125, '6M'], [250, '1Y'], [750, '3Y']], secState.days)}</div>
       <div class="chips" style="margin-bottom:12px">${SEC.map(s => `<button class="chip" data-pk="${esc(s.name)}" aria-pressed="${secState.pick.has(s.name)}">${esc(s.name)}</button>`).join('')}</div><div id="sRS"></div></section>
     ${real ? '' : `<section class="card c6"><div class="card-h"><div><h2>Valuation by sector</h2><div class="sub">Median P/E today, tick = 5-year average</div></div></div>
-      <ul class="hbars">${[...SEC].sort((a, b) => b.pe - a.pe).map(s => `<li><span>${esc(s.name)}</span><div class="hb"><i style="width:${s.pe / 70 * 100}%"></i><b style="left:${s.pe5 / 70 * 100}%"></b></div><span class="num">${fmt(s.pe, 1)}</span></li>`).join('')}</ul></section>
+      <ul class="hbars">${[...SEC].sort((a, b) => b.pe - a.pe).map(s => `<li><span>${esc(s.name)}</span><div class="hb"><i style="width:${s.pe / 70 * 100}%"></i><b style="left:${s.pe5 / 70 * 100}%"></b></div><span class="num">${xx(s.pe)}</span></li>`).join('')}</ul></section>
     <section class="card c6"><div class="card-h"><div><h2>Breadth by sector</h2><div class="sub">% of the sector's stocks above their 50-day average</div></div></div>
       <ul class="hbars">${[...SEC].sort((a, b) => b.a50 - a.a50).map(s => `<li><span>${esc(s.name)}</span><div class="hb"><i class="${s.a50 >= 50 ? 'g' : 'r'}" style="width:${s.a50}%"></i><b style="left:50%"></b></div><span class="num">${fmt(s.a50, 0)}%</span></li>`).join('')}</ul></section>`}
   </div>
@@ -1814,7 +1826,7 @@ function optionTools(c) {
   const box = $('#oTools');
   box.innerHTML = `
   <section class="card c12"><div class="card-h"><div><h2>${term('Expected move', 'The at-the-money straddle price: the call plus the put at the strike nearest spot. Option prices imply the market expects a move of roughly this size by expiry, in either direction.')} to expiry</h2><div class="sub">What the at-the-money straddle prices in. It says how big a move, not which way.</div></div></div>
-    <dl class="kpi"><div><dt>Straddle at ${fmt(c.atm, 0)}</dt><dd class="num">₹${fmt(straddle, 1)}</dd></div><div><dt>As % of spot</dt><dd class="num">±${fmt(straddle / c.spot * 100, 2)}%</dd></div><div><dt>Implied range by expiry</dt><dd class="num">${fmt(c.spot - straddle, 0)} to ${fmt(c.spot + straddle, 0)}</dd></div><div><dt>Days to expiry</dt><dd class="num">${c.days}</dd></div></dl></section>
+    <dl class="kpi"><div><dt>Straddle at ${fmt(c.atm, 0)}</dt><dd class="num">₹${fmt(straddle, 1)}</dd></div><div><dt>As % of spot</dt><dd class="num">±${fmt(straddle / c.spot * 100, 2)}%</dd></div><div><dt>Implied range by expiry</dt><dd class="num">${fmt(c.spot - straddle, 0)} to ${fmt(c.spot + straddle, 0)}</dd></div><div><dt>Days to expiry</dt><dd class="num">${c.days} d</dd></div></dl></section>
   <section class="card c7"><div class="card-h"><div><h2>Payoff at expiry</h2><div class="sub">Build a position from the chain and see what it pays at each closing level. Learning tool, not a trade idea.</div></div>
     ${segBtns('op', [['call', 'Long call'], ['put', 'Long put'], ['bull', 'Bull spread'], ['straddle', 'Straddle'], ['condor', 'Iron condor']], optState.preset)}</div>
     <div id="oPay"></div>
@@ -1949,7 +1961,7 @@ function viewOptions() {
   const tabs = OTABS.filter(([k]) => k !== 'gamma' || o.gamma);
   if (!tabs.some(([k]) => k === optState.tab)) optState.tab = 'chain';
   const S = [['Forward', fmt(o.fwd, 2), o.real ? 'from put-call parity' : 'spot close'], ['ATM strike', fmt(o.atm, 0), ''], ['Expiry', ed, `${o.days} day${o.days === 1 ? '' : 's'} away`],
-    [term('Put-call ratio', 'Put open interest divided by call open interest for this expiry. Above 1 means more puts are open than calls.'), fmt(o.pcr, 2), o.pcrVol != null ? 'by volume ' + fmt(o.pcrVol, 2) : 'by open interest'],
+    [term('Put-call ratio', 'Put open interest divided by call open interest for this expiry. Above 1 means more puts are open than calls.'), xx(o.pcr, 2), o.pcrVol != null ? 'by volume ' + xx(o.pcrVol, 2) : 'by open interest'],
     [term('Max pain', 'The settlement level at which option writers as a group would pay out the least.'), o.pain ? fmt(o.pain.k, 0) : '—', o.pain ? sgn(o.pain.k - o.fwd, 0) + ' from forward' : ''],
     [term('ATM IV', 'Implied volatility of the at-the-money options, per year.'), atmIv != null ? fmt(atmIv * 100, 1) + '%' : '—', ''],
     [term('Expected move', 'The at-the-money straddle: the size of move, either way, the options price in by expiry. Not a forecast.'), strad != null ? '±' + fmt(strad, 0) : '—', strad != null ? `${fmt(o.fwd - strad, 0)} – ${fmt(o.fwd + strad, 0)}` : '']];
@@ -1976,8 +1988,8 @@ function optView(o) {
     box.innerHTML = card(`${fmt(rows.length, 0)} strikes${optState.range ? ` <span class="muted" style="font-weight:400;font-size:13px">of ${o.rows.length}</span>` : ''}`, `
       <div class="tbl-wrap"><table class="chain"><thead><tr><th colspan="${3 + act.length}" class="side c">Calls</th><th></th><th colspan="${3 + act.length}" class="side p">Puts</th></tr>
       <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
-      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : fmt(r.cIV * 100, 1)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${na(r.cP, 2)}</td>
-        <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${na(r.pP, 2)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : fmt(r.pIV * 100, 1)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
+      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : pc(r.cIV * 100)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${nar(rs(r.cP), r.cP)}</td>
+        <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${nar(rs(r.pP), r.pP)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : pc(r.pIV * 100)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
       <div class="chain-k"><span><i class="itm"></i>In the money</span><span><i class="atm"></i>At the money</span>${o.real ? '<span class="untraded">Dimmed: no trade today, settlement price</span>' : ''}<span>OI in contracts (L = lakh)</span></div>`, 'c12',
       `<div class="chain-tools">${segBtns('og', GK.map(g => [g[0], g[1]]), '')}${rangeBtns}</div>`);
     box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.dataset.tip = GK.find(g => g[0] === b.dataset.og)[2]; b.setAttribute('aria-label', b.dataset.tip); b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
