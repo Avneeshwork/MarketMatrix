@@ -27,4 +27,8 @@ if [ ! -x .venv/bin/python ]; then "$PY" -m venv .venv; fi
 .venv/bin/python -m pip install -q -e engine
 
 if [ "${1:-}" = "--serve-only" ]; then shift; exec .venv/bin/python serve.py "$@"; fi
+# Company results, balance sheets and shareholding: copy EulerLab's latest Screener
+# snapshots (read-only; skipped when EulerLab is not on this machine).
+EL="${MM_EULERLAB_HOME:-$HOME/EulerLab}"
+if [ -x "$EL/.venv/bin/python" ]; then "$EL/.venv/bin/python" tools/sync_fundamentals.py || echo "Company fundamentals sync failed; building with the last copy."; fi
 exec .venv/bin/python serve.py --build "$@"

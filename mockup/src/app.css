@@ -84,10 +84,10 @@ h3{font-size:16px}
 .term{border:0;background:none;padding:0;text-transform:inherit;letter-spacing:inherit;cursor:help;border-bottom:1px dashed var(--faint);position:relative;font:inherit}
 .term::after{content:attr(data-tip);display:none;position:absolute;left:0;top:calc(100% + 8px);width:min(270px,70vw);padding:9px 11px;border-radius:8px;background:var(--ink);color:#fff;font:400 12.5px/1.45 var(--text);opacity:0;pointer-events:none;transition:opacity .12s;z-index:15;text-align:left}
 .term:hover::after,.term:focus-visible::after{opacity:1;display:block}
-.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.tbl-wrap{overflow:hidden;border:1px solid var(--line);border-radius:8px}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th{font-weight:600;color:var(--muted);font-size:12.5px;text-align:right;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:12.5px;text-align:right;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line)}
+td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:0}
 th:first-child,td:first-child{text-align:left}
 tbody tr:hover td{background:#FAFBF7}
@@ -388,7 +388,7 @@ footer p{margin:0;max-width:95ch}
 .otabs{margin:0 0 14px;overflow-x:auto}
 .otabs .seg{flex-wrap:nowrap}
 .chain-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-table.chain{font-variant-numeric:tabular-nums;font-size:13px;min-width:640px}
+table.chain{font-variant-numeric:tabular-nums;font-size:13px}
 table.chain th,table.chain td{text-align:right;padding:5px 8px;white-space:nowrap}
 table.chain th.side{text-align:center;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
 table.chain th.side.c{color:#C0612B} table.chain th.side.p{color:#2E8B6E}
@@ -406,3 +406,40 @@ table.chain tbody tr:hover td{background:rgba(43,92,166,.06)}
 .chain-k{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
 .chain-k i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .chain-k i.itm{background:rgba(255,239,161,.9)} .chain-k i.atm{background:var(--accent)}
+
+/* ---------- no sideways scrolling: tables fit their card ---------- */
+td:first-child,th:first-child{text-align:left}
+table.fin{table-layout:fixed;font-size:13px;margin-bottom:10px}
+table.fin th,table.fin td{padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.fin td:first-child{white-space:normal;color:var(--ink)}
+table.fin tr.strong td{font-weight:700}
+.fin-box{border:1px solid var(--line);border-radius:8px;padding:0 0 4px;overflow:hidden}
+.fin-box .more{margin:6px 10px 4px}
+.rstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:0 0 12px}
+.rstrip div{border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:grid;gap:2px}
+.rstrip span{font-size:12px;color:var(--muted)} .rstrip b{font-size:15px}
+.sh-stack i.k-gov{background:#8A4FB0} .keys i.k-pro{background:var(--k-pro,#2B5CA6)}
+.keys i.k-pro,.keys i.k-fii,.keys i.k-dii,.keys i.k-gov,.keys i.k-pub{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+tr.me td{background:var(--marker)}
+.scr-tbl td:first-child,.scr-tbl th:first-child{position:static}
+.scr-tbl td:first-child{min-width:150px}
+@media (max-width:1440px){.scr-tbl .col-m1,.scr-tbl .col-dy{display:none}}
+.scr-tbl th,.scr-tbl td{padding:8px 7px;font-size:13px}
+@media (max-width:1180px){.scr-tbl .col-de,.scr-tbl .col-to{display:none}}
+@media (max-width:760px){
+  table.stack thead,.scr-tbl thead,table.sec-tbl thead{display:none}
+  table.stack tr,.scr-tbl tr,table.sec-tbl tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:2px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  table.stack td,.scr-tbl td,table.sec-tbl td{display:block !important;border:0;padding:2px 0;text-align:left}
+  table.stack td:first-child,.scr-tbl td:first-child,table.sec-tbl td:first-child{grid-column:1/-1;font-size:15px}
+  table.stack td[data-l]::before,.scr-tbl td[data-l]::before,table.sec-tbl td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted)}
+  table.chain .g,table.chain th.g{display:none}
+  table.chain th,table.chain td{padding:5px 4px;font-size:12px}
+  table.chain td.oi{min-width:0}
+}
+@media (max-width:480px){table.chain .ivc{display:none}}
+/* section and view tabs wrap onto a second line instead of scrolling */
+.tabs{flex-wrap:wrap;overflow:visible}
+.otabs{overflow:visible}.otabs .seg,.mtabs .seg{flex-wrap:wrap}
+.seg{flex-wrap:wrap}
+
+@media (max-width:760px){.tabs{position:static}}

@@ -44,6 +44,13 @@ financials come from Screener.in; the owner chose on 2026-11-21 to show them
 despite its terms. If those files are missing, the screener still works on
 prices alone.
 
+Quarterly results, balance sheet, cash flow, ratios and shareholding come from
+EulerLab's latest Screener snapshot per company. `tools/sync_fundamentals.py`
+(run by `./run.sh` with EulerLab's Python) copies them into
+`data/cache/screener/`; `engine/src/mmengine/company_pages.py` turns each into
+`data/public/fin/<SYMBOL>.json`, together with 60 sessions of NSE delivery and
+volume.
+
 ## Run it on your own computer
 
 1. Make a Backblaze application key just for this site: bucket `eulerdata`, prefix `nse/`, **Read Only**.

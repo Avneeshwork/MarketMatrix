@@ -511,7 +511,7 @@ function viewStocks() {
     </aside>
     <section class="card" style="padding:16px" aria-live="polite" data-upd="px">
       <div class="results-h"><span class="count" id="count"></span><div class="active" id="active"></div></div>
-      <div class="tbl-wrap"><table><thead><tr>${COLS.map(c => `<th data-sort="${c}" scope="col">${c === 'name' ? 'Company' : F[c][0]}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="tbl-wrap"><table class="scr-tbl"><thead><tr>${COLS.map(c => `<th data-sort="${c}" scope="col" class="col-${c}">${c === 'name' ? 'Company' : F[c][0]}</th>`).join('')}</tr></thead><tbody id="rows"></tbody></table></div>
       <div class="pager"><span id="pinfo"></span><span><button class="chip" id="prev">Previous</button> <button class="chip" id="next">Next</button></span></div>
     </section>
   </div>`;
@@ -522,6 +522,7 @@ function viewStocks() {
     $('#rows').innerHTML = shown.map(s => R ? `<tr><td><a href="${coHref(s)}">${esc(s.name)}</a><small>${esc(s.sym)}${s.sector ? ' · ' + esc(s.sector) : ''}</small></td>
       <td>${fmt(s.price)}</td>${['chg', 'm1', 'r1y'].map(k => `<td class="${tone(s[k])}">${sgn(s[k], k === 'chg' ? 2 : 1)}</td>`).join('')}<td>${na(s.mcap, 0)}</td><td>${na(s.pe, 1)}</td><td>${na(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${na(s.dy, 2)}</td><td>${fmt(s.to, 0)}</td><td>${fmt(s.del, 1)}</td></tr>` : `<tr><td><a href="#stock-${s.slug}">${esc(s.name)}</a><small>${esc(s.sym)} · ${esc(s.sector)}</small></td>
       <td>${fmt(s.price)}</td><td class="${tone(s.chg)}">${sgn(s.chg, 2)}</td><td>${fmt(s.mcap, 0)}</td><td>${fmt(s.pe, 1)}</td><td>${fmt(s.roe, 1)}</td><td>${na(s.de, 2)}</td><td>${fmt(s.dy, 2)}</td><td>${fmt(s.g3y, 1)}</td><td class="${tone(s.r1y)}">${sgn(s.r1y, 1)}</td><td>${fmt(s.del, 1)}</td></tr>`).join('') || `<tr><td colspan="${COLS.length}" style="text-align:left;padding:24px" class="muted">No stocks match. Loosen a filter or clear all.</td></tr>`;
+    $('#rows').querySelectorAll('tr').forEach(tr => { if (tr.children.length === COLS.length) [...tr.children].forEach((td, i) => { td.classList.add('col-' + COLS[i]); if (i) td.dataset.l = F[COLS[i]][0]; }); });
     $('#pinfo').textContent = `Page ${scr.page + 1} of ${pages}`;
     $('#prev').disabled = scr.page === 0; $('#next').disabled = scr.page >= pages - 1;
     app.querySelectorAll('th[data-sort]').forEach(th => { if (th.dataset.sort === scr.sort) th.setAttribute('aria-sort', scr.dir > 0 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); });
@@ -578,58 +579,130 @@ function coEnrich() {
 }
 const coHref = s => '#stock-' + (s.slug || encodeURIComponent(s.sym));
 const realRow = sym => SCR_ALL && SCR_ALL.find(x => x.sym === sym);
+/* ---------- financial tables that never scroll sideways ----------
+   Show the newest periods that fit the card; "Show all" stacks the older ones
+   underneath in blocks of the same width instead of adding a scrollbar. */
+const PLABL = p => { const [y, m] = p.split('-'); return MONTHS[+m - 1] + ' ' + y; };
+const PLAB = p => { const [y, m] = p.split('-'); return MONTHS[+m - 1] + ' ' + y.slice(2); };
+function finTable(box, sec, opts = {}) {
+  const P = sec.periods, rows = sec.rows, w = box.clientWidth || 700, lw = w < 560 ? 118 : 170, cw = w < 560 ? 64 : 78;
+  const fit = Math.max(2, Math.min(P.length, Math.floor((w - lw) / cw)));
+  const all = !!box._all, blocks = [];
+  for (let end = P.length; end > 0; end -= fit) { blocks.push([Math.max(0, end - fit), end]); if (!all) break; }
+  const cell = (label, v) => (v = v === 0 ? 0 : v, v == null) ? '<span class="muted">—</span>' : /%|Days|ratio|EBITDA/i.test(label) ? fmt(v, Math.abs(v) < 10 && !/Days/.test(label) ? 1 : 0) + (/%/.test(label) ? '%' : '') : /EPS|₹/.test(label) ? fmt(v, 2) : /count/.test(label) ? fmt(v, 0) : fmt(v, 0);
+  box.innerHTML = blocks.map(([a, b]) => `<table class="fin"><colgroup><col style="width:${lw}px">${P.slice(a, b).map(() => '<col>').join('')}</colgroup><thead><tr><th>${opts.unit || '₹ crore'}</th>${P.slice(a, b).map(p => `<th>${PLAB(p)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(([lab, vals]) => `<tr class="${/^(Sales|Revenue|Net Profit|Total Assets|Operating Profit|Total Liabilities|Net Cash Flow|Promoters)$/.test(lab) ? 'strong' : ''}"><td>${esc(lab)}</td>${vals.slice(a, b).map(v => `<td>${cell(lab, v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')
+    + (P.length > fit ? `<button class="chip more" type="button">${all ? 'Show fewer' : `Show all ${P.length} ${opts.what || 'periods'}`}</button>` : '');
+  box._fin = [sec, opts];
+  const b = box.querySelector('.more'); if (b) b.onclick = () => { box._all = !all; finTable(box, sec, opts); };
+}
+const rowOf = (sec, lab) => { const r = sec && sec.rows.find(x => x[0] === lab); return r ? r[1] : null; };
+/* returns over standard windows from a close series (Float64Array on DATES) */
+function returnsStrip(ser) {
+  const last = N - 1, at = d => { const i = last - d; return i >= 0 && Number.isFinite(ser[i]) ? ser[i] : null; };
+  const R = [['1W', 5], ['1M', 21], ['3M', 63], ['6M', 125], ['1Y', 250], ['2Y', 500]].map(([l, d]) => { const p = at(d); return [l, p ? (ser[last] / p - 1) * 100 : null]; }).filter(r => r[1] != null);
+  const rets = []; for (let i = Math.max(1, last - 249); i <= last; i++) if (Number.isFinite(ser[i]) && Number.isFinite(ser[i - 1])) rets.push(Math.log(ser[i] / ser[i - 1]));
+  const m = rets.reduce((a, b) => a + b, 0) / (rets.length || 1), vol = rets.length > 20 ? Math.sqrt(rets.reduce((a, b) => a + (b - m) ** 2, 0) / (rets.length - 1) * 250) * 100 : null;
+  const ma = n => { let s = 0, k = 0; for (let i = last - n + 1; i <= last; i++) if (i >= 0 && Number.isFinite(ser[i])) { s += ser[i]; k++; } return k === n ? s / n : null; };
+  const m50 = ma(50), m200 = ma(200);
+  return `<div class="rstrip">${R.map(([l, v]) => `<div><span>${l}</span><b class="${tone(v)}">${sgn(v, 1, '%')}</b></div>`).join('')}${vol != null ? `<div><span>${term('Volatility', 'Annualised standard deviation of daily returns over the last year.')}</span><b>${fmt(vol, 1)}%</b></div>` : ''}${m50 ? `<div><span>vs 50-day avg</span><b class="${tone(ser[last] - m50)}">${sgn((ser[last] / m50 - 1) * 100, 1, '%')}</b></div>` : ''}${m200 ? `<div><span>vs 200-day avg</span><b class="${tone(ser[last] - m200)}">${sgn((ser[last] / m200 - 1) * 100, 1, '%')}</b></div>` : ''}</div>`;
+}
 function viewCompanyReal(sym) {
   const s = realRow(sym);
   if (!s) { app.innerHTML = `<div class="card"><h2>We couldn't find ${esc(sym)}</h2><p class="muted">Search for it above, or <a href="#stocks">browse all stocks</a>.</p></div>`; return; }
   if (!CO.rows) { app.innerHTML = skeleton(); loadCo().then(() => { if (location.hash.slice(1).startsWith('stock-')) route(); }); return; }
-  const c = s.co || {}, pos = s.hi && s.lo ? Math.max(0, Math.min(100, (s.price - s.lo) / ((s.hi - s.lo) || 1) * 100)) : null;
-  const hi52 = s.off52 != null ? s.price / (1 + s.off52 / 100) : null, cap = s.mcap ? capOf(s) : '';
-  const peers = SCR_ALL.filter(x => x.co && x !== s && ((c.ind && x.ind === c.ind) || (!c.ind && x.sector === s.sector && s.sector))).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).slice(0, 7);
+  const c = s.co || {}, cap = s.mcap ? capOf(s) : '';
+  const peers = SCR_ALL.filter(x => x.co && x !== s && ((c.ind && x.ind === c.ind) || (!c.ind && x.sector === s.sector && s.sector))).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).slice(0, 9);
   const peerRows = [s, ...peers].sort((a, b) => (b.mcap || 0) - (a.mcap || 0));
-  const M = [['Market cap', s.mcap ? '₹' + fmt(s.mcap, 0) + ' cr' : null], ['P/E', s.pe != null ? fmt(s.pe, 1) : null], ['P/B', s.pb != null ? fmt(s.pb, 1) : null], ['Dividend yield', s.dy != null ? fmt(s.dy, 2) + '%' : null],
-    ['ROE', c.roe != null ? fmt(c.roe, 1) + '%' : null], ['ROCE', c.roce != null ? fmt(c.roce, 1) + '%' : null], ['Debt / equity', c.de != null ? fmt(c.de, 2) : null], ['Operating margin', c.opm != null ? fmt(c.opm, 1) + '%' : null],
-    ['Sales growth, 3Y', c.g3 != null ? sgn(c.g3, 1, '%/yr') : null], ['Profit growth, 3Y', c.p3 != null ? sgn(c.p3, 1, '%/yr') : null], ['1-year return', s.r1y != null ? `<span class="${tone(s.r1y)}">${sgn(s.r1y, 1, '%')}</span>` : null],
-    ['Turnover, 20-day median', s.to != null ? '₹' + fmt(s.to, 0) + ' cr' : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null], ['EPS (FY ' + (c.fy || '').slice(0, 4) + ')', c.eps != null ? '₹' + fmt(c.eps, 2) : null]].filter(m => m[1] != null);
   app.innerHTML = `
   <nav class="crumbs" aria-label="Breadcrumb"><a href="#stocks">All stocks</a>${s.sector ? ` / <a href="#stocks" id="crumbSec">${esc(s.sector)}</a>` : ''} / ${esc(s.name)}</nav>
   <header class="co-head">
-    <div><h1>${esc(s.name)}</h1><div class="co-tags"><span class="tag">NSE: ${esc(s.sym)}</span>${s.sector ? `<span class="tag">${esc(s.sector)}</span>` : ''}${c.ind && c.ind !== s.sector ? `<span class="tag">${esc(c.ind)}</span>` : ''}${cap ? `<span class="tag">${cap} cap</span>` : ''}${s.n50 ? '<span class="tag">Nifty 50</span>' : ''}</div></div>
+    <div><h1>${esc(s.name)}</h1><div class="co-tags" id="coTags"><span class="tag">NSE: ${esc(s.sym)}</span>${s.sector ? `<span class="tag">${esc(s.sector)}</span>` : ''}${c.ind && c.ind !== s.sector ? `<span class="tag">${esc(c.ind)}</span>` : ''}${cap ? `<span class="tag">${cap} cap</span>` : ''}</div></div>
     <div class="co-price"><div class="v num">₹${fmt(s.price)}</div><div class="c num ${tone(s.chg)}">${sgn(s.price - s.price / (1 + (s.chg || 0) / 100))} (${sgn(s.chg, 2, '%')}) today</div><div class="asof">Close on ${MKT.date}</div></div>
   </header>
-  <div class="grid">
-    <section class="card c12" data-upd="px"><div class="card-h"><h2>Key numbers</h2></div>
-      <dl class="metrics">${M.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
-      ${pos != null ? `<div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>${s.off52 != null && s.off52 > -0.05 ? 'At its 52-week high.' : `${fmt(Math.abs(s.off52 ?? 0), 1)}% below its 52-week high.`}</div></div>` : ''}
-    </section>
-    <section class="card c12" data-upd="px"><div class="card-h"><h2>Price chart</h2>
+  <div class="tabs" role="tablist" aria-label="Sections" id="coTabs"></div>
+  <div class="grid" id="coGrid">
+    <section class="card c12 sec" id="s-key" data-t="Key numbers" data-upd="px"><div class="card-h"><h2>Key numbers</h2></div><dl class="metrics" id="coKey"></dl><div id="co52"></div></section>
+    <section class="card c12 sec" id="s-chart" data-t="Chart"><div class="card-h"><h2>Price chart</h2>
       <div class="seg" role="group" aria-label="Period">${[['1M', 21], ['6M', 125], ['1Y', 250], ['All', 1250]].map(([l, d]) => `<button data-cd="${d}" aria-pressed="${d === 250}">${l}</button>`).join('')}</div></div>
-      <div id="coChart"><div class="skel" style="height:240px"></div></div></section>
-    <section class="card c7" data-upd="px"><div class="card-h"><h2>Yearly results</h2><span class="keys"><span><i style="background:#2B5CA6"></i>Sales</span><span><i style="background:#2E8B6E"></i>Net profit</span></span></div>
-      <div id="coFinC"></div><div class="tbl-wrap" id="coFin"><p class="muted">Loading…</p></div></section>
-    <section class="card c5" data-upd="px"><div class="card-h"><h2>Peers</h2>${c.ind ? `<span class="muted" style="font-size:12px">${esc(c.ind)}</span>` : ''}</div>
-      ${peers.length ? `<div class="tbl-wrap"><table><thead><tr><th>Company</th><th>Mcap (₹ cr)</th><th>P/E</th><th>ROE %</th><th>1Y %</th></tr></thead><tbody>${peerRows.map(p => `<tr${p === s ? ' style="background:var(--marker)"' : ''}><td><a href="${coHref(p)}" style="font-weight:600;color:var(--ink)">${esc(p.name)}</a></td><td>${na(p.mcap, 0)}</td><td>${na(p.pe, 1)}</td><td>${na(p.roe, 1)}</td><td class="${tone(p.r1y)}">${sgn(p.r1y, 1)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No listed peers in the same industry.</p>'}</section>
+      <div id="coRet"></div><div id="coChart"><div class="skel" style="height:240px"></div></div></section>
+    <div id="coMore" style="display:contents"><section class="card c12"><div class="skel" style="height:180px"></div></section></div>
+    <section class="card c12 sec" id="s-peers" data-t="Peers" data-upd="px"><div class="card-h"><h2>Peers</h2>${c.ind ? `<span class="muted" style="font-size:12px">${esc(c.ind)}</span>` : ''}</div>
+      ${peers.length ? `<div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Price</th><th>Mcap (₹ cr)</th><th>P/E</th><th>P/B</th><th>ROE %</th><th>Div yield %</th><th>1Y %</th></tr></thead><tbody>${peerRows.map(p => `<tr${p === s ? ' class="me"' : ''}><td><a href="${coHref(p)}">${esc(p.name)}</a></td><td>${fmt(p.price)}</td><td>${na(p.mcap, 0)}</td><td>${na(p.pe, 1)}</td><td>${na(p.pb, 1)}</td><td>${na(p.roe, 1)}</td><td>${na(p.dy, 2)}</td><td class="${tone(p.r1y)}">${sgn(p.r1y, 1)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No listed peers in the same industry.</p>'}</section>
   </div>
-  <p class="facts">Facts only, no ratings or calls. Prices: NSE end-of-day. ${esc(CO.src)}</p>`;
+  <p class="facts">Facts only, no ratings or calls. Prices and delivery: NSE end-of-day. ${esc(CO.src)}</p>`;
+  const key = fv => {
+    const pos = s.hi && s.lo ? Math.max(0, Math.min(100, (s.price - s.lo) / ((s.hi - s.lo) || 1) * 100)) : null, bv = (fv && fv.book_value) || c.bv;
+    const M = [['Market cap', s.mcap ? '₹' + fmt(s.mcap, 0) + ' cr' : null], ['Current price', '₹' + fmt(s.price)], ['52-week high / low', s.hi ? `₹${fmt(s.hi)} / ${fmt(s.lo)}` : null], ['P/E', s.pe != null ? fmt(s.pe, 1) : null],
+      ['P/B', s.pb != null ? fmt(s.pb, 1) : bv ? fmt(s.price / bv, 1) : null], ['Book value', bv ? '₹' + fmt(bv, 0) : null], ['Dividend yield', s.dy != null ? fmt(s.dy, 2) + '%' : null], ['Face value', fv && fv.face_value != null ? '₹' + fmt(fv.face_value, 2) : c.fv != null ? '₹' + fmt(c.fv, 2) : null],
+      ['ROE', c.roe != null ? fmt(c.roe, 1) + '%' : null], ['ROCE', c.roce != null ? fmt(c.roce, 1) + '%' : null], ['Debt / equity', c.de != null ? fmt(c.de, 2) : null], ['Operating margin', c.opm != null ? fmt(c.opm, 1) + '%' : null],
+      ['Sales growth, 3Y', c.g3 != null ? sgn(c.g3, 1, '%/yr') : null], ['Profit growth, 3Y', c.p3 != null ? sgn(c.p3, 1, '%/yr') : null], ['EPS (FY ' + (c.fy || '').slice(0, 4) + ')', c.eps != null ? '₹' + fmt(c.eps, 2) : null],
+      ['Turnover, 20-day median', s.to != null ? '₹' + fmt(s.to, 0) + ' cr' : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null]].filter(m => m[1] != null);
+    $('#coKey').innerHTML = M.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('');
+    $('#co52').innerHTML = pos != null ? `<div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>${s.off52 != null && s.off52 > -0.05 ? 'At its 52-week high.' : `${fmt(Math.abs(s.off52 ?? 0), 1)}% below its 52-week high.`}</div></div>` : '';
+  };
+  key(null);
   let days = 250, ser = null;
   const draw = () => { if (ser) lineChart($('#coChart'), ser, days, {label: s.name + ' price', pre: '₹'}); };
   app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
   const pts = REAL.series && REAL.series[s.sym];
   (pts ? Promise.resolve({points: pts}) : getJSON('/v1/px/' + encodeURIComponent(s.sym) + '.json')).then(j => {
-    if (!j || !j.points || !$('#coChart')) { if ($('#coChart')) $('#coChart').innerHTML = '<p class="muted">No price history held for this stock yet.</p>'; return; }
-    ser = alignSeries(j.points.map(p => p[0]), j.points.map(p => p[1])); draw();
+    if (!$('#coChart')) return;
+    if (!j || !j.points) { $('#coChart').innerHTML = '<p class="muted">No price history held for this stock yet.</p>'; return; }
+    ser = alignSeries(j.points.map(p => p[0]), j.points.map(p => p[1])); draw(); $('#coRet').innerHTML = returnsStrip(ser);
   });
   getJSON('/v1/fin/' + encodeURIComponent(s.sym) + '.json').then(j => {
-    const box = $('#coFin'); if (!box) return;
-    if (!j || !j.years || !j.years.length) { box.innerHTML = '<p class="muted">No yearly results held for this company yet.</p>'; return; }
-    const Y = j.years, lab = fy => 'Mar ' + fy.slice(0, 4), row = (t, k, dp = 0, f) => `<tr><td>${t}</td>${Y.map(y => `<td>${f ? f(y) : na(y[k], dp)}</td>`).join('')}</tr>`;
-    const opm = y => y[1] && y[2] != null ? fmt(y[2] / y[1] * 100, 1) + '%' : '<span class="muted">—</span>';
-    const fc = box.closest('.card'); if (fc && !fc.querySelector('.upd')) { const last = Y[Y.length - 1][0]; fc.dataset.updNote = 'FY Mar ' + last.slice(0, 4); const hd = fc.querySelector('.card-h > div') || fc.querySelector('.card-h'); hd.insertAdjacentHTML('beforeend', `<div class="upd" data-note="1"><time>FY Mar ${last.slice(0, 4)}</time></div>`); }
-    box.innerHTML = `<table><thead><tr><th>₹ crore</th>${Y.map(y => `<th>${lab(y[0])}</th>`).join('')}</tr></thead><tbody>${Y.some(y => y[1] != null) ? row('Sales', 1) + row('Operating profit', 2) + row('Operating margin', 0, 0, opm) : ''}${row('Net profit', 3)}${row('EPS (₹)', 4, 2)}${row('Cash from operations', 5)}</tbody></table>`;
-    barChart($('#coFinC'), Y.map(y => ({label: lab(y[0]).slice(4), a: y[1], b: y[3]})), {group: true, colors: ['#2B5CA6', '#2E8B6E'], names: ['Sales', 'Net profit'], suf: ' cr', h: 190, label: 'Yearly sales and net profit'});
+    const more = $('#coMore'); if (!more) return;
+    j = j || {};
+    if (j.facts) key(j.facts);
+    if (j.indices && j.indices.length) $('#coTags').insertAdjacentHTML('beforeend', j.indices.filter(x => /^Nifty/.test(x)).slice(0, 4).map(x => `<span class="tag">${esc(x)}</span>`).join(''));
+    if (!j['profit-loss'] && j.years && j.years.length) {
+      const Y = j.years; j['profit-loss'] = {periods: Y.map(y => y[0]), rows: [['Sales', Y.map(y => y[1])], ['Operating Profit', Y.map(y => y[2])], ['Net Profit', Y.map(y => y[3])], ['EPS (₹)', Y.map(y => y[4])]].filter(r => r[1].some(v => v != null))};
+      j['cash-flow'] = {periods: Y.map(y => y[0]), rows: [['Cash from Operating Activity', Y.map(y => y[5])]]};
+    }
+    const S = [['quarters', 'Quarterly results', 'quarters', 'q'], ['profit-loss', 'Profit & loss', 'years', 'pl'], ['balance-sheet', 'Balance sheet', 'periods', 'bs'], ['cash-flow', 'Cash flow', 'years', 'cf'], ['ratios', 'Ratios', 'years', 'rt']];
+    let html = '';
+    S.forEach(([k, t, what, id]) => {
+      if (!j[k] || !j[k].rows.length) return;
+      const chart = k === 'quarters' || k === 'profit-loss';
+      const lastP = j[k].periods[j[k].periods.length - 1];
+      html += `<section class="card c12 sec" id="s-${id}" data-t="${t}" data-upd-note="${k === 'quarters' ? 'Quarter to ' : k === 'balance-sheet' ? 'As of ' : 'FY '}${PLABL(lastP)}"><div class="card-h"><h2>${t}</h2>${chart ? '<span class="keys"><span><i style="background:#2B5CA6"></i>Sales</span><span><i style="background:#2E8B6E"></i>Net profit</span></span>' : ''}</div>${chart ? `<div id="c-${id}"></div>` : ''}<div class="fin-box" id="t-${id}"></div></section>`;
+    });
+    const sh = j.shareholding;
+    if (sh && sh.rows.length) html += `<section class="card c12 sec" id="s-sh" data-t="Shareholding" data-upd-note="As of ${PLABL(sh.periods[sh.periods.length - 1])}"><div class="card-h"><h2>Shareholding</h2><span class="muted" style="font-size:12px">% of shares, by quarter</span></div><div class="sh-bars" id="shBars"></div><div class="fin-box" id="t-sh"></div></section>`;
+    if (j.delivery && j.delivery.length > 1) html += `<section class="card c12 sec" id="s-dl" data-t="Delivery" data-upd="px"><div class="card-h"><h2>${term('Delivery', 'Share of traded shares taken into demat accounts rather than squared off the same day.')} and volume</h2><span class="muted" style="font-size:12px">last ${j.delivery.length} sessions</span></div><div class="two"><div><h3 class="h3">Delivery %</h3><div id="c-dl"></div></div><div><h3 class="h3">Shares traded</h3><div id="c-vol"></div></div></div></section>`;
+    more.innerHTML = html;
+    S.forEach(([k, , what, id]) => { const b = $('#t-' + id); if (b) finTable(b, j[k], {what, unit: k === 'ratios' ? '' : '₹ crore'}); });
+    const bars = (id, sec) => { const sales = rowOf(sec, 'Sales') || rowOf(sec, 'Revenue'), np = rowOf(sec, 'Net Profit'); if (!np) return; const n = Math.min(sec.periods.length, $('#c-' + id).clientWidth < 560 ? 6 : 12), P = sec.periods.slice(-n);
+      barChart($('#c-' + id), P.map((p, i) => ({label: PLAB(p), a: sales ? sales[sales.length - n + i] : null, b: np[np.length - n + i]})), {group: true, colors: ['#2B5CA6', '#2E8B6E'], names: ['Sales', 'Net profit'], suf: ' cr', h: 200, label: 'Sales and net profit'}); };
+    if ($('#c-q')) bars('q', j.quarters);
+    if ($('#c-pl')) bars('pl', j['profit-loss']);
+    if (sh && $('#shBars')) {
+      const P = sh.periods, n = Math.min(P.length, 6), g = lab => rowOf(sh, lab) || [];
+      const K = [['Promoters', 'k-pro'], ['FIIs', 'k-fii'], ['DIIs', 'k-dii'], ['Government', 'k-gov'], ['Public', 'k-pub']].filter(([l]) => g(l).some(v => v != null));
+      $('#shBars').innerHTML = P.slice(-n).map((p, i) => { const at = P.length - n + i; return `<div class="sh-row"><span class="muted">${PLAB(p)}</span><div class="sh-stack" data-tip="${esc(K.map(([l]) => `${l} <b>${fmt(g(l)[at], 2)}%</b>`).join('<br>'))}">${K.map(([l, cl]) => `<i class="${cl}" style="width:${g(l)[at] || 0}%"></i>`).join('')}</div></div>`; }).join('')
+        + `<div class="keys" style="margin-top:8px">${K.map(([l, cl]) => `<span><i class="${cl}"></i>${l}</span>`).join('')}</div>`;
+      finTable($('#t-sh'), {periods: P, rows: sh.rows}, {what: 'quarters', unit: '%'});
+    }
+    if (j.delivery && $('#c-dl')) {
+      const D = j.delivery;
+      barChart($('#c-dl'), D.map(d => ({label: dlabel(Date.parse(d[0] + 'T00:00:00Z')), v: d[3], color: '#2B5CA6'})), {dp: 0, suf: '%', h: 180, tip: r => 'Delivery <b>' + fmt(r.v, 1) + '%</b>', label: 'Delivery percent'});
+      barChart($('#c-vol'), D.map(d => ({label: dlabel(Date.parse(d[0] + 'T00:00:00Z')), a: d[2] / 1e5, b: (d[1] - d[2]) / 1e5})), {group: true, colors: ['#2E8B6E', '#B9C6DD'], names: ['Delivered', 'Squared off'], dp: 1, suf: 'L', h: 180, label: 'Shares traded, lakh'});
+    }
+    /* section tabs, from what is actually on the page */
+    const secs = [...app.querySelectorAll('#coGrid .sec')].filter(x => x.offsetParent !== null);
+    const tabs = $('#coTabs'); tabs.innerHTML = secs.map((x, i) => `<button data-go="${x.id}" class="${i ? '' : 'on'}">${x.dataset.t}</button>`).join('');
+    tabs.querySelectorAll('[data-go]').forEach(b => b.onclick = () => $('#' + b.dataset.go).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) tabs.querySelectorAll('[data-go]').forEach(t => t.classList.toggle('on', t.dataset.go === e.target.id)); }), {rootMargin: '-140px 0px -60% 0px'});
+    secs.forEach(x => io.observe(x));
+    stackLabels(app);
   });
   const goSec = () => { resetScr(); if (s.sector) scr.sectors.add(s.sector); };
   if ($('#crumbSec')) $('#crumbSec').onclick = goSec;
+  stackLabels(app);
 }
+/* phones: tables marked .stack show each row as label/value pairs */
+function stackLabels(root) { root.querySelectorAll('.tbl-wrap table:not(.chain):not(.fin):not(.legs):not(.scr-tbl)').forEach(t => t.classList.add('stack')); root.querySelectorAll('table.stack').forEach(t => { const H = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (H[i]) td.dataset.l = H[i]; })); }); }
 
 /* ---------- company ---------- */
 function financials(s) {
@@ -1285,13 +1358,13 @@ function optView(o) {
   const rangeBtns = segBtns('or', [[5, '±5'], [10, '±10'], [0, 'All']], optState.range);
   if (t === 'chain') {
     const rows = near(o.rows), act = GK.filter(g => optState.gk.has(g[0])), mx = Math.max(1, ...rows.flatMap(r => [r.cOI || 0, r.pOI || 0]));
-    const gcell = (g, side, r) => { const v = (side === 'c' ? r.cG : r.pG)[g[0]]; return `<td class="${(side === 'c' ? r.cT : r.pT) ? '' : 'untraded'}">${v == null ? '—' : v.toFixed(g[3])}</td>`; };
+    const gcell = (g, side, r) => { const v = (side === 'c' ? r.cG : r.pG)[g[0]]; return `<td class="g ${(side === 'c' ? r.cT : r.pT) ? '' : 'untraded'}">${v == null ? '—' : v.toFixed(g[3])}</td>`; };
     const oiCell = (v, side, traded) => `<td class="oi ${side} ${traded ? '' : 'untraded'}"><i style="width:${((v || 0) / mx * 100).toFixed(1)}%"></i><span>${lakhC(v)}</span></td>`;
     box.innerHTML = card(`${fmt(rows.length, 0)} strikes${optState.range ? ` <span class="muted" style="font-weight:400;font-size:13px">of ${o.rows.length}</span>` : ''}`, `
       <div class="tbl-wrap"><table class="chain"><thead><tr><th colspan="${3 + act.length}" class="side c">Calls</th><th></th><th colspan="${3 + act.length}" class="side p">Puts</th></tr>
-      <tr><th>OI</th><th>IV</th>${act.map(g => `<th title="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th title="${esc(g[2])}">${g[1]}</th>`).join('')}<th>IV</th><th>OI</th></tr></thead>
-      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : fmt(r.cIV * 100, 1)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${na(r.cP, 2)}</td>
-        <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${na(r.pP, 2)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : fmt(r.pIV * 100, 1)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
+      <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" title="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" title="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
+      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : fmt(r.cIV * 100, 1)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${na(r.cP, 2)}</td>
+        <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${na(r.pP, 2)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : fmt(r.pIV * 100, 1)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
       <div class="chain-k"><span><i class="itm"></i>In the money</span><span><i class="atm"></i>At the money</span>${o.real ? '<span class="untraded">Dimmed: no trade today, settlement price</span>' : ''}<span>OI in contracts (L = lakh)</span></div>`, 'c12',
       `<div class="chain-tools">${segBtns('og', GK.map(g => [g[0], g[1]]), '')}${rangeBtns}</div>`);
     box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.title = GK.find(g => g[0] === b.dataset.og)[2]; b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
@@ -1491,6 +1564,7 @@ function stampAll() {
     if (head) head.insertAdjacentHTML('beforeend', html);
     else c.insertAdjacentHTML('afterbegin', html.replace('class="upd', 'class="upd upd-top'));
   });
+  stackLabels(app);
   stamping = false;
 }
 function refreshStamps() { document.querySelectorAll('.upd[data-k]:not([data-note]) time').forEach(t => { t.textContent = updText(t.parentElement.dataset.k); }); }

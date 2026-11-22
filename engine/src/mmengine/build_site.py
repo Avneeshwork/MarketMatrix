@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from mmengine import companies, market_context, market_history, market_pulse, market_reports, publish
+from mmengine import companies, company_pages, market_context, market_history, market_pulse, market_reports, publish
 from mmengine.features.panel import PanelRow
 from mmengine.ingest import fii_dii_cash, landing_reader
 from mmengine.ingest.landing import Landing
@@ -419,11 +419,17 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
         put("stocks", {"as_of": as_of, "count": len(table), "rows": table})
         firms = section("companies", lambda: companies.build([r["s"] for r in table]))
         years = firms.pop("history", {}) if isinstance(firms, dict) else {}
+        pages = company_pages.merge(company_pages.build([r["s"] for r in table]), years)
+        for symbol, page in pages.items():
+            fv = (page.get("facts") or {}).get("face_value")
+            if fv is not None and isinstance(firms, dict) and symbol in firms.get("rows", {}):
+                firms["rows"][symbol]["fv"] = fv
         put("companies", firms)
-        for symbol, lines in years.items():
+        log(f"company pages: {len(pages):,} ({sum(1 for p in pages.values() if 'quarters' in p):,} with quarterly results)")
+        for symbol, page in pages.items():
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
             if safe:
-                put(f"fin/{safe}", {"symbol": symbol, "years": lines, "columns": ["fy", "sales", "op_profit", "net_profit", "eps", "cfo"], "source": companies.SOURCE})
+                put(f"fin/{safe}", {"symbol": symbol, **page, "source": companies.SOURCE})
         for symbol, payload in stock_series(grid, table).items():
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
             if safe:
