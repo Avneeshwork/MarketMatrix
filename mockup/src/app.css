@@ -460,3 +460,4 @@ a.credit{margin:0}
 .calsel{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .calsel select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:220px}
 #calHome .cal .co a{color:var(--ink);font-weight:600}
+.more-news{margin-top:10px}

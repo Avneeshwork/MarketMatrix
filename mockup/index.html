@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LXOgQ2bS1e2LPq+zhPxUhjGX+NtHQAHWGlsny1vb1gY='; connect-src 'self'; style-src 'sha256-+F1EP6urr6/cuJWq+67mjAQoixwSoJIaIs7he6mKCwo=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jeUN+aWG1VhQ7sBnFyGtpV0r7If25cJ4cXe71DrAr8c='; connect-src 'self'; style-src 'sha256-CZpsdI4i2AxstvuIMJlWg9avqwRaXOc9OLX4l7BfGSw=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -460,6 +460,7 @@ a.credit{margin:0}
 .calsel{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
 .calsel select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:220px}
 #calHome .cal .co a{color:var(--ink);font-weight:600}
+.more-news{margin-top:10px}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="InsideMarket home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>InsideMarket</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -924,6 +925,7 @@ function viewHome() {
   app.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { state.movers = b.dataset.mv; viewHome(); });
   app.querySelectorAll('[data-sector]').forEach(b => b.onclick = () => { const n = b.dataset.sector; if (!PROF[n]) { location.hash = 'sectors'; return; } resetScr(); scr.sectors.add(n); location.hash = 'stocks'; });
   drawHomeCal();
+  bindMore(app); app.querySelectorAll('[data-news-all]').forEach(a => a.onclick = () => { state.mTab = 'news'; });
 }
 
 /* ---------- screener ---------- */
@@ -1117,13 +1119,17 @@ function drawNewsPulse() {
 /* NewsData.io headlines: headline, source, date, link only; shown only when the build had a key */
 const ndCredit = () => `<a class="credit" href="https://newsdata.io" target="_blank" rel="noopener">Powered by NewsData.io</a>`;
 const headItem = i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">${esc(i.title)}</a><small>${esc(i.source || '')}${i.source ? ' · ' : ''}${dlabel(Date.parse(i.day + 'T00:00:00Z'), true)}</small></li>`;
+/* a headline list that shows `n` and opens to all of them in place (no scrolling box) */
+const moreList = (id, items, n) => `<ul class="newslist" id="${id}">${items.map((i, k) => headItem(i).replace('<li>', k < n ? '<li>' : '<li hidden>')).join('')}</ul>${items.length > n ? `<button class="chip more-news" data-more="${id}" type="button">Show all ${items.length} headlines</button>` : ''}`;
+function bindMore(root = document) { root.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const ul = document.getElementById(b.dataset.more); const open = b.dataset.open !== '1'; ul.querySelectorAll('li').forEach((li, k) => { if (k >= +ul.dataset.n) li.hidden = !open; }); b.dataset.open = open ? '1' : ''; b.textContent = open ? 'Show fewer' : `Show all ${ul.children.length} headlines`; }); root.querySelectorAll('ul.newslist[id]').forEach(ul => { if (!ul.dataset.n) ul.dataset.n = [...ul.children].filter(li => !li.hidden).length; }); }
 function headlinesCard(n = 10, cls = 'c6') {
   const h = NEWS && NEWS.headlines; if (!h || !h.available || !(h.items || []).length) return '';
-  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div><ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul></section>`;
+  const home = n <= 3;
+  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div>${home ? `<ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul>${h.items.length > n ? `<a class="chip" href="#market" data-news-all style="margin-top:10px">All news →</a>` : ''}` : moreList('hl' + n, h.items, n)}</section>`;
 }
 function companyHeadlines(sym) {
   const h = NEWS && NEWS.headlines, list = h && h.available && h.companies && h.companies[sym];
-  return list && list.length ? `<section class="card c12 sec" id="s-news" data-t="News"><div class="card-h"><h2>In the news</h2>${ndCredit()}</div><ul class="newslist">${list.slice(0, 5).map(headItem).join('')}</ul></section>` : '';
+  return list && list.length ? `<section class="card c12 sec" id="s-news" data-t="News"><div class="card-h"><h2>In the news</h2>${ndCredit()}</div>${moreList('coNews', list, 5)}</section>` : '';
 }
 function companyNewsLine(sym) {
   const c = NEWS && NEWS.companies && NEWS.companies[sym]; if (!c) return '';
@@ -1221,6 +1227,7 @@ function viewCompanyReal(sym) {
   };
   key(null);
   loadCal().then(() => { if ($('#coKey')) key(lastFacts); });
+  bindMore(app);
   let days = 250, ser = null;
   const draw = () => { if (ser) lineChart($('#coChart'), ser, days, {label: s.name + ' price', pre: '₹'}); };
   app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -1535,6 +1542,7 @@ function viewMarket() {
   barChart($('#mMon'), (MONTHLY_REAL || MONTHLY).map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], names: ['FII', 'DII'], suf: ' cr', label: 'Monthly FII and DII flows'});
   drawNewsPulse();
   drawMarketCal();
+  bindMore(app);
   marketTabs();
 }
 /* the Market page shows one group of cards at a time, under the pulse */

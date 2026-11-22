@@ -142,6 +142,10 @@ def official(items: Sequence[Mapping[str, str]], limit: int = 12) -> dict[str, A
 NEWSDATA_URL = "https://newsdata.io/api/1/latest"
 NEWSDATA_CREDIT = {"text": "Powered by NewsData.io", "url": "https://newsdata.io"}
 NEWSDATA_KEEP_DAYS = 7
+MARKET_KEEP = 60  # market headlines kept across nights (last 7 days)
+COMPANY_KEEP = 15  # per company
+MARKET_PAGES = 5  # pages of business news per build (10 headlines each); about 36 credits a night with the 30 companies
+NEWSDATA_GAP_S = 31.0  # the free plan allows about 30 requests per 15 minutes; one every 31 s stays under it
 
 
 def newsdata_key() -> str:
@@ -161,13 +165,18 @@ def newsdata_get(params: Mapping[str, str], key: str, *, timeout: float = 25.0) 
         raise FetchError(None, type(exc).__name__) from None
 
 
+class NewsPage(list):  # a list of headlines that also carries NewsData's nextPage token
+    next_page = ""
+
+
 def parse_newsdata(body: bytes, today: date, keep_days: int = NEWSDATA_KEEP_DAYS) -> list[dict[str, str]]:
     """[{title, source, url, day}] from a /latest answer, last `keep_days` days only."""
     data = json.loads(body.decode("utf-8", "replace") or "{}")
     if data.get("status") != "success":
         raise FetchError(200, str((data.get("results") or {}).get("message") if isinstance(data.get("results"), dict) else data)[:200])
     oldest = (today - timedelta(days=keep_days)).isoformat()
-    out = []
+    out: list[dict[str, str]] = NewsPage()
+    out.next_page = str(data.get("nextPage") or "")
     for a in data.get("results") or []:
         title, link, day = " ".join(str(a.get("title") or "").split()), str(a.get("link") or ""), str(a.get("pubDate") or "")[:10]
         if not title or not link.startswith("http") or a.get("duplicate") is True or day < oldest:
@@ -196,40 +205,58 @@ def dedupe(items: Iterable[Mapping[str, str]], seen: set[str] | None = None, lim
 
 
 def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today: date | None = None, key: str | None = None,
-              get: Callable[[Mapping[str, str], str], bytes] = newsdata_get, budget: int = 40, avoid: Iterable[str] = ()) -> dict[str, Any]:
-    """Market headlines and up to 5 per watched company. About 32 credits a night of the free 200."""
+              get: Callable[[Mapping[str, str], str], bytes] = newsdata_get, budget: int = 40, avoid: Iterable[str] = (),
+              company_names: Iterable[str] = (), gap: float = NEWSDATA_GAP_S) -> dict[str, Any]:
+    """All market headlines of the last 7 days and every headline per watched company. About 36 credits a night."""
     today = today or date.today()
     key = newsdata_key() if key is None else key
     if not key:
         return {"available": False, "reason": "no NewsData.io key", "items": [], "companies": {}}
     errors: list[str] = []
     spent = 0
+    blocked = False
+    last = [0.0]
 
     def ask(params: Mapping[str, str]) -> list[dict[str, str]] | None:
-        nonlocal spent
-        if spent >= budget:
+        nonlocal spent, blocked
+        if spent >= budget or blocked:
             return None
+        wait = gap - (time.monotonic() - last[0])
+        if spent and wait > 0:
+            time.sleep(wait)
         spent += 1
+        last[0] = time.monotonic()
         try:
             return parse_newsdata(get({**params, "language": "en", "country": "in", "removeduplicate": "1", "size": "10"}, key), today)
         except Exception as exc:
             errors.append(str(exc)[:200])
+            if getattr(exc, "status", None) == 429:
+                blocked = True  # rate limited: stop for this build, keep last night's copies
             return None
 
     oldest = (today - timedelta(days=NEWSDATA_KEEP_DAYS)).isoformat()
     prev = dict(old or {})
-    market = ask({"category": "business", "q": "sensex OR nifty"})
-    if market is not None and len(market) < 10:
-        more = ask({"category": "business"})
-        market = market + (more or [])
+    # every headline we fetch is shown (owner, 2026-11-22): no topic filter, only de-duplication and the 7-day window
+    market: list[dict[str, str]] = []
+    first = ask({"category": "business", "q": "sensex OR nifty"})
+    market += first or []
+    page = ask({"category": "business"})
+    pages = 1
+    while page is not None:
+        market += page
+        if not page.next_page or pages >= MARKET_PAGES:
+            break
+        page = ask({"category": "business", "page": page.next_page})
+        pages += 1
     seen = {_norm(t) for t in avoid}
-    items = dedupe(market, seen, 10) if market else [i for i in (prev.get("items") or []) if i.get("day", "") >= oldest]
+    earlier = [i for i in (prev.get("items") or []) if i.get("day", "") >= oldest]
+    items = dedupe((market or []) + earlier, seen, MARKET_KEEP)
     companies: dict[str, list[dict[str, str]]] = {}
     old_co = prev.get("companies") or {}
     for sym, name in watch.items():
         got = ask({"qInTitle": f'"{name}"'})
         keep = [i for i in old_co.get(sym, []) if i.get("day", "") >= oldest]
-        merged = dedupe((got or []) + keep, set(), 5)
+        merged = dedupe((got or []) + keep, set(), COMPANY_KEEP)
         if merged:
             companies[sym] = merged
     return {"available": bool(items) or bool(companies), "items": items, "companies": companies, "credit": NEWSDATA_CREDIT,
@@ -379,7 +406,8 @@ def short_name(name: str) -> str:
     return re.sub(r"\s+(Ltd\.?|Limited|Corporation|Corp\.?|Company|Co\.?)$", "", name.strip(), flags=re.I)
 
 
-def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | None = None, budget: int = 60, old: Mapping[str, Any] | None = None) -> dict[str, Any]:
+def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | None = None, budget: int = 60, old: Mapping[str, Any] | None = None,
+          all_names: Mapping[str, str] | None = None) -> dict[str, Any]:
     """The whole news payload. `names` are the companies to watch (symbol -> name), most important first."""
     items = update_pib(fetch, today=today)
     g = Gdelt(fetch, budget=budget, today=today)
@@ -391,7 +419,8 @@ def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | No
     for r in trend:
         r["tone"] = per[r["symbol"]][2]
     g.save()
-    heads = headlines({sym: short_name(n) for sym, n in names.items()}, (old or {}).get("headlines"), today=today, avoid=[i["title"] for i in items])
+    heads = headlines({sym: short_name(n) for sym, n in names.items()}, (old or {}).get("headlines"), today=today, avoid=[i["title"] for i in items],
+                      company_names=[short_name(n) for n in (all_names or names).values()])
     return {
         "headlines": heads,
         "official": official(items),

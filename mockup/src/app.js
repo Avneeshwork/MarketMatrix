@@ -450,6 +450,7 @@ function viewHome() {
   app.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { state.movers = b.dataset.mv; viewHome(); });
   app.querySelectorAll('[data-sector]').forEach(b => b.onclick = () => { const n = b.dataset.sector; if (!PROF[n]) { location.hash = 'sectors'; return; } resetScr(); scr.sectors.add(n); location.hash = 'stocks'; });
   drawHomeCal();
+  bindMore(app); app.querySelectorAll('[data-news-all]').forEach(a => a.onclick = () => { state.mTab = 'news'; });
 }
 
 /* ---------- screener ---------- */
@@ -643,13 +644,17 @@ function drawNewsPulse() {
 /* NewsData.io headlines: headline, source, date, link only; shown only when the build had a key */
 const ndCredit = () => `<a class="credit" href="https://newsdata.io" target="_blank" rel="noopener">Powered by NewsData.io</a>`;
 const headItem = i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">${esc(i.title)}</a><small>${esc(i.source || '')}${i.source ? ' · ' : ''}${dlabel(Date.parse(i.day + 'T00:00:00Z'), true)}</small></li>`;
+/* a headline list that shows `n` and opens to all of them in place (no scrolling box) */
+const moreList = (id, items, n) => `<ul class="newslist" id="${id}">${items.map((i, k) => headItem(i).replace('<li>', k < n ? '<li>' : '<li hidden>')).join('')}</ul>${items.length > n ? `<button class="chip more-news" data-more="${id}" type="button">Show all ${items.length} headlines</button>` : ''}`;
+function bindMore(root = document) { root.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const ul = document.getElementById(b.dataset.more); const open = b.dataset.open !== '1'; ul.querySelectorAll('li').forEach((li, k) => { if (k >= +ul.dataset.n) li.hidden = !open; }); b.dataset.open = open ? '1' : ''; b.textContent = open ? 'Show fewer' : `Show all ${ul.children.length} headlines`; }); root.querySelectorAll('ul.newslist[id]').forEach(ul => { if (!ul.dataset.n) ul.dataset.n = [...ul.children].filter(li => !li.hidden).length; }); }
 function headlinesCard(n = 10, cls = 'c6') {
   const h = NEWS && NEWS.headlines; if (!h || !h.available || !(h.items || []).length) return '';
-  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div><ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul></section>`;
+  const home = n <= 3;
+  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div>${home ? `<ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul>${h.items.length > n ? `<a class="chip" href="#market" data-news-all style="margin-top:10px">All news →</a>` : ''}` : moreList('hl' + n, h.items, n)}</section>`;
 }
 function companyHeadlines(sym) {
   const h = NEWS && NEWS.headlines, list = h && h.available && h.companies && h.companies[sym];
-  return list && list.length ? `<section class="card c12 sec" id="s-news" data-t="News"><div class="card-h"><h2>In the news</h2>${ndCredit()}</div><ul class="newslist">${list.slice(0, 5).map(headItem).join('')}</ul></section>` : '';
+  return list && list.length ? `<section class="card c12 sec" id="s-news" data-t="News"><div class="card-h"><h2>In the news</h2>${ndCredit()}</div>${moreList('coNews', list, 5)}</section>` : '';
 }
 function companyNewsLine(sym) {
   const c = NEWS && NEWS.companies && NEWS.companies[sym]; if (!c) return '';
@@ -747,6 +752,7 @@ function viewCompanyReal(sym) {
   };
   key(null);
   loadCal().then(() => { if ($('#coKey')) key(lastFacts); });
+  bindMore(app);
   let days = 250, ser = null;
   const draw = () => { if (ser) lineChart($('#coChart'), ser, days, {label: s.name + ' price', pre: '₹'}); };
   app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -1061,6 +1067,7 @@ function viewMarket() {
   barChart($('#mMon'), (MONTHLY_REAL || MONTHLY).map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], names: ['FII', 'DII'], suf: ' cr', label: 'Monthly FII and DII flows'});
   drawNewsPulse();
   drawMarketCal();
+  bindMore(app);
   marketTabs();
 }
 /* the Market page shows one group of cards at a time, under the pulse */

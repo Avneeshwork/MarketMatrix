@@ -159,16 +159,33 @@ def test_headlines_hidden_without_key_and_key_never_in_payload():
         asked.append((dict(params), key))
         return (FIX / "newsdata_latest.json").read_bytes()
 
-    out = news.headlines({"RELIANCE": "Reliance Industries"}, None, today=date(2026, 11, 22), key="SECRET123", get=get)
+    out = news.headlines({"RELIANCE": "Reliance Industries"}, None, today=date(2026, 11, 22), key="SECRET123", get=get, gap=0)
     assert out["available"] and len(out["items"]) == 1 and out["companies"]["RELIANCE"]
     assert "SECRET123" not in json.dumps(out) and all("apikey" not in p for p, _ in asked)
     assert asked[0][0]["country"] == "in" and asked[0][0]["category"] == "business" and asked[0][0]["q"] == "sensex OR nifty"
-    assert out["credits_used"] == 3  # market, market without q (fewer than 10), one company
+    assert out["credits_used"] == 3  # sensex/nifty query, business page (no next page in the sample), one company
 
 
 def test_failed_fetch_keeps_last_good_headlines():
     def get(params, key):
         raise news.FetchError(500, "down")
-    old = {"items": [{"title": "Old", "url": "https://x", "source": "X", "day": "2026-11-20"}], "companies": {}}
-    out = news.headlines({}, old, today=date(2026, 11, 22), key="k", get=get)
+    old = {"items": [{"title": "Sensex old story", "url": "https://x", "source": "X", "day": "2026-11-20"}], "companies": {}}
+    out = news.headlines({}, old, today=date(2026, 11, 22), key="k", get=get, gap=0)
     assert out["items"] == old["items"] and out["errors"]
+
+
+def test_next_page_is_followed_up_to_the_cap():
+    pages = []
+
+    def get(params, key):
+        pages.append(params.get("page"))
+        body = json.loads((FIX / "newsdata_latest.json").read_text())
+        body["nextPage"] = f"p{len(pages)}"
+        for k, a in enumerate(body["results"]):
+            a["link"] = f"https://example.com/{len(pages)}/{k}"
+            a["title"] = f"Story {len(pages)}-{k}"
+        return json.dumps(body).encode()
+
+    out = news.headlines({}, None, today=date(2026, 11, 22), key="k", get=get, gap=0)
+    assert pages[0] is None and pages[1] is None and pages[2:] == ["p2", "p3", "p4", "p5"]
+    assert out["credits_used"] == 1 + news.MARKET_PAGES and len(out["items"]) == 2 * (1 + news.MARKET_PAGES)
