@@ -434,7 +434,7 @@ function viewHome() {
       <div class="card-h"><div><h2>Results calendar</h2><div class="sub">Quarterly results due next week</div></div></div>
       <ul class="cal">${cal.map(([d, n, ss]) => `<li><span class="day">${d}</span><span class="co">${ss.map(k => `<a href="#stock-${k}">${esc(BY[k].name)}</a>`).join(', ')} and others</span><span class="pill flat num">${n} companies</span></li>`).join('')}</ul>
     </section>`}
-    ${officialCard(6)}${headlinesCard(3, 'c6')}
+    ${newsWrap([officialCard(6)], headlinesCard(3))}
     <section class="card c5 cta-card">
       <h2>Do your own research</h2>
       <p class="muted" style="margin:0">Filter every stock by valuation, quality, growth and returns, or write your own rule like <code style="background:var(--sunk);padding:1px 5px;border-radius:4px">roe &gt; 18 and pe &lt; 25</code>.</p>
@@ -647,6 +647,13 @@ const headItem = i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener
 /* a headline list that shows `n` and opens to all of them in place (no scrolling box) */
 const moreList = (id, items, n) => `<ul class="newslist" id="${id}">${items.map((i, k) => headItem(i).replace('<li>', k < n ? '<li>' : '<li hidden>')).join('')}</ul>${items.length > n ? `<button class="chip more-news" data-more="${id}" type="button">Show all ${items.length} headlines</button>` : ''}`;
 function bindMore(root = document) { root.querySelectorAll('[data-more]').forEach(b => b.onclick = () => { const ul = document.getElementById(b.dataset.more); const open = b.dataset.open !== '1'; ul.querySelectorAll('li').forEach((li, k) => { if (k >= +ul.dataset.n) li.hidden = !open; }); b.dataset.open = open ? '1' : ''; b.textContent = open ? 'Show fewer' : `Show all ${ul.children.length} headlines`; }); root.querySelectorAll('ul.newslist[id]').forEach(ul => { if (!ul.dataset.n) ul.dataset.n = [...ul.children].filter(li => !li.hidden).length; }); }
+/* news layout: headlines on the right, the other news cards stacked on the left, each card only as tall as its content; on phones headlines come first */
+function newsWrap(left, right) {
+  left = left.filter(Boolean);
+  if (!left.length && !right) return '';
+  if (!left.length || !right) return `<div class="c12 newswrap one"><div class="col">${left.join('')}${right || ''}</div></div>`;
+  return `<div class="c12 newswrap"><div class="col left">${left.join('')}</div><div class="col right">${right}</div></div>`;
+}
 function headlinesCard(n = 10, cls = 'c6') {
   const h = NEWS && NEWS.headlines; if (!h || !h.available || !(h.items || []).length) return '';
   const home = n <= 3;
@@ -1057,7 +1064,7 @@ function viewMarket() {
       ${rangeBar('Price / earnings (P/E)', ...VAL.pe.slice(0, 3), VAL.pe[3], 1)}${rangeBar('Price / book (P/B)', ...VAL.pb.slice(0, 3), VAL.pb[3], 2)}${rangeBar('Dividend yield', ...VAL.dy.slice(0, 3), VAL.dy[3], 2, '%')}</section>
     <section class="card c6"><div class="card-h"><div><h2>FII and DII, month by month</h2><div class="sub">Net cash-market flows, ₹ crore, last 12 months</div></div><div class="keys"><span><i style="background:#2B5CA6"></i>FII</span><span><i style="background:#D7A64A"></i>DII</span></div></div><div id="mMon"></div></section>
     ${EX}
-    ${headlinesCard(10)}${officialCard(10)}${pulseNewsCard()}${trendingCard()}${marketCalCard()}
+    ${newsWrap([officialCard(10), pulseNewsCard(), trendingCard()], headlinesCard(10))}${marketCalCard()}
   </div>
   <p class="facts">${REAL ? 'Index, breadth, VIX, valuation and flow numbers come from NSE end-of-day files.' : `Breadth charts in this mockup are worked out from the ${STOCKS.length} sample stocks. The live site uses every NSE stock. All numbers are sample data.`}</p>`;
   const trend = d => multiChart($('#mTrend'), [{name: 'Nifty 50', vals: nif.p, color: '#24272B'}, {name: '50-day average', vals: A.ma50, color: '#2B5CA6', w: 1.4}, {name: '200-day average', vals: A.ma200, color: '#C0612B', w: 1.4}], d, {label: 'Nifty 50 with moving averages'});

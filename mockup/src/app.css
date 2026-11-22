@@ -463,3 +463,11 @@ a.credit{margin:0}
 .fin-tabs{margin:0 0 12px}
 .fin-note{font-size:12px}
 @media (max-width:560px){table.fin{font-size:11px}table.fin th,table.fin td{padding:6px 2px;text-overflow:clip}table.fin th{font-size:10.5px}table.fin td:first-child{font-size:11px}}
+
+/* news: headlines right, official news / pulse / trending stacked left; cards keep their own height */
+.newswrap{display:grid;gap:18px;align-items:start;grid-column:1/-1}
+.newswrap .col{display:grid;gap:18px;align-content:start;min-width:0}
+.newswrap .card{grid-column:auto}
+@media (min-width:1024px){.newswrap{grid-template-columns:5fr 7fr}.newswrap.one{grid-template-columns:1fr}}
+@media (max-width:1023px){.newswrap .right{order:-1}}
+.newslist li[hidden]{display:none}
