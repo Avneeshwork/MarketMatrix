@@ -691,12 +691,13 @@ const realRow = sym => SCR_ALL && SCR_ALL.find(x => x.sym === sym);
 const PLABL = p => { const [y, m] = p.split('-'); return MONTHS[+m - 1] + ' ' + y; };
 const PLAB = p => { const [y, m] = p.split('-'); return MONTHS[+m - 1] + ' ' + y.slice(2); };
 function finTable(box, sec, opts = {}) {
-  const P = sec.periods, rows = sec.rows, w = box.clientWidth || 700, lw = w < 560 ? 118 : 170, cw = w < 560 ? 64 : 78;
-  const fit = Math.max(2, Math.min(P.length, Math.floor((w - lw) / cw)));
+  const P = sec.periods, rows = sec.rows, w = box.clientWidth || 700, lw = w < 560 ? 84 : 190, cw = w < 560 ? 64 : 78;
+  const fit = opts.fit ? Math.min(opts.fit, P.length) : Math.max(2, Math.min(P.length, Math.floor((w - lw) / cw)));
   const all = !!box._all, blocks = [];
   for (let end = P.length; end > 0; end -= fit) { blocks.push([Math.max(0, end - fit), end]); if (!all) break; }
-  const cell = (label, v) => (v = v === 0 ? 0 : v, v == null) ? '<span class="muted">—</span>' : /%|Days|ratio|EBITDA/i.test(label) ? fmt(v, Math.abs(v) < 10 && !/Days/.test(label) ? 1 : 0) + (/%/.test(label) ? '%' : '') : /EPS|₹/.test(label) ? fmt(v, 2) : /count/.test(label) ? fmt(v, 0) : fmt(v, 0);
-  box.innerHTML = blocks.map(([a, b]) => `<table class="fin"><colgroup><col style="width:${lw}px">${P.slice(a, b).map(() => '<col>').join('')}</colgroup><thead><tr><th>${opts.unit || '₹ crore'}</th>${P.slice(a, b).map(p => `<th>${PLAB(p)}</th>`).join('')}</tr></thead>
+  const small = w < 560, short = v => { const a = Math.abs(v); return a >= 1e5 ? fmt(v / 1e5, a >= 1e6 ? 0 : 1) + 'L' : a >= 1e4 ? fmt(v / 1e3, 0) + 'k' : a >= 1e3 ? fmt(v / 1e3, 1) + 'k' : fmt(v, 0); };
+  const cell = (label, v) => (v = v === 0 ? 0 : v, v == null) ? '<span class="muted">—</span>' : /%|Days|ratio|EBITDA/i.test(label) ? fmt(v, Math.abs(v) < 10 && !/Days/.test(label) ? 1 : 0) + (/%/.test(label) ? '%' : '') : /EPS|₹/.test(label) ? fmt(v, 2) : /count/.test(label) ? (small ? short(v) : fmt(v, 0)) : (small ? short(v) : fmt(v, 0));
+  box.innerHTML = blocks.map(([a, b]) => `<table class="fin"><colgroup><col style="width:${lw}px">${P.slice(a, b).map(() => '<col>').join('')}</colgroup><thead><tr><th>${opts.unit || '₹ crore'}</th>${P.slice(a, b).map(p => `<th>${small ? PLAB(p).replace(' ', '<br>') : PLAB(p)}</th>`).join('')}</tr></thead>
     <tbody>${rows.map(([lab, vals]) => `<tr class="${/^(Sales|Revenue|Net Profit|Total Assets|Operating Profit|Total Liabilities|Net Cash Flow|Promoters)$/.test(lab) ? 'strong' : ''}"><td>${esc(lab)}</td>${vals.slice(a, b).map(v => `<td>${cell(lab, v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('')
     + (P.length > fit ? `<button class="chip more" type="button">${all ? 'Show fewer' : `Show all ${P.length} ${opts.what || 'periods'}`}</button>` : '');
   box._fin = [sec, opts];
@@ -771,30 +772,33 @@ function viewCompanyReal(sym) {
       const Y = j.years; j['profit-loss'] = {periods: Y.map(y => y[0]), rows: [['Sales', Y.map(y => y[1])], ['Operating Profit', Y.map(y => y[2])], ['Net Profit', Y.map(y => y[3])], ['EPS (₹)', Y.map(y => y[4])]].filter(r => r[1].some(v => v != null))};
       j['cash-flow'] = {periods: Y.map(y => y[0]), rows: [['Cash from Operating Activity', Y.map(y => y[5])]]};
     }
-    const S = [['quarters', 'Quarterly results', 'quarters', 'q'], ['profit-loss', 'Profit & loss', 'years', 'pl'], ['balance-sheet', 'Balance sheet', 'periods', 'bs'], ['cash-flow', 'Cash flow', 'years', 'cf'], ['ratios', 'Ratios', 'years', 'rt']];
-    let html = '';
-    S.forEach(([k, t, what, id]) => {
-      if (!j[k] || !j[k].rows.length) return;
-      const chart = k === 'quarters' || k === 'profit-loss';
-      const lastP = j[k].periods[j[k].periods.length - 1];
-      html += `<section class="card c12 sec" id="s-${id}" data-t="${t}" data-upd-note="${k === 'quarters' ? 'Quarter to ' : k === 'balance-sheet' ? 'As of ' : 'FY '}${PLABL(lastP)}"><div class="card-h"><h2>${t}</h2>${chart ? '<span class="keys"><span><i style="background:#2B5CA6"></i>Sales</span><span><i style="background:#2E8B6E"></i>Net profit</span></span>' : ''}</div>${chart ? `<div id="c-${id}"></div>` : ''}<div class="fin-box" id="t-${id}"></div></section>`;
-    });
+    const S = [['quarters', 'Quarterly', 'quarters', 'q'], ['profit-loss', 'Profit & loss', 'years', 'pl'], ['balance-sheet', 'Balance sheet', 'periods', 'bs'], ['cash-flow', 'Cash flow', 'years', 'cf'], ['ratios', 'Ratios', 'years', 'rt']];
+    /* one Financials card: the last 6 periods, a tab per statement (owner, 2026-11-22) */
     const sh = j.shareholding;
-    if (sh && sh.rows.length) html += `<section class="card c12 sec" id="s-sh" data-t="Shareholding" data-upd-note="As of ${PLABL(sh.periods[sh.periods.length - 1])}"><div class="card-h"><h2>Shareholding</h2><span class="muted" style="font-size:12px">% of shares, by quarter</span></div><div class="sh-bars" id="shBars"></div><div class="fin-box" id="t-sh"></div></section>`;
+    const FT = [...S.filter(([k]) => j[k] && j[k].rows.length).map(([k, t]) => [k, t]), ...(sh && sh.rows.length ? [['shareholding', 'Shareholding']] : [])];
+    let html = FT.length ? `<section class="card c12 sec" id="s-fin" data-t="Financials" data-upd="px"><div class="card-h"><h2>Financials</h2><span class="muted fin-note" id="finNote"></span></div>
+      <div class="fin-tabs">${segBtns('ft', FT, FT[0][0])}</div><div id="finChart"></div><div id="shBars"></div><div class="fin-box" id="finTable"></div></section>` : '';
     if (j.delivery && j.delivery.length > 1) html += `<section class="card c12 sec" id="s-dl" data-t="Delivery" data-upd="px"><div class="card-h"><h2>${term('Delivery', 'Share of traded shares taken into demat accounts rather than squared off the same day.')} and volume</h2><span class="muted" style="font-size:12px">last ${j.delivery.length} sessions</span></div><div class="two"><div><h3 class="h3">Delivery %</h3><div id="c-dl"></div></div><div><h3 class="h3">Shares traded</h3><div id="c-vol"></div></div></div></section>`;
     more.innerHTML = html;
-    S.forEach(([k, , what, id]) => { const b = $('#t-' + id); if (b) finTable(b, j[k], {what, unit: k === 'ratios' ? '' : '₹ crore'}); });
-    const bars = (id, sec) => { const sales = rowOf(sec, 'Sales') || rowOf(sec, 'Revenue'), np = rowOf(sec, 'Net Profit'); if (!np) return; const n = Math.min(sec.periods.length, $('#c-' + id).clientWidth < 560 ? 6 : 12), P = sec.periods.slice(-n);
-      barChart($('#c-' + id), P.map((p, i) => ({label: PLAB(p), a: sales ? sales[sales.length - n + i] : null, b: np[np.length - n + i]})), {group: true, colors: ['#2B5CA6', '#2E8B6E'], names: ['Sales', 'Net profit'], suf: ' cr', h: 200, label: 'Sales and net profit'}); };
-    if ($('#c-q')) bars('q', j.quarters);
-    if ($('#c-pl')) bars('pl', j['profit-loss']);
-    if (sh && $('#shBars')) {
-      const P = sh.periods, n = Math.min(P.length, 6), g = lab => rowOf(sh, lab) || [];
-      const K = [['Promoters', 'k-pro'], ['FIIs', 'k-fii'], ['DIIs', 'k-dii'], ['Government', 'k-gov'], ['Public', 'k-pub']].filter(([l]) => g(l).some(v => v != null));
-      $('#shBars').innerHTML = P.slice(-n).map((p, i) => { const at = P.length - n + i; return `<div class="sh-row"><span class="muted">${PLAB(p)}</span><div class="sh-stack" data-tip="${esc(K.map(([l]) => `${l} <b>${fmt(g(l)[at], 2)}%</b>`).join('<br>'))}">${K.map(([l, cl]) => `<i class="${cl}" style="width:${g(l)[at] || 0}%"></i>`).join('')}</div></div>`; }).join('')
-        + `<div class="keys" style="margin-top:8px">${K.map(([l, cl]) => `<span><i class="${cl}"></i>${l}</span>`).join('')}</div>`;
-      finTable($('#t-sh'), {periods: P, rows: sh.rows}, {what: 'quarters', unit: '%'});
-    }
+    const showFin = k => {
+      const sec = k === 'shareholding' ? sh : j[k], P = sec.periods.slice(-6), cut = sec.periods.length - P.length;
+      const last = P[P.length - 1];
+      $('#finNote').textContent = (k === 'quarters' ? 'Quarters to ' : k === 'balance-sheet' || k === 'shareholding' ? 'As of ' : 'Years to ') + PLABL(last) + (k === 'ratios' || k === 'shareholding' ? '' : ' · ₹ crore') + ((k === 'ratios' || k === 'shareholding') || ($('#finTable').clientWidth || 700) >= 560 ? '' : ' (k thousand, L lakh)');
+      finTable($('#finTable'), {periods: P, rows: sec.rows.map(([l, v]) => [l, v.slice(cut)])}, {unit: k === 'shareholding' ? '%' : '', fit: 6});
+      const sales = rowOf(sec, 'Sales') || rowOf(sec, 'Revenue'), np = rowOf(sec, 'Net Profit'), box = $('#finChart');
+      box.innerHTML = ''; box.className = ''; $('#shBars').innerHTML = '';
+      if ((k === 'quarters' || k === 'profit-loss') && np) {
+        box.insertAdjacentHTML('beforeend', '');
+        barChart(box, P.map((p, i) => ({label: PLAB(p), a: sales ? sales[cut + i] : null, b: np[cut + i]})), {group: true, colors: ['#2B5CA6', '#2E8B6E'], names: ['Sales', 'Net profit'], suf: ' cr', h: 190, label: 'Sales and net profit'});
+      }
+      if (k === 'shareholding') {
+        const g = lab => (rowOf(sh, lab) || []).slice(cut), K = [['Promoters', 'k-pro'], ['FIIs', 'k-fii'], ['DIIs', 'k-dii'], ['Government', 'k-gov'], ['Public', 'k-pub']].filter(([l]) => g(l).some(v => v != null));
+        $('#shBars').innerHTML = `<div class="sh-bars">${P.map((p, i) => `<div class="sh-row"><span class="muted">${PLAB(p)}</span><div class="sh-stack" data-tip="${esc(K.map(([l]) => `${l} <b>${fmt(g(l)[i], 2)}%</b>`).join('<br>'))}">${K.map(([l, cl]) => `<i class="${cl}" style="width:${g(l)[i] || 0}%"></i>`).join('')}</div></div>`).join('')}</div>`
+          + `<div class="keys" style="margin:8px 0 12px">${K.map(([l, cl]) => `<span><i class="${cl}"></i>${l}</span>`).join('')}</div>`;
+      }
+      app.querySelectorAll('[data-ft]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ft === k));
+    };
+    if (FT.length) { app.querySelectorAll('[data-ft]').forEach(b => b.onclick = () => showFin(b.dataset.ft)); showFin(FT[0][0]); }
     if (j.delivery && $('#c-dl')) {
       const D = j.delivery;
       barChart($('#c-dl'), D.map(d => ({label: dlabel(Date.parse(d[0] + 'T00:00:00Z')), v: d[3], color: '#2B5CA6'})), {dp: 0, suf: '%', h: 180, tip: r => 'Delivery <b>' + fmt(r.v, 1) + '%</b>', label: 'Delivery percent'});
