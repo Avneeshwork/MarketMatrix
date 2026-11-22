@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from mmengine import companies, company_pages, market_context, news, market_history, market_pulse, market_reports, publish
+from mmengine import companies, company_pages, market_context, news, results_calendar, market_history, market_pulse, market_reports, publish
 from mmengine.features.panel import PanelRow
 from mmengine.ingest import fii_dii_cash, landing_reader
 from mmengine.ingest.landing import Landing
@@ -452,6 +452,10 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
             if safe:
                 put(f"fin/{safe}", {"symbol": symbol, **page, "source": companies.SOURCE})
+        cal = section("results calendar", lambda: results_calendar.build(results_calendar.latest_quarters(pages)))
+        if isinstance(cal, dict) and cal.get("available"):
+            log(f"results calendar: {len(cal['rows']):,} companies, {cal['dated']:,} from their own past dates")
+        put("calendar", cal)
         for symbol, payload in stock_series(grid, table).items():
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
             if safe:

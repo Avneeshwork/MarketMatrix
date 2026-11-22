@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nE6BBzMDon6lwkcg+VXMtS0Yu9L7KFt9Tp/pU4BzmNg='; connect-src 'self'; style-src 'sha256-nM89FBYfi2PuK9xWBEkry+yuIbvHsOT+Byxx1zoYEZU=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J1kxSOoXP8dOr9Wb6PZLjWunbruVgbmdBNb1AU1SCsQ='; connect-src 'self'; style-src 'sha256-+F1EP6urr6/cuJWq+67mjAQoixwSoJIaIs7he6mKCwo=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -454,6 +454,12 @@ tr.me td{background:var(--marker)}
 a.credit{margin:0}
 .newsline{font-size:13px;color:var(--muted);margin:0 0 10px}
 .newsline .credit{display:inline}
+
+/* results calendar */
+.calf{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+.calsel{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.calsel select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:220px}
+#calHome .cal .co a{color:var(--ink);font-weight:600}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="InsideMarket home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>InsideMarket</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -898,10 +904,10 @@ function viewHome() {
     </section>
     <section class="card c7" id="flows">${flowsCard()}
     </section>
-    <section class="card c7" id="results">
+    ${REAL ? homeCalCard() : `<section class="card c7" id="results">
       <div class="card-h"><div><h2>Results calendar</h2><div class="sub">Quarterly results due next week</div></div></div>
       <ul class="cal">${cal.map(([d, n, ss]) => `<li><span class="day">${d}</span><span class="co">${ss.map(k => `<a href="#stock-${k}">${esc(BY[k].name)}</a>`).join(', ')} and others</span><span class="pill flat num">${n} companies</span></li>`).join('')}</ul>
-    </section>
+    </section>`}
     ${officialCard(6)}
     <section class="card c5 cta-card">
       <h2>Do your own research</h2>
@@ -917,6 +923,7 @@ function viewHome() {
   bindFlows(app);
   app.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { state.movers = b.dataset.mv; viewHome(); });
   app.querySelectorAll('[data-sector]').forEach(b => b.onclick = () => { const n = b.dataset.sector; if (!PROF[n]) { location.hash = 'sectors'; return; } resetScr(); scr.sectors.add(n); location.hash = 'stocks'; });
+  drawHomeCal();
 }
 
 /* ---------- screener ---------- */
@@ -1026,6 +1033,62 @@ function viewStocks() {
 }
 
 
+/* ---------- estimated results calendar (from when past results appeared in our own data) ---------- */
+const CAL = {rows: null, p: null, note: ''};
+function loadCal() {
+  if (CAL.rows) return Promise.resolve(CAL.rows);
+  if (!REAL) { CAL.rows = []; return Promise.resolve(CAL.rows); }
+  return CAL.p || (CAL.p = Promise.all([getJSON('/v1/calendar.json'), loadCo()]).then(([j]) => { CAL.rows = (j && j.available && j.rows) || []; CAL.note = (j && j.note) || ''; CAL.by = Object.fromEntries(CAL.rows.map(r => [r.s, r])); return CAL.rows; }));
+}
+const QLAB = q => { const [y, m] = q.split('-'); return MONTHS[+m - 1] + ' ' + y; };
+const winText = r => { const a = new Date(r.from + 'T00:00:00Z'), b = new Date(r.to + 'T00:00:00Z'), same = a.getUTCMonth() === b.getUTCMonth();
+  return `${a.getUTCDate()}${same ? '' : ' ' + MONTHS[a.getUTCMonth()]} – ${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]}${b.getUTCFullYear() !== new Date().getUTCFullYear() ? ' ' + b.getUTCFullYear() : ''}`; };
+const calRows = () => (CAL.rows || []).map(r => ({...r, row: SCR_ALL && realRow(r.s)})).filter(r => r.row);
+const TODAY_ISO = () => (REAL && REAL.meta && REAL.meta.as_of) || new Date().toISOString().slice(0, 10);
+function homeCalCard() {
+  return `<section class="card c7" id="results" data-upd-note="Estimated from past reporting dates"><div class="card-h"><h2>Results season</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
+}
+function drawHomeCal() {
+  const box = $('#calHome'); if (!box) return;
+  if (!REAL) { box.innerHTML = '<p class="muted">Needs the nightly data build.</p>'; return; }
+  loadCal().then(() => {
+    if (!$('#calHome')) return;
+    const t = TODAY_ISO(), end = new Date(Date.parse(t + 'T00:00:00Z') + 14 * 864e5).toISOString().slice(0, 10);
+    const rows = calRows().filter(r => !r.late && r.to >= t), soon = rows.filter(r => r.from <= end), big = a => -(a.row.mcap || 0);
+    let pick = soon.sort((a, b) => big(a) - big(b)).slice(0, 8), head = '';
+    if (!pick.length && rows.length) { const first = rows.reduce((m, r) => r.from < m ? r.from : m, rows[0].from); head = `<p class="muted" style="margin:0 0 8px">No results expected in the next two weeks. ${QLAB(rows[0].q)}-quarter results are expected from about ${dlabel(Date.parse(first + 'T00:00:00Z'), true)}.</p>`; pick = rows.filter(r => r.row.mcap).sort((a, b) => big(a) - big(b)).slice(0, 8).sort((a, b) => a.from.localeCompare(b.from)); }
+    box.innerHTML = head + (pick.length ? `<ul class="cal">${pick.map(r => `<li><span class="day">${winText(r)}</span><span class="co"><a href="${coHref(r.row)}">${esc(r.row.name)}</a></span><span class="pill flat">${QLAB(r.q)} qtr</span></li>`).join('')}</ul>` : '<p class="muted">No estimates yet.</p>');
+  });
+  const a = $('#calAll'); if (a) a.onclick = () => { state.mTab = 'results'; };
+}
+const calState = {week: '', sec: '', n50: false, n: 40};
+function marketCalCard() {
+  return REAL ? `<section class="card c12" id="calFull" data-upd-note="Estimated from past reporting dates"><div class="card-h"><h2>Results calendar</h2></div><div id="calBox"><div class="skel" style="height:160px"></div></div></section>` : '';
+}
+function drawMarketCal() {
+  const box = $('#calBox'); if (!box) return;
+  loadCal().then(() => {
+    if (!$('#calBox')) return;
+    const t = TODAY_ISO(), all = calRows(), monday = iso => { const d = new Date(iso + 'T00:00:00Z'), k = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); };
+    const live = all.filter(r => r.late || r.to >= t), weeks = [...new Set(live.filter(r => !r.late).map(r => monday(r.from < t ? t : r.from)))].sort().slice(0, 10);
+    const secs = [...new Set(live.map(r => r.row.sector).filter(Boolean))].sort();
+    let rows = live.filter(r => (!calState.week || (calState.week === 'late' ? r.late : !r.late && monday(r.from < t ? t : r.from) === calState.week)) && (!calState.sec || r.row.sector === calState.sec) && (!calState.n50 || r.row.n50));
+    rows.sort((a, b) => (a.late === b.late ? 0 : a.late ? -1 : 1) || a.from.localeCompare(b.from) || (b.row.mcap || 0) - (a.row.mcap || 0));
+    const wk = w => { const d = new Date(w + 'T00:00:00Z'); return 'Week of ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; };
+    box.innerHTML = `<div class="calf">${segBtns('cw', [['', 'All'], ...(live.some(r => r.late) ? [['late', 'Overdue']] : []), ...weeks.map(w => [w, wk(w)])], calState.week)}
+        <label class="calsel">Sector <select id="calSec"><option value="">All sectors</option>${secs.map(s => `<option${s === calState.sec ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+        <label class="toggle"><input type="checkbox" id="calN50"${calState.n50 ? ' checked' : ''}>Nifty 50 only</label></div>
+      <p class="muted" style="margin:8px 0">${fmt(rows.length, 0)} companies. Windows are estimated from when each company's past results appeared; "typical" means no history yet, so the usual 30–45 days after quarter end is shown.</p>
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Sector</th><th>Quarter</th><th>Expected</th><th>Basis</th></tr></thead><tbody>${rows.slice(0, calState.n).map(r => `<tr><td><a href="${coHref(r.row)}">${esc(r.row.name)}</a></td><td>${esc(r.row.sector || '—')}</td><td>${QLAB(r.q)}</td><td>${r.late ? '<span class="down">Overdue</span>' : winText(r)}</td><td>${r.basis === 'past' ? 'Own past dates' : 'Typical'}</td></tr>`).join('')}</tbody></table></div>
+      ${rows.length > calState.n ? `<button class="chip" id="calMore" style="margin-top:10px">Show ${fmt(Math.min(40, rows.length - calState.n), 0)} more</button>` : ''}`;
+    stackLabels(box);
+    box.querySelectorAll('[data-cw]').forEach(b => b.onclick = () => { calState.week = b.dataset.cw; calState.n = 40; drawMarketCal(); });
+    $('#calSec').onchange = e => { calState.sec = e.target.value; calState.n = 40; drawMarketCal(); };
+    $('#calN50').onchange = e => { calState.n50 = e.target.checked; calState.n = 40; drawMarketCal(); };
+    if ($('#calMore')) $('#calMore').onclick = () => { calState.n += 40; drawMarketCal(); };
+  });
+}
+
 /* ---------- news: PIB titles and links, GDELT counts and tone (never publisher headlines) ---------- */
 const NEWS = REAL && REAL.news;
 const gdeltCredit = () => `<a class="credit" href="https://www.gdeltproject.org/" target="_blank" rel="noopener">Data: The GDELT Project</a>`;
@@ -1129,17 +1192,20 @@ function viewCompanyReal(sym) {
       ${peers.length ? `<div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Price</th><th>Mcap (₹ cr)</th><th>P/E</th><th>P/B</th><th>ROE %</th><th>Div yield %</th><th>1Y %</th></tr></thead><tbody>${peerRows.map(p => `<tr${p === s ? ' class="me"' : ''}><td><a href="${coHref(p)}">${esc(p.name)}</a></td><td>${fmt(p.price)}</td><td>${na(p.mcap, 0)}</td><td>${na(p.pe, 1)}</td><td>${na(p.pb, 1)}</td><td>${na(p.roe, 1)}</td><td>${na(p.dy, 2)}</td><td class="${tone(p.r1y)}">${sgn(p.r1y, 1)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No listed peers in the same industry.</p>'}</section>
   </div>
   <p class="facts">Facts only, no ratings or calls. Prices and delivery: NSE end-of-day. ${esc(CO.src)}</p>`;
+  let lastFacts = null;
   const key = fv => {
+    lastFacts = fv;
     const pos = s.hi && s.lo ? Math.max(0, Math.min(100, (s.price - s.lo) / ((s.hi - s.lo) || 1) * 100)) : null, bv = (fv && fv.book_value) || c.bv;
     const M = [['Market cap', s.mcap ? '₹' + fmt(s.mcap, 0) + ' cr' : null], ['Current price', '₹' + fmt(s.price)], ['52-week high / low', s.hi ? `₹${fmt(s.hi)} / ${fmt(s.lo)}` : null], ['P/E', s.pe != null ? fmt(s.pe, 1) : null],
       ['P/B', s.pb != null ? fmt(s.pb, 1) : bv ? fmt(s.price / bv, 1) : null], ['Book value', bv ? '₹' + fmt(bv, 0) : null], ['Dividend yield', s.dy != null ? fmt(s.dy, 2) + '%' : null], ['Face value', fv && fv.face_value != null ? '₹' + fmt(fv.face_value, 2) : c.fv != null ? '₹' + fmt(c.fv, 2) : null],
       ['ROE', c.roe != null ? fmt(c.roe, 1) + '%' : null], ['ROCE', c.roce != null ? fmt(c.roce, 1) + '%' : null], ['Debt / equity', c.de != null ? fmt(c.de, 2) : null], ['Operating margin', c.opm != null ? fmt(c.opm, 1) + '%' : null],
       ['Sales growth, 3Y', c.g3 != null ? sgn(c.g3, 1, '%/yr') : null], ['Profit growth, 3Y', c.p3 != null ? sgn(c.p3, 1, '%/yr') : null], ['EPS (FY ' + (c.fy || '').slice(0, 4) + ')', c.eps != null ? '₹' + fmt(c.eps, 2) : null],
-      ['Turnover, 20-day median', s.to != null ? '₹' + fmt(s.to, 0) + ' cr' : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null]].filter(m => m[1] != null);
+      ['Next results', CAL.by && CAL.by[s.sym] ? (CAL.by[s.sym].late ? `${QLAB(CAL.by[s.sym].q)} qtr overdue` : `expected around ${winText(CAL.by[s.sym])}`) : null], ['Turnover, 20-day median', s.to != null ? '₹' + fmt(s.to, 0) + ' cr' : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null]].filter(m => m[1] != null);
     $('#coKey').innerHTML = M.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('');
     $('#co52').innerHTML = pos != null ? `<div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>${s.off52 != null && s.off52 > -0.05 ? 'At its 52-week high.' : `${fmt(Math.abs(s.off52 ?? 0), 1)}% below its 52-week high.`}</div></div>` : '';
   };
   key(null);
+  loadCal().then(() => { if ($('#coKey')) key(lastFacts); });
   let days = 250, ser = null;
   const draw = () => { if (ser) lineChart($('#coChart'), ser, days, {label: s.name + ' price', pre: '₹'}); };
   app.querySelectorAll('[data-cd]').forEach(b => b.onclick = () => { days = +b.dataset.cd; app.querySelectorAll('[data-cd]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); });
@@ -1440,7 +1506,7 @@ function viewMarket() {
       ${rangeBar('Price / earnings (P/E)', ...VAL.pe.slice(0, 3), VAL.pe[3], 1)}${rangeBar('Price / book (P/B)', ...VAL.pb.slice(0, 3), VAL.pb[3], 2)}${rangeBar('Dividend yield', ...VAL.dy.slice(0, 3), VAL.dy[3], 2, '%')}</section>
     <section class="card c6"><div class="card-h"><div><h2>FII and DII, month by month</h2><div class="sub">Net cash-market flows, ₹ crore, last 12 months</div></div><div class="keys"><span><i style="background:#2B5CA6"></i>FII</span><span><i style="background:#D7A64A"></i>DII</span></div></div><div id="mMon"></div></section>
     ${EX}
-    ${officialCard(10)}${pulseNewsCard()}${trendingCard()}
+    ${officialCard(10)}${pulseNewsCard()}${trendingCard()}${marketCalCard()}
   </div>
   <p class="facts">${REAL ? 'Index, breadth, VIX, valuation and flow numbers come from NSE end-of-day files.' : `Breadth charts in this mockup are worked out from the ${STOCKS.length} sample stocks. The live site uses every NSE stock. All numbers are sample data.`}</p>`;
   const trend = d => multiChart($('#mTrend'), [{name: 'Nifty 50', vals: nif.p, color: '#24272B'}, {name: '50-day average', vals: A.ma50, color: '#2B5CA6', w: 1.4}, {name: '200-day average', vals: A.ma200, color: '#C0612B', w: 1.4}], d, {label: 'Nifty 50 with moving averages'});
@@ -1453,12 +1519,14 @@ function viewMarket() {
   drawMarketExtras();
   barChart($('#mMon'), (MONTHLY_REAL || MONTHLY).map(([m, f, d]) => ({label: m, a: f, b: d})), {group: true, colors: ['#2B5CA6', '#D7A64A'], names: ['FII', 'DII'], suf: ' cr', label: 'Monthly FII and DII flows'});
   drawNewsPulse();
+  drawMarketCal();
   marketTabs();
 }
 /* the Market page shows one group of cards at a time, under the pulse */
-const MGROUPS = [['trend', 'Trend'], ['breadth', 'Breadth'], ['money', 'Money flows'], ['risk', 'Volatility & valuation'], ['news', 'News']];
+const MGROUPS = [['trend', 'Trend'], ['breadth', 'Breadth'], ['money', 'Money flows'], ['risk', 'Volatility & valuation'], ['results', 'Results'], ['news', 'News']];
 function mGroupOf(sec) {
   const t = ((sec.querySelector('h2') || {}).textContent || '').toLowerCase();
+  if (/results calendar/.test(t)) return 'results';
   if (/news/.test(t)) return 'news';
   if (/moving average|index returns/.test(t)) return 'trend';
   if (/200-day|advance-decline|52-week|participation/.test(t)) return 'breadth';

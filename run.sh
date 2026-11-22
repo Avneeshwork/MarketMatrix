@@ -30,5 +30,8 @@ if [ "${1:-}" = "--serve-only" ]; then shift; exec .venv/bin/python serve.py "$@
 # Company results, balance sheets and shareholding: copy EulerLab's latest Screener
 # snapshots (read-only; skipped when EulerLab is not on this machine).
 EL="${MM_EULERLAB_HOME:-$HOME/EulerLab}"
-if [ -x "$EL/.venv/bin/python" ]; then "$EL/.venv/bin/python" tools/sync_fundamentals.py || echo "Company fundamentals sync failed; building with the last copy."; fi
+if [ -x "$EL/.venv/bin/python" ]; then
+  "$EL/.venv/bin/python" tools/sync_fundamentals.py || echo "Company fundamentals sync failed; building with the last copy."
+  "$EL/.venv/bin/python" tools/first_seen.py || echo "Results-date history failed; the calendar uses the last copy."
+fi
 exec .venv/bin/python serve.py --build "$@"
