@@ -222,16 +222,23 @@ def fetch_corp_actions(since: date) -> list[dict[str, Any]]:
         return []
     from mmengine import storage
 
-    store, config = storage.store_and_config()
+    config = storage.config_from_env()
+    # the yearly files are several MB; the default 30 s read timeout failed on a slow line
+    store = storage.ReadOnlyStore(config, read_timeout_s=240)
     keys = sorted(store.list_sizes(f"{config.prefix}corp_actions/"))
     wanted = [k for k in keys if k.split("/")[-1][:4] >= str(since.year)]
     rows: list[dict[str, Any]] = []
     for key in wanted:
-        try:
-            data = json.loads(store.get(key))
-        except Exception as exc:  # one bad file costs its year's actions, logged
-            log(f"corporate actions {key}: not read ({type(exc).__name__})")
-            continue
+        data = None
+        for attempt in range(3):
+            try:
+                data = json.loads(store.get(key))
+                break
+            except Exception as exc:
+                log(f"corporate actions {key}: try {attempt + 1} failed ({type(exc).__name__})")
+                time.sleep(5 * (attempt + 1))
+        if data is None:
+            raise RuntimeError(f"corporate actions {key} could not be read; prices would be left unadjusted")
         if isinstance(data, list):
             rows.extend(r for r in data if isinstance(r, dict))
     return rows
@@ -268,8 +275,8 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
         try:
             feed = corp_action_factors(fetch_corp_actions(date.fromisoformat(ordered[0])), date.fromisoformat(ordered[0]))
         except Exception as exc:
-            log(f"corporate actions: not read ({type(exc).__name__}); using price-based detection only")
-            feed = {}
+            # better no new build than one with half the bonuses and splits unadjusted
+            raise RuntimeError(f"corporate actions not read ({exc}); stopping the build") from exc
         key_of = {row.symbol: row.isin for row in rows}  # the instrument key the grid uses (latest ISIN)
         for symbol, events in feed.items():
             key = key_of.get(symbol)
