@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Run InsideMarket locally: the UI on real data.
 
-    python3 serve.py            # serve what data/public holds
+    python3 serve.py            # serve the latest build (from the private bucket, in memory)
     python3 serve.py --build    # first rebuild the data from Backblaze, then serve
+
+With MM_STORE_* set, nothing is kept on disk: the build runs in a temporary
+folder that is deleted afterwards, and the site is served from memory.
 
 Open http://127.0.0.1:8080. Listens on this machine only.
 
@@ -52,11 +55,44 @@ def data_dir() -> Path:
     return (Path(value).expanduser() if value else ROOT / "data") / "public"
 
 
-def _load(name: str) -> dict | None:
-    path = data_dir() / f"{name}.json"
+# With the private bucket configured, the public files live only in memory here.
+MEM: dict[str, bytes] = {}
+MEM_VERSION = [0]
+MEM_LOCK = threading.Lock()
+
+
+def store_mode() -> bool:
+    from mmengine import statestore
+
+    return statestore.configured()
+
+
+def reload_public() -> int:
+    """Load every public file from the bucket into memory; returns how many."""
+    from mmengine import statestore
+
+    files = statestore.load_public(statestore.BucketStore())
+    with MEM_LOCK:
+        MEM.clear()
+        MEM.update(files)
+        MEM_VERSION[0] += 1
+    return len(files)
+
+
+def _raw(name: str) -> bytes | None:
+    if MEM_VERSION[0]:
+        return MEM.get(name)
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        return (data_dir() / f"{name}.json").read_bytes()
+    except OSError:
+        return None
+
+
+def _load(name: str) -> dict | None:
+    body = _raw(name)
+    try:
+        return json.loads(body) if body else None
+    except ValueError:
         return None
 
 
@@ -96,7 +132,7 @@ class Page:
     def get(self) -> tuple[bytes, bytes]:
         html = MOCKUP / "index.html"
         meta = data_dir() / "meta.json"
-        key = (html.stat().st_mtime_ns, meta.stat().st_mtime_ns if meta.exists() else 0)
+        key = (html.stat().st_mtime_ns, MEM_VERSION[0] or (meta.stat().st_mtime_ns if meta.exists() else 0))
         with self._lock:
             if key != self._key:
                 page = html.read_text(encoding="utf-8")
@@ -175,10 +211,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(
                 HTTPStatus.TOO_MANY_REQUESTS, b'{"error":"Too many requests. Please wait a minute."}', "application/json"
             )
-        file = data_dir() / f"{match.group(1)}.json"
-        try:
-            body = file.read_bytes()
-        except OSError:
+        body = _raw(match.group(1))
+        if body is None:
             return self._send(404, b'{"error":"not found"}', "application/json")
         return self._send(200, body, "application/json", gz=gzip.compress(body, 6), cache="private, max-age=60")
 
@@ -188,14 +222,63 @@ class Handler(BaseHTTPRequestHandler):
     do_PUT = do_DELETE = do_PATCH = do_POST  # noqa: N815
 
 
+def run_build(root: Path | None) -> None:
+    """EulerLab's Screener copies and results-timing history (if EulerLab is here), then the site build.
+    `root` is the temporary data folder in bucket mode; None means data/ (old mode)."""
+    import os
+
+    env = dict(os.environ)
+    if root is not None:
+        env["MM_DATA_DIR"] = str(root)
+    el = Path(env.get("MM_EULERLAB_HOME", str(Path.home() / "EulerLab"))).expanduser() / ".venv" / "bin" / "python"
+    if el.exists():
+        for tool in ("sync_fundamentals.py", "first_seen.py"):
+            done = subprocess.run([str(el), str(ROOT / "tools" / tool)], env=env, cwd=ROOT)
+            if done.returncode:
+                print(f"{tool} failed; building with the last copy")
+    subprocess.run([sys.executable, "-m", "mmengine.build_site"], check=True, cwd=ROOT, env=env)
+
+
+def watch_bucket(every_s: int = 600) -> None:
+    """Reload the public files when a newer build lands in the bucket."""
+    from mmengine import statestore
+
+    last = None
+    while True:
+        time.sleep(every_s)
+        try:
+            tag = statestore.BucketStore().listing(statestore.PUBLIC + "meta.json").get(statestore.PUBLIC + "meta.json")
+            if last is not None and tag != last:
+                print(f"new build in the bucket: reloaded {reload_public():,} files")
+            last = tag
+        except Exception as exc:  # the site keeps serving what it has
+            print(f"bucket check failed: {type(exc).__name__}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build", action="store_true", help="rebuild the data from Backblaze first")
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--host", default="127.0.0.1", help="keep 127.0.0.1 unless you mean to share it")
     args = parser.parse_args()
-    if args.build:
-        subprocess.run([sys.executable, "-m", "mmengine.build_site"], check=True, cwd=ROOT)
+    sys.path.insert(0, str(ROOT / "engine" / "src"))
+    from mmengine.env import load_env
+
+    load_env()
+    if store_mode():
+        if args.build:
+            from mmengine import statestore
+
+            got = statestore.build_in_memory(statestore.BucketStore(), run_build)
+            print(f"build done in a temporary folder (deleted): {got}")
+        print(f"loaded {reload_public():,} public files from the private bucket into memory")
+        threading.Thread(target=watch_bucket, daemon=True).start()
+    else:
+        from mmengine import statestore
+
+        print(statestore.WARNING)
+        if args.build:
+            run_build(None)
     if not (MOCKUP / "index.html").exists():
         subprocess.run([sys.executable, str(MOCKUP / "build.py")], check=True)
     if bootstrap() is None:

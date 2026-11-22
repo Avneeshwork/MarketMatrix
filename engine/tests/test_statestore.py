@@ -1,0 +1,117 @@
+import io
+import os
+from pathlib import Path
+
+import pytest
+
+from mmengine import statestore as ss
+
+
+def _tree(root: Path) -> None:
+    (root / "derived").mkdir(parents=True)
+    (root / "derived" / "fii_dii_cash.jsonl").write_text('{"day": "2026-11-20"}\n')
+    (root / "cache" / "screener").mkdir(parents=True)
+    (root / "cache" / "screener" / "TCS.parquet").write_bytes(b"PAR1")
+    (root / "public" / "fin").mkdir(parents=True)
+    (root / "public" / "meta.json").write_text('{"as_of": "2026-11-20"}')
+    (root / "public" / "fin" / "TCS.json").write_text("{}")
+
+
+def test_push_maps_public_and_state_and_skips_unchanged(tmp_path):
+    _tree(tmp_path)
+    store = ss.MemoryStore()
+    assert ss.push(store, tmp_path) == {"uploaded": 4, "unchanged": 0}
+    assert set(store.objects) == {"state/derived/fii_dii_cash.jsonl", "state/cache/screener/TCS.parquet", "public/meta.json", "public/fin/TCS.json"}
+    assert ss.push(store, tmp_path) == {"uploaded": 0, "unchanged": 4}
+    (tmp_path / "public" / "meta.json").write_text('{"as_of": "2026-11-21"}')
+    assert ss.push(store, tmp_path)["uploaded"] == 1
+
+
+def test_build_in_memory_pulls_state_builds_and_always_deletes_the_temp_folder(tmp_path):
+    _tree(tmp_path)
+    store = ss.MemoryStore()
+    ss.push(store, tmp_path)
+    seen = {}
+
+    def run_build(root):
+        seen["root"] = root
+        assert os.environ["MM_DATA_DIR"] == str(root)
+        assert (root / "derived" / "fii_dii_cash.jsonl").exists()  # state came back from the bucket
+        assert not (root / "public").exists()  # public is rebuilt, never pulled
+        (root / "public").mkdir()
+        (root / "public" / "meta.json").write_text('{"as_of": "2026-11-22"}')
+
+    out = ss.build_in_memory(store, run_build)
+    assert out["pulled"] == 2 and not seen["root"].exists()
+    assert store.objects["public/meta.json"] == b'{"as_of": "2026-11-22"}'
+
+    def boom(root):
+        seen["root2"] = root
+        raise RuntimeError("build broke")
+
+    with pytest.raises(RuntimeError):
+        ss.build_in_memory(store, boom)
+    assert not seen["root2"].exists()  # deleted even on error
+
+
+def test_load_public_into_memory(tmp_path):
+    _tree(tmp_path)
+    store = ss.MemoryStore()
+    ss.push(store, tmp_path)
+    assert ss.load_public(store) == {"meta": b'{"as_of": "2026-11-20"}', "fin/TCS": b"{}"}
+
+
+def test_migrate_verifies_before_deleting(tmp_path):
+    _tree(tmp_path)
+    store = ss.MemoryStore()
+    out = io.StringIO()
+    assert ss.migrate(store, tmp_path, out=out) == 0
+    assert (tmp_path / "derived" / "fii_dii_cash.jsonl").exists()  # kept without --delete-local
+    assert ss.migrate(store, tmp_path, delete_local=True, out=out) == 0
+    assert not any((tmp_path / d).exists() for d in ("derived", "cache", "public", "landing"))
+
+
+def test_migrate_refuses_to_delete_when_a_file_does_not_verify(tmp_path):
+    _tree(tmp_path)
+
+    class Lossy(ss.MemoryStore):
+        def put(self, key, body):
+            super().put(key, body[:-1] if key.endswith("meta.json") else body)
+
+    out = io.StringIO()
+    assert ss.migrate(Lossy(), tmp_path, delete_local=True, out=out) == 1
+    assert (tmp_path / "public" / "meta.json").exists() and "NOT deleting" in out.getvalue()
+
+
+def test_configured_needs_both_keys(monkeypatch):
+    monkeypatch.setenv("MM_STORE_KEY_ID", "id")
+    monkeypatch.delenv("MM_STORE_APP_KEY", raising=False)
+    assert not ss.configured()
+    monkeypatch.setenv("MM_STORE_APP_KEY", "secret")
+    cfg = ss.config_from_env()
+    assert ss.configured() and cfg.bucket == "eulerdata" and cfg.prefix == "insidemarket/"
+
+
+class _FakeS3:
+    def __init__(self):
+        self.calls = []
+
+    def put_object(self, **kw):
+        self.calls.append(("put", kw["Key"]))
+
+    def delete_object(self, **kw):
+        self.calls.append(("delete", kw["Key"]))
+
+
+def test_bucket_store_writes_only_under_insidemarket():
+    s3 = _FakeS3()
+    store = ss.BucketStore(ss.StoreConfig(bucket="eulerdata", endpoint_url="x", prefix="insidemarket/"), client=s3)
+    store.put("public/meta.json", b"{}")
+    store.delete("state/derived/x.jsonl")
+    assert s3.calls == [("put", "insidemarket/public/meta.json"), ("delete", "insidemarket/state/derived/x.jsonl")]
+    with pytest.raises(ss.ForbiddenKey):
+        store.put("../nse/cash/2026/11/x.zip", b"")
+    for bad in ("nse/", "", "insidemarket-evil/", "eulerlab/"):
+        with pytest.raises(ss.ForbiddenKey):
+            ss.BucketStore(ss.StoreConfig(bucket="eulerdata", endpoint_url="x", prefix=bad), client=s3)
+    assert len(s3.calls) == 2  # nothing outside insidemarket/ was ever sent
