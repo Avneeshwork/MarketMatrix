@@ -68,11 +68,11 @@ def store_mode() -> bool:
 
 
 def bucket_ready() -> bool:
-    """True once the bucket folder holds a published build (public/meta.json)."""
+    """True once the bucket folder holds a published build (public/bundle.tar.gz)."""
     from mmengine import statestore
 
     try:
-        return bool(statestore.BucketStore().listing(statestore.PUBLIC + "meta.json"))
+        return bool(statestore.BucketStore().listing(statestore.PUBLIC_BUNDLE))
     except Exception as exc:
         print(f"bucket check failed ({type(exc).__name__}); serving data/")
         return False
@@ -258,7 +258,7 @@ def watch_bucket(every_s: int = 600) -> None:
     while True:
         time.sleep(every_s)
         try:
-            tag = statestore.BucketStore().listing(statestore.PUBLIC + "meta.json").get(statestore.PUBLIC + "meta.json")
+            tag = statestore.BucketStore().listing(statestore.PUBLIC_BUNDLE).get(statestore.PUBLIC_BUNDLE)
             if last is not None and tag != last:
                 print(f"new build in the bucket: reloaded {reload_public():,} files")
             last = tag

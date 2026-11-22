@@ -17,14 +17,25 @@ def _tree(root: Path) -> None:
     (root / "public" / "fin" / "TCS.json").write_text("{}")
 
 
-def test_push_maps_public_and_state_and_skips_unchanged(tmp_path):
+def test_push_writes_two_bundles_and_skips_unchanged(tmp_path):
     _tree(tmp_path)
     store = ss.MemoryStore()
-    assert ss.push(store, tmp_path) == {"uploaded": 4, "unchanged": 0}
-    assert set(store.objects) == {"state/derived/fii_dii_cash.jsonl", "state/cache/screener/TCS.parquet", "public/meta.json", "public/fin/TCS.json"}
-    assert ss.push(store, tmp_path) == {"uploaded": 0, "unchanged": 4}
+    assert ss.push(store, tmp_path) == {"uploaded": 2, "unchanged": 0}
+    assert set(store.objects) == {ss.STATE_BUNDLE, ss.PUBLIC_BUNDLE}
+    assert set(ss._unbundle(store.objects[ss.STATE_BUNDLE])) == {"derived/fii_dii_cash.jsonl", "cache/screener/TCS.parquet"}
+    assert ss.push(store, tmp_path) == {"uploaded": 0, "unchanged": 2}  # bundles are deterministic
     (tmp_path / "public" / "meta.json").write_text('{"as_of": "2026-11-21"}')
-    assert ss.push(store, tmp_path)["uploaded"] == 1
+    assert ss.push(store, tmp_path) == {"uploaded": 1, "unchanged": 1}
+
+
+def test_unbundle_refuses_paths_outside_the_folder():
+    import gzip, io, tarfile
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as tar:
+        for name in ("../evil.txt", "/abs.txt", "ok/fine.txt"):
+            info = tarfile.TarInfo(name); info.size = 1
+            tar.addfile(info, io.BytesIO(b"x"))
+    assert set(ss._unbundle(gzip.compress(raw.getvalue()))) == {"ok/fine.txt"}
 
 
 def test_build_in_memory_pulls_state_builds_and_always_deletes_the_temp_folder(tmp_path):
@@ -43,7 +54,7 @@ def test_build_in_memory_pulls_state_builds_and_always_deletes_the_temp_folder(t
 
     out = ss.build_in_memory(store, run_build)
     assert out["pulled"] == 2 and not seen["root"].exists()
-    assert store.objects["public/meta.json"] == b'{"as_of": "2026-11-22"}'
+    assert ss.load_public(store)["meta"] == b'{"as_of": "2026-11-22"}'
 
     def boom(root):
         seen["root2"] = root
@@ -76,7 +87,7 @@ def test_migrate_refuses_to_delete_when_a_file_does_not_verify(tmp_path):
 
     class Lossy(ss.MemoryStore):
         def put(self, key, body):
-            super().put(key, body[:-1] if key.endswith("meta.json") else body)
+            super().put(key, body if key == ss.STATE_BUNDLE else ss._bundle_bytes_dropping(body, "public/meta.json"))
 
     out = io.StringIO()
     assert ss.migrate(Lossy(), tmp_path, delete_local=True, out=out) == 1

@@ -170,51 +170,109 @@ def _local_files(root: Path) -> Iterator[tuple[str, Path]]:
                     yield path.relative_to(root).as_posix(), path
 
 
+STATE_BUNDLE, PUBLIC_BUNDLE = STATE + "bundle.tar.gz", PUBLIC + "bundle.tar.gz"
+"""Two objects instead of ~6,500: reading thousands of small files from the bucket
+one by one took minutes, a single compressed bundle takes seconds."""
+
+
+def _bundle(root: Path, tops: tuple[str, ...]) -> bytes:
+    """A deterministic tar.gz of the files under `tops` (paths relative to `root`)."""
+    import gzip
+    import io
+    import tarfile
+
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        for rel, path in _local_files(root):
+            if rel.split("/", 1)[0] not in tops:
+                continue
+            body = path.read_bytes()
+            info = tarfile.TarInfo(rel)
+            info.size, info.mtime, info.mode = len(body), 0, 0o644
+            tar.addfile(info, io.BytesIO(body))
+    return gzip.compress(raw.getvalue(), compresslevel=6, mtime=0)
+
+
+def _unbundle(blob: bytes) -> dict[str, bytes]:
+    """rel path -> bytes; refuses absolute paths and '..' (a bundle can never write outside the folder)."""
+    import io
+    import tarfile
+
+    out = {}
+    with tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz") as tar:
+        for m in tar.getmembers():
+            if not m.isfile() or m.name.startswith("/") or ".." in m.name.split("/"):
+                continue
+            f = tar.extractfile(m)
+            if f is not None:
+                out[m.name] = f.read()
+    return out
+
+
+def _bundle_bytes_dropping(blob: bytes, rel: str) -> bytes:  # for tests: a bundle with one file missing
+    import gzip
+    import io
+    import tarfile
+
+    files = {k: v for k, v in _unbundle(blob).items() if k != rel}
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as tar:
+        for name, body in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            tar.addfile(info, io.BytesIO(body))
+    return gzip.compress(raw.getvalue())
+
+
+def _get_or_none(store: Store, key: str) -> bytes | None:
+    try:
+        return store.get(key) if key in store.listing(key) else None
+    except Exception:
+        return None
+
+
 def pull_state(store: Store, root: Path) -> int:
-    """Copy `state/` from the bucket into `root` (a temporary folder). Returns files copied."""
-    n = 0
-    for key in store.listing(STATE):
-        target = root / key[len(STATE):]
+    """Unpack `state/bundle.tar.gz` from the bucket into `root` (a temporary folder). Returns files."""
+    blob = _get_or_none(store, STATE_BUNDLE)
+    if blob is None:
+        return 0
+    files = _unbundle(blob)
+    for rel, body in files.items():
+        target = root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(store.get(key))
-        n += 1
-    return n
+        target.write_bytes(body)
+    return len(files)
 
 
 def push(store: Store, root: Path) -> dict[str, int]:
-    """Upload what changed under `root` to the bucket; public files to public/, the rest to state/."""
-    held = {**store.listing(STATE), **store.listing(PUBLIC)}
+    """Upload the state and public bundles if they changed."""
+    held = {**store.listing(STATE_BUNDLE), **store.listing(PUBLIC_BUNDLE)}
     sent = same = 0
-    for rel, path in _local_files(root):
-        body = path.read_bytes()
-        key = _key_for(rel)
-        if held.get(key, (None, None))[1] == md5(body):
+    for key, tops in ((STATE_BUNDLE, STATE_DIRS), (PUBLIC_BUNDLE, ("public",))):
+        blob = _bundle(root, tops)
+        if held.get(key, (None, None))[1] == md5(blob):
             same += 1
             continue
-        store.put(key, body)
+        store.put(key, blob)
         sent += 1
     return {"uploaded": sent, "unchanged": same}
 
 
 def verify(store: Store, root: Path) -> list[str]:
-    """Keys whose bucket copy is missing or differs from the local file (empty list = all good)."""
-    held = {**store.listing(STATE), **store.listing(PUBLIC)}
-    bad = []
-    for rel, path in _local_files(root):
-        size, tag = held.get(_key_for(rel), (-1, ""))
-        body = path.read_bytes()
-        if size != len(body) or tag != md5(body):
-            bad.append(rel)
-    return bad
+    """Local files missing from, or different in, the bucket bundles (empty = all good)."""
+    inside: dict[str, bytes] = {}
+    for key in (STATE_BUNDLE, PUBLIC_BUNDLE):
+        blob = _get_or_none(store, key)
+        if blob is not None:
+            inside.update(_unbundle(blob))
+    return [rel for rel, path in _local_files(root) if md5(inside.get(rel, b"\0missing")) != md5(path.read_bytes())]
 
 
 def load_public(store: Store) -> dict[str, bytes]:
-    """Every public file, into memory: name (without .json) -> bytes."""
-    out = {}
-    for key in store.listing(PUBLIC):
-        if key.endswith(".json"):
-            out[key[len(PUBLIC):-len(".json")]] = store.get(key)
-    return out
+    """Every public file, into memory: name (without public/ and .json) -> bytes."""
+    blob = _get_or_none(store, PUBLIC_BUNDLE)
+    files = _unbundle(blob) if blob else {}
+    return {rel[len("public/"):-len(".json")]: body for rel, body in files.items() if rel.endswith(".json")}
 
 
 @contextlib.contextmanager
