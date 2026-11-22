@@ -84,8 +84,9 @@ def test_migrate_refuses_to_delete_when_a_file_does_not_verify(tmp_path):
 
 
 def test_configured_needs_both_keys(monkeypatch):
+    for v in ("MM_B2_KEY_ID", "MM_B2_APP_KEY", "MM_STORE_APP_KEY"):
+        monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("MM_STORE_KEY_ID", "id")
-    monkeypatch.delenv("MM_STORE_APP_KEY", raising=False)
     assert not ss.configured()
     monkeypatch.setenv("MM_STORE_APP_KEY", "secret")
     cfg = ss.config_from_env()
@@ -115,3 +116,14 @@ def test_bucket_store_writes_only_under_insidemarket():
         with pytest.raises(ss.ForbiddenKey):
             ss.BucketStore(ss.StoreConfig(bucket="eulerdata", endpoint_url="x", prefix=bad), client=s3)
     assert len(s3.calls) == 2  # nothing outside insidemarket/ was ever sent
+
+
+def test_falls_back_to_the_bucket_key_in_env(monkeypatch):
+    for v in ("MM_STORE_KEY_ID", "MM_STORE_APP_KEY"):
+        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("MM_B2_KEY_ID", "b2id")
+    monkeypatch.setenv("MM_B2_APP_KEY", "b2secret")
+    assert ss.configured() and ss._keys() == ("b2id", "b2secret")
+    monkeypatch.setenv("MM_STORE_KEY_ID", "sid")
+    monkeypatch.setenv("MM_STORE_APP_KEY", "ssecret")
+    assert ss._keys() == ("sid", "ssecret")

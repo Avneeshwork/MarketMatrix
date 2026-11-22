@@ -15,13 +15,13 @@ then push back only the files that changed, and the public files.
 
 Settings, from the environment only (the owner puts them in `.env`):
 
-    MM_STORE_KEY_ID, MM_STORE_APP_KEY   a read-write key limited to that folder
+    MM_STORE_KEY_ID, MM_STORE_APP_KEY   a read-write key for that folder; unset, the
+                                         MM_B2_* key already in .env is used
     MM_STORE_BUCKET                      default eulerdata
     MM_STORE_PREFIX                      default insidemarket/
     MM_STORE_ENDPOINT                    default https://s3.us-west-004.backblazeb2.com
 
-The EulerLab read key (MM_B2_*) is never used to write. Until MM_STORE_* is
-set, the old behaviour (files under data/) continues, with a warning.
+Writes and deletes are refused outside insidemarket/ whichever key is used.
 """
 
 from __future__ import annotations
@@ -69,15 +69,24 @@ class StoreConfig:
     prefix: str = "insidemarket/"
 
 
+def _keys() -> tuple[str, str]:
+    """MM_STORE_* if set; otherwise the bucket key already in .env (MM_B2_*), as the owner chose on
+    2026-11-22. That key can write the whole bucket, so every write and delete goes through `guard`."""
+    kid, app = os.environ.get("MM_STORE_KEY_ID", "").strip(), os.environ.get("MM_STORE_APP_KEY", "").strip()
+    if kid and app:
+        return kid, app
+    return os.environ.get("MM_B2_KEY_ID", "").strip(), os.environ.get("MM_B2_APP_KEY", "").strip()
+
+
 def configured() -> bool:
-    return bool(os.environ.get("MM_STORE_KEY_ID", "").strip() and os.environ.get("MM_STORE_APP_KEY", "").strip())
+    return all(_keys())
 
 
 def config_from_env() -> StoreConfig:
     prefix = os.environ.get("MM_STORE_PREFIX", "insidemarket/").strip().strip("/")
     return StoreConfig(
         bucket=os.environ.get("MM_STORE_BUCKET", "").strip() or "eulerdata",
-        endpoint_url=os.environ.get("MM_STORE_ENDPOINT", "").strip() or "https://s3.us-west-004.backblazeb2.com",
+        endpoint_url=os.environ.get("MM_STORE_ENDPOINT", "").strip() or os.environ.get("MM_B2_ENDPOINT", "").strip() or "https://s3.us-west-004.backblazeb2.com",
         prefix=prefix + "/" if prefix else "",
     )
 
@@ -97,8 +106,8 @@ class BucketStore:
         self._s3 = boto3.client(
             "s3",
             endpoint_url=self.config.endpoint_url,
-            aws_access_key_id=os.environ["MM_STORE_KEY_ID"].strip(),
-            aws_secret_access_key=os.environ["MM_STORE_APP_KEY"].strip(),
+            aws_access_key_id=_keys()[0],
+            aws_secret_access_key=_keys()[1],
             config=Config(connect_timeout=10, read_timeout=60, retries={"max_attempts": 5, "mode": "standard"}),
         )
 

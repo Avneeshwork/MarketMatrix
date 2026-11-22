@@ -67,6 +67,17 @@ def store_mode() -> bool:
     return statestore.configured()
 
 
+def bucket_ready() -> bool:
+    """True once the bucket folder holds a published build (public/meta.json)."""
+    from mmengine import statestore
+
+    try:
+        return bool(statestore.BucketStore().listing(statestore.PUBLIC + "meta.json"))
+    except Exception as exc:
+        print(f"bucket check failed ({type(exc).__name__}); serving data/")
+        return False
+
+
 def reload_public() -> int:
     """Load every public file from the bucket into memory; returns how many."""
     from mmengine import statestore
@@ -265,7 +276,11 @@ def main() -> int:
     from mmengine.env import load_env
 
     load_env()
-    if store_mode():
+    if store_mode() and not bucket_ready():
+        print("The private folder eulerdata/insidemarket/ is still empty: serving data/ on this Mac until ./run.sh --migrate has run.")
+        if args.build:
+            run_build(None)
+    elif store_mode():
         if args.build:
             from mmengine import statestore
 
@@ -276,7 +291,8 @@ def main() -> int:
     else:
         from mmengine import statestore
 
-        print(statestore.WARNING)
+        if not store_mode():
+            print(statestore.WARNING)
         if args.build:
             run_build(None)
     if not (MOCKUP / "index.html").exists():
