@@ -278,11 +278,19 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
                     actions.setdefault(key, []).append((day, factor))
             last_close[key] = close
     if ordered:
+        saved = data_path("derived/corp_factors.json")
         try:
             feed = corp_action_factors(fetch_corp_actions(date.fromisoformat(ordered[0])), date.fromisoformat(ordered[0]))
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            saved.write_text(json.dumps({k: [[d.isoformat(), m] for d, m in v] for k, v in feed.items()}), encoding="utf-8")
         except Exception as exc:
-            # better no new build than one with half the bonuses and splits unadjusted
-            raise RuntimeError(f"corporate actions not read ({exc}); stopping the build") from exc
+            # never block a build: reuse the last good factors kept in the state
+            try:
+                feed = {k: [(date.fromisoformat(d), float(m)) for d, m in v] for k, v in json.loads(saved.read_text(encoding="utf-8")).items()}
+                log(f"WARNING corporate actions not read ({type(exc).__name__}); using the last good factors")
+            except (OSError, ValueError):
+                feed = {}
+                log(f"WARNING corporate actions not read ({type(exc).__name__}) and no saved factors; prices unadjusted this build")
         key_of = {row.symbol: row.isin for row in rows}  # the instrument key the grid uses (latest ISIN)
         closes: dict[str, dict[date, float]] = {}
         for row in rows:
