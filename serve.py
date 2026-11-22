@@ -243,7 +243,7 @@ def run_build(root: Path | None) -> None:
         env["MM_DATA_DIR"] = str(root)
     el = Path(env.get("MM_EULERLAB_HOME", str(Path.home() / "EulerLab"))).expanduser() / ".venv" / "bin" / "python"
     if el.exists():
-        for tool in ("sync_fundamentals.py", "first_seen.py"):
+        for tool in ("sync_fundamentals.py",):
             done = subprocess.run([str(el), str(ROOT / "tools" / tool)], env=env, cwd=ROOT)
             if done.returncode:
                 print(f"{tool} failed; building with the last copy")

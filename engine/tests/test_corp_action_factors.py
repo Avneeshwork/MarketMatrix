@@ -1,0 +1,43 @@
+from datetime import date
+
+import numpy as np
+
+from mmengine import market_context
+from mmengine.build_site import corp_action_factors
+from mmengine.features.panel import PanelRow
+
+HDFC = {"isin": "INE040A01034", "symbol": "HDFCBANK", "exDate": "26-Aug-2025", "subject": "Bonus 1:1", "faceVal": "1", "series": "EQ"}
+
+
+def test_hdfc_bonus_one_to_one_doubles_units():
+    f = corp_action_factors([HDFC, dict(HDFC)], since=date(2024, 10, 1))  # the feed repeats rows; counted once
+    assert f == {"INE040A01034": [(date(2025, 8, 26), 2.0)]}
+
+
+def test_split_one_to_five_and_bonus_plus_split_same_day():
+    rows = [
+        {"isin": "INE745G01035", "symbol": "MCX", "exDate": "02-Jan-2026", "faceVal": "2", "series": "EQ",
+         "subject": "Face Value Split (Sub-Division) - From Rs 10/- Per Share To Rs 2/- Per Share"},
+        {"isin": "INE296A01032", "symbol": "BAJFINANCE", "exDate": "16-Jun-2025", "faceVal": "1", "series": "EQ", "subject": "Bonus 4:1"},
+        {"isin": "INE296A01032", "symbol": "BAJFINANCE", "exDate": "16-Jun-2025", "faceVal": "1", "series": "EQ",
+         "subject": "Face Value Split (Sub-Division) - From Rs 2/- Per Share To Re 1/- Per Share"},
+    ]
+    f = corp_action_factors(rows, since=date(2024, 10, 1))
+    assert f["INE745G01035"] == [(date(2026, 1, 2), 5.0)]
+    assert f["INE296A01032"] == [(date(2025, 6, 16), 10.0)]
+
+
+def test_dividend_and_old_events_give_no_factor():
+    rows = [{"isin": "X1", "symbol": "X", "exDate": "01-Jul-2025", "subject": "Dividend - Rs 5 Per Share", "series": "EQ"},
+            {"isin": "X2", "symbol": "Y", "exDate": "01-Jul-2020", "subject": "Bonus 1:1", "series": "EQ"}]
+    assert corp_action_factors(rows, since=date(2024, 10, 1)) == {}
+
+
+def test_grid_divides_closes_before_the_ex_date():
+    days = [date(2025, 8, 22), date(2025, 8, 25), date(2025, 8, 26), date(2025, 8, 28)]
+    closes = [1964.6, 1964.1, 973.4, 957.8]
+    rows = [PanelRow(day=d, symbol="HDFCBANK", close=c, volume=1.0, turnover=1.0, isin="INE040A01034") for d, c in zip(days, closes)]
+    grid = market_context.price_grid(rows, {"INE040A01034": [(date(2025, 8, 26), 2.0)]})
+    col = grid.close[:, 0]
+    assert np.allclose(col, [982.3, 982.05, 973.4, 957.8])
+    assert max(abs(col[i + 1] / col[i] - 1) for i in range(3)) < 0.02  # no fake 50% drop left

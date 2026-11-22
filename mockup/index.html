@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-frAp7PTfTarvDKOB8qyEtcdufZtfy7Ijgu584EZaNxo='; connect-src 'self'; style-src 'sha256-fkRm9tEREN7DRzhSDJdBkS12hKTwHD1YOMtKUfKEZk0=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ezpXIcqY1iRjawCcKorunDomrg3FmiYjejBr9Z2kmKg='; connect-src 'self'; style-src 'sha256-fkRm9tEREN7DRzhSDJdBkS12hKTwHD1YOMtKUfKEZk0=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -1053,60 +1053,61 @@ function viewStocks() {
 }
 
 
-/* ---------- estimated results calendar (from when past results appeared in our own data) ---------- */
+/* ---------- results calendar: board meetings announced on NSE (no estimates) ---------- */
 const CAL = {rows: null, p: null, note: ''};
 function loadCal() {
   if (CAL.rows) return Promise.resolve(CAL.rows);
   if (!REAL) { CAL.rows = []; return Promise.resolve(CAL.rows); }
-  return CAL.p || (CAL.p = Promise.all([getJSON('/v1/calendar.json'), loadCo()]).then(([j]) => { CAL.rows = (j && j.available && j.rows) || []; CAL.note = (j && j.note) || ''; CAL.by = Object.fromEntries(CAL.rows.map(r => [r.s, r])); return CAL.rows; }));
+  return CAL.p || (CAL.p = Promise.all([getJSON('/v1/calendar.json'), loadCo()]).then(([j]) => { CAL.rows = (j && j.available && j.rows) || []; CAL.note = (j && j.note) || ''; CAL.by = {}; CAL.rows.forEach(r => { if (r.status === 'upcoming' && !CAL.by[r.s]) CAL.by[r.s] = r; }); return CAL.rows; }));
 }
-const quarterNext = q => { let [y, m] = q.split('-').map(Number); m += 3; if (m > 12) { m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; };
-const nextSeason = (rows, q) => rows.filter(r => r.q === q).reduce((m, r) => !m || r.from < m ? r.from : m, '');
-const QLAB = q => { const [y, m] = q.split('-'); return MONTHS[+m - 1] + ' ' + y; };
-const winText = r => { const a = new Date(r.from + 'T00:00:00Z'), b = new Date(r.to + 'T00:00:00Z'), same = a.getUTCMonth() === b.getUTCMonth();
-  return `${a.getUTCDate()}${same ? '' : ' ' + MONTHS[a.getUTCMonth()]} – ${b.getUTCDate()} ${MONTHS[b.getUTCMonth()]}${b.getUTCFullYear() !== new Date().getUTCFullYear() ? ' ' + b.getUTCFullYear() : ''}`; };
+const dayLong = iso => dlabel(Date.parse(iso + 'T00:00:00Z'), true);
+const STATUS = {upcoming: 'Upcoming', reported: 'Reported', held: 'Meeting held'};
 const calRows = () => (CAL.rows || []).map(r => ({...r, row: SCR_ALL && realRow(r.s)})).filter(r => r.row);
-const TODAY_ISO = () => (REAL && REAL.meta && REAL.meta.as_of) || new Date().toISOString().slice(0, 10);
+const TODAY_ISO = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 function homeCalCard() {
-  return `<section class="card c7" id="results" data-upd-note="Estimated from past reporting dates"><div class="card-h"><h2>Results season</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
+  return `<section class="card c7" id="results"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
 }
 function drawHomeCal() {
   const box = $('#calHome'); if (!box) return;
   if (!REAL) { box.innerHTML = '<p class="muted">Needs the nightly data build.</p>'; return; }
   loadCal().then(() => {
     if (!$('#calHome')) return;
-    const t = TODAY_ISO(), end = new Date(Date.parse(t + 'T00:00:00Z') + 14 * 864e5).toISOString().slice(0, 10);
-    const rows = calRows().filter(r => r.to >= t), soon = rows.filter(r => r.from <= end), big = a => -(a.row.mcap || 0);
-    let pick = soon.sort((a, b) => big(a) - big(b)).slice(0, 8), head = pick.length ? `<p class="muted" style="margin:0 0 8px">Still to report ${QLAB(pick[0].q)}-quarter results, expected in the next two weeks. ${nextSeason(rows, quarterNext(pick[0].q)) ? `${QLAB(quarterNext(pick[0].q))}-quarter results follow from about ${dlabel(Date.parse(nextSeason(rows, quarterNext(pick[0].q)) + 'T00:00:00Z'), true)}.` : ''}</p>` : '';
-    if (!pick.length && rows.length) { const first = rows.reduce((m, r) => r.from < m ? r.from : m, rows[0].from); head = `<p class="muted" style="margin:0 0 8px">No results expected in the next two weeks. ${QLAB(rows[0].q)}-quarter results are expected from about ${dlabel(Date.parse(first + 'T00:00:00Z'), true)}.</p>`; pick = rows.filter(r => r.row.mcap).sort((a, b) => big(a) - big(b)).slice(0, 8).sort((a, b) => a.from.localeCompare(b.from)); }
-    box.innerHTML = head + (pick.length ? `<ul class="cal">${pick.map(r => `<li><span class="day">${r.due ? (r.stale ? 'May have reported' : 'Any day') : winText(r)}</span><span class="co"><a href="${coHref(r.row)}">${esc(r.row.name)}</a></span><span class="pill flat">${QLAB(r.q)} qtr</span></li>`).join('')}</ul>` : '<p class="muted">No estimates yet.</p>');
+    const t = TODAY_ISO(), wk = new Date(Date.parse(t + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10), big = r => -(r.row.mcap || 0);
+    const up = calRows().filter(r => r.status === 'upcoming' && r.day <= wk).sort((a, b) => big(a) - big(b)).slice(0, 8);
+    const done = calRows().filter(r => r.status === 'reported').sort((a, b) => big(a) - big(b)).slice(0, 4);
+    const li = r => `<li><span class="day">${r.status === 'upcoming' ? dayLong(r.day) : STATUS[r.status]}</span><span class="co"><a href="${coHref(r.row)}">${esc(r.row.name)}</a></span><span class="pill flat">NSE</span></li>`;
+    const later = calRows().filter(r => r.status === 'upcoming' && r.day > wk).sort((a, b) => a.day.localeCompare(b.day))[0];
+    box.innerHTML = (up.length ? `<ul class="cal">${up.map(li).join('')}</ul>` : `<p class="muted" style="margin:0 0 8px">No results meetings announced on NSE for the next 7 days.${later ? ` Next: ${esc(later.row.name)} on ${dayLong(later.day)}.` : ''}</p>`)
+      + (done.length ? `<h3 class="h3" style="margin-top:12px">Reported this week</h3><ul class="cal">${done.map(li).join('')}</ul>` : '')
+      + `<p class="credit">Board meetings announced on NSE to approve financial results.</p>`;
   });
   const a = $('#calAll'); if (a) a.onclick = () => { state.mTab = 'results'; };
 }
-const calState = {week: '', sec: '', n50: false, n: 40};
+const calState = {week: '', sec: '', n50: false, st: '', n: 40};
 function marketCalCard() {
-  return REAL ? `<section class="card c12" id="calFull" data-upd-note="Estimated from past reporting dates"><div class="card-h"><h2>Results calendar</h2></div><div id="calBox"><div class="skel" style="height:160px"></div></div></section>` : '';
+  return REAL ? `<section class="card c12" id="calFull"><div class="card-h"><h2>Results calendar</h2><span class="muted" style="font-size:12px">Board meetings announced on NSE</span></div><div id="calBox"><div class="skel" style="height:160px"></div></div></section>` : '';
 }
 function drawMarketCal() {
   const box = $('#calBox'); if (!box) return;
   loadCal().then(() => {
     if (!$('#calBox')) return;
-    const t = TODAY_ISO(), all = calRows(), monday = iso => { const d = new Date(iso + 'T00:00:00Z'), k = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); };
-    const live = all.filter(r => r.to >= t), weeks = [...new Set(live.map(r => monday(r.from < t ? t : r.from)))].sort().slice(0, 10);
-    const secs = [...new Set(live.map(r => r.row.sector).filter(Boolean))].sort();
-    let rows = live.filter(r => (!calState.week || (calState.week === 'due' ? r.due : monday(r.from < t ? t : r.from) === calState.week)) && (!calState.sec || r.row.sector === calState.sec) && (!calState.n50 || r.row.n50));
-    rows.sort((a, b) => a.from.localeCompare(b.from) || (b.row.mcap || 0) - (a.row.mcap || 0));
+    const all = calRows(), monday = iso => { const d = new Date(iso + 'T00:00:00Z'), k = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - k); return d.toISOString().slice(0, 10); };
+    const weeks = [...new Set(all.map(r => monday(r.day)))].sort();
+    const secs = [...new Set(all.map(r => r.row.sector).filter(Boolean))].sort();
+    const rows = all.filter(r => (!calState.week || monday(r.day) === calState.week) && (!calState.sec || r.row.sector === calState.sec) && (!calState.n50 || r.row.n50) && (!calState.st || r.status === calState.st))
+      .sort((a, b) => a.day.localeCompare(b.day) || (b.row.mcap || 0) - (a.row.mcap || 0));
     const wk = w => { const d = new Date(w + 'T00:00:00Z'); return 'Week of ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; };
-    box.innerHTML = `<div class="calf">${segBtns('cw', [['', 'All'], ...(live.some(r => r.due) ? [['due', 'Due now']] : []), ...weeks.map(w => [w, wk(w)])], calState.week)}
+    box.innerHTML = all.length ? `<div class="calf">${segBtns('cw', [['', 'All weeks'], ...weeks.map(w => [w, wk(w)])], calState.week)}${segBtns('cs', [['', 'All'], ['upcoming', 'Upcoming'], ['reported', 'Reported']], calState.st)}
         <label class="calsel">Sector <select id="calSec"><option value="">All sectors</option>${secs.map(s => `<option${s === calState.sec ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
         <label class="toggle"><input type="checkbox" id="calN50"${calState.n50 ? ' checked' : ''}>Nifty 50 only</label></div>
-      <p class="muted" style="margin:8px 0">${fmt(rows.length, 0)} companies. Windows are estimated from when each company's past results appeared; "typical" means no history yet, so the usual 30–45 days after quarter end is shown.</p>
-      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Sector</th><th>Quarter</th><th>Expected</th><th>Basis</th></tr></thead><tbody>${rows.slice(0, calState.n).map(r => `<tr><td><a href="${coHref(r.row)}">${esc(r.row.name)}</a></td><td>${esc(r.row.sector || '—')}</td><td>${QLAB(r.q)}</td><td>${r.due ? (r.stale ? `Due any day <small class="muted">(may have reported; our copy is from ${dlabel(Date.parse(r.copied + 'T00:00:00Z'))})</small>` : 'Due any day') : winText(r)}</td><td>${r.basis === 'past' ? 'Own past dates' : 'Typical'}</td></tr>`).join('')}</tbody></table></div>
-      ${rows.length > calState.n ? `<button class="chip" id="calMore" style="margin-top:10px">Show ${fmt(Math.min(40, rows.length - calState.n), 0)} more</button>` : ''}`;
+      <p class="muted" style="margin:8px 0">${fmt(rows.length, 0)} companies</p>
+      <div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Sector</th><th>Board meeting</th><th>Purpose</th><th>Status</th><th>Announced</th></tr></thead><tbody>${rows.slice(0, calState.n).map(r => `<tr><td><a href="${coHref(r.row)}">${esc(r.row.name)}</a></td><td>${esc(r.row.sector || '—')}</td><td>${dayLong(r.day)}</td><td>${esc(r.purpose)}</td><td><span class="pill ${r.status === 'upcoming' ? 'acc' : r.status === 'reported' ? 'up' : 'flat'}">${STATUS[r.status]}</span></td><td>${r.exchange}, ${dayLong(r.announced)}</td></tr>`).join('')}</tbody></table></div>
+      ${rows.length > calState.n ? `<button class="chip" id="calMore" style="margin-top:10px">Show ${fmt(Math.min(40, rows.length - calState.n), 0)} more</button>` : ''}` : '<p class="muted">No results meetings announced on NSE right now.</p>';
     stackLabels(box);
     box.querySelectorAll('[data-cw]').forEach(b => b.onclick = () => { calState.week = b.dataset.cw; calState.n = 40; drawMarketCal(); });
-    $('#calSec').onchange = e => { calState.sec = e.target.value; calState.n = 40; drawMarketCal(); };
-    $('#calN50').onchange = e => { calState.n50 = e.target.checked; calState.n = 40; drawMarketCal(); };
+    box.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { calState.st = b.dataset.cs; calState.n = 40; drawMarketCal(); });
+    if ($('#calSec')) $('#calSec').onchange = e => { calState.sec = e.target.value; calState.n = 40; drawMarketCal(); };
+    if ($('#calN50')) $('#calN50').onchange = e => { calState.n50 = e.target.checked; calState.n = 40; drawMarketCal(); };
     if ($('#calMore')) $('#calMore').onclick = () => { calState.n += 40; drawMarketCal(); };
   });
 }
@@ -1251,7 +1252,7 @@ function viewCompanyReal(sym) {
       ['P/B', s.pb != null ? xx(s.pb) : bv ? xx(s.price / bv) : null], ['Book value', bv ? '₹' + fmt(bv, 0) : null], ['Dividend yield', s.dy != null ? fmt(s.dy, 2) + '%' : null], ['Face value', fv && fv.face_value != null ? '₹' + fmt(fv.face_value, 2) : c.fv != null ? '₹' + fmt(c.fv, 2) : null],
       ['ROE', c.roe != null ? fmt(c.roe, 1) + '%' : null], ['ROCE', c.roce != null ? fmt(c.roce, 1) + '%' : null], ['Debt / equity', c.de != null ? xx(c.de, 2) : null], ['Operating margin', c.opm != null ? fmt(c.opm, 1) + '%' : null],
       ['Sales growth, 3Y', c.g3 != null ? sgn(c.g3, 1, '%/yr') : null], ['Profit growth, 3Y', c.p3 != null ? sgn(c.p3, 1, '%/yr') : null], ['EPS (FY ' + (c.fy || '').slice(0, 4) + ')', c.eps != null ? '₹' + fmt(c.eps, 2) : null],
-      ['Next results', CAL.by && CAL.by[s.sym] ? (CAL.by[s.sym].due ? `${QLAB(CAL.by[s.sym].q)} qtr, due any day` : `expected around ${winText(CAL.by[s.sym])}`) : null], ['Turnover, 20-day median', s.to != null ? crs(s.to) : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null]].filter(m => m[1] != null);
+      ['Next results', CAL.by && CAL.by[s.sym] ? `${dayLong(CAL.by[s.sym].day)} <small class="muted">(board meeting announced on NSE)</small>` : null], ['Turnover, 20-day median', s.to != null ? crs(s.to) : null], ['Delivery', s.del != null ? fmt(s.del, 1) + '%' : null]].filter(m => m[1] != null);
     $('#coKey').innerHTML = M.map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('');
     $('#co52').innerHTML = pos != null ? `<div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>${s.off52 != null && s.off52 > -0.05 ? 'At its 52-week high.' : `${fmt(Math.abs(s.off52 ?? 0), 1)}% below its 52-week high.`}</div></div>` : '';
   };

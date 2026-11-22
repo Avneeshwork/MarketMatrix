@@ -182,6 +182,58 @@ def extend_cash(limit: int = CASH_SESSIONS) -> int:
     return added
 
 
+def corp_action_factors(rows: Iterable[Mapping[str, Any]], since: date) -> dict[str, list[tuple[date, float]]]:
+    """ISIN -> [(ex-date, factor)] for bonuses and splits from NSE's corporate-actions feed.
+
+    NSE's UDiFF bhavcopy does not always carry an adjusted previous close on the
+    ex-date (HDFC Bank's 1:1 bonus on 26 Aug 2025 shows the old close), so the
+    close-to-prev-close check alone misses real bonuses. The feed names them.
+    Duplicate rows (the feed repeats some) count once; a bonus and a split on
+    the same day (Bajaj Finance, 16 Jun 2025) multiply."""
+    from mmengine.corp_actions.parse import parse_rows
+
+    actions, _ = parse_rows([dict(r) for r in rows])
+    seen: set[tuple[str, date, str]] = set()
+    out: dict[str, list[tuple[date, float]]] = {}
+    for act in actions:
+        if act.ex_date < since:
+            continue
+        for comp in act.components:
+            mult = comp.bonus_split_multiplier
+            key = (act.isin, act.ex_date, comp.raw.lower())
+            if mult and mult > 0 and abs(mult - 1) > 1e-9 and key not in seen:
+                seen.add(key)
+                out.setdefault(act.isin, []).append((act.ex_date, mult))
+    merged: dict[str, list[tuple[date, float]]] = {}
+    for isin, events in out.items():
+        by_day: dict[date, float] = {}
+        for day, mult in events:
+            by_day[day] = by_day.get(day, 1.0) * mult
+        merged[isin] = sorted(by_day.items())
+    return merged
+
+
+def fetch_corp_actions(since: date) -> list[dict[str, Any]]:
+    """The yearly NSE corporate-actions files covering `since` onwards, read into memory."""
+    if not landing_reader.cloud_enabled():
+        return []
+    from mmengine import storage
+
+    store, config = storage.store_and_config()
+    keys = sorted(store.list_sizes(f"{config.prefix}corp_actions/"))
+    wanted = [k for k in keys if k.split("/")[-1][:4] >= str(since.year)]
+    rows: list[dict[str, Any]] = []
+    for key in wanted:
+        try:
+            data = json.loads(store.get(key))
+        except Exception as exc:  # one bad file costs its year's actions, logged
+            log(f"corporate actions {key}: not read ({type(exc).__name__})")
+            continue
+        if isinstance(data, list):
+            rows.extend(r for r in data if isinstance(r, dict))
+    return rows
+
+
 def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, list[tuple[date, float]]]]:
     """Panel rows for the last `limit` sessions, and split/bonus factors found
     where a day's previous close differs from the prior day's close."""
@@ -209,6 +261,16 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
                 if abs(factor - 1.0) > 0.02:  # a split, bonus or similar re-basing
                     actions.setdefault(key, []).append((day, factor))
             last_close[key] = close
+    if ordered:
+        try:
+            feed = corp_action_factors(fetch_corp_actions(date.fromisoformat(ordered[0])), date.fromisoformat(ordered[0]))
+        except Exception as exc:
+            log(f"corporate actions: not read ({type(exc).__name__}); using price-based detection only")
+            feed = {}
+        for isin, events in feed.items():
+            # the feed wins on its own ex-dates; price-based detections stay for anything it lacks
+            actions[isin] = sorted([e for e in actions.get(isin, []) if e[0] not in {d for d, _ in events}] + events)
+        log(f"corporate actions: {sum(len(v) for v in feed.values()):,} bonus/split events from NSE's feed")
     return rows, actions
 
 
@@ -440,7 +502,7 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
             rows_by = firms.get("rows", {}) if isinstance(firms, dict) else {}
             watch = news.watchlist({r["s"]: r["c"] for r in table}, rows_by, limit=NEWS_WATCH)
             old = _old("news")
-            fresh = news.build(watch, budget=NEWS_WATCH + 12, old=old)
+            fresh = news.build(watch, budget=NEWS_WATCH + 12, old=old, all_names={k: v["n"] for k, v in rows_by.items() if v.get("n")})
             return news.merge_last_good(fresh, old)
 
         nw = section("news", headlines)
@@ -454,9 +516,9 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
             if safe:
                 put(f"fin/{safe}", {"symbol": symbol, **page, "source": companies.SOURCE})
-        cal = section("results calendar", lambda: results_calendar.build(results_calendar.latest_quarters(pages), copy_dates=results_calendar.copy_dates()))
+        cal = section("results calendar", lambda: results_calendar.build(results_calendar.latest_quarters(pages), symbols={r["s"] for r in table}))
         if isinstance(cal, dict) and cal.get("available"):
-            log(f"results calendar: {len(cal['rows']):,} companies, {cal['dated']:,} from their own past dates, {cal['due']:,} due in the next two weeks")
+            log(f"results calendar: {cal['upcoming']:,} upcoming board meetings, {cal['reported']:,} reported this week (NSE announcements)")
         put("calendar", cal)
         for symbol, payload in stock_series(grid, table).items():
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
