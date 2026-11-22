@@ -26,3 +26,18 @@ GDELT asks for at most one request every 5 seconds. The build spaces requests 6 
 ## Open questions
 - Ask RBI and SEBI for permission to link to press releases; both would add useful official news.
 - Ask NSE Data & Analytics about displaying announcements, or link only to the company's own investor page.
+
+## Other free news APIs (checked 2026-11-22)
+
+Question from the owner: can we show news from Yahoo Finance or another free source?
+
+| Provider | Free plan on a public site? | Deciding text |
+|---|---|---|
+| Yahoo Finance | No. There is no official news API, and the `yfinance` library scrapes Yahoo's pages. | Terms: "you may not access or reuse the Services, or any portion thereof, for any commercial purpose"; API terms forbid deriving income. https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html |
+| Finnhub | No | "All plan listed on Finnhub website is strictly for personal use unless explicitly stated otherwise." https://finnhub.io/terms-of-service |
+| Marketaux | No | Licence "solely for your personal, non-commercial use." https://www.marketaux.com/tos |
+| NewsData.io | No | Free plan "For testing & personal projects"; API licence "for personal or internal business purposes"; attribution "Powered by NewsData.io API" required. https://newsdata.io/pricing , https://newsdata.io/terms |
+| NewsAPI.org | No | Developer plan "cannot be used in a staging or production environment (including internally)." https://newsapi.org/pricing |
+| GNews | Only while the site is non-commercial | Free plan "For trying the API and for non-commercial projects"; "A commercial project requires a paid plan for as long as it uses GNews API." Content cut to 250 characters, 100 requests a day. https://gnews.io/pricing , https://gnews.io/terms |
+
+The only free option is GNews, and only while InsideMarket earns nothing: no ads, no subscriptions, no sponsorships. Its articles stay the publishers' property, so we would show the headline, the source name and a link, never the text. The day the site earns money, it needs GNews's paid plan. The GNews account and API key must be created by the owner and kept in `.env`.
