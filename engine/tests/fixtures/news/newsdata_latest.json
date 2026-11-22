@@ -1,0 +1,6 @@
+{"status": "success", "totalResults": 4, "results": [
+ {"article_id": "a1", "title": "Sensex  climbs 400 points as banks rally", "link": "https://example.com/markets/sensex-climbs", "description": "long text we never keep", "content": "ONLY AVAILABLE IN PAID PLANS", "pubDate": "2026-11-21 10:30:00", "source_id": "examplenews", "source_name": "Example News", "duplicate": false},
+ {"article_id": "a2", "title": "Sensex climbs 400 points as banks rally!", "link": "https://other.example.org/sensex", "pubDate": "2026-11-21 09:00:00", "source_id": "other", "source_name": "Other Daily", "duplicate": false},
+ {"article_id": "a3", "title": "Nifty ends flat in a quiet session", "link": "https://example.com/nifty-flat", "pubDate": "2026-11-10 16:00:00", "source_id": "examplenews", "source_name": "Example News", "duplicate": false},
+ {"article_id": "a4", "title": "Rupee steady against dollar", "link": "https://example.com/rupee", "pubDate": "2026-11-20 12:00:00", "source_id": "examplenews", "source_name": "Example News", "duplicate": true}
+], "nextPage": null}

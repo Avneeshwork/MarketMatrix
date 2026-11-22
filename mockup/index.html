@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-J1kxSOoXP8dOr9Wb6PZLjWunbruVgbmdBNb1AU1SCsQ='; connect-src 'self'; style-src 'sha256-+F1EP6urr6/cuJWq+67mjAQoixwSoJIaIs7he6mKCwo=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s4GcuTni/bhb1iu3l8Iuxo78W0uJFoAAn8urQj1aCvI='; connect-src 'self'; style-src 'sha256-+F1EP6urr6/cuJWq+67mjAQoixwSoJIaIs7he6mKCwo=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -908,7 +908,7 @@ function viewHome() {
       <div class="card-h"><div><h2>Results calendar</h2><div class="sub">Quarterly results due next week</div></div></div>
       <ul class="cal">${cal.map(([d, n, ss]) => `<li><span class="day">${d}</span><span class="co">${ss.map(k => `<a href="#stock-${k}">${esc(BY[k].name)}</a>`).join(', ')} and others</span><span class="pill flat num">${n} companies</span></li>`).join('')}</ul>
     </section>`}
-    ${officialCard(6)}
+    ${officialCard(6)}${headlinesCard(3, 'c6')}
     <section class="card c5 cta-card">
       <h2>Do your own research</h2>
       <p class="muted" style="margin:0">Filter every stock by valuation, quality, growth and returns, or write your own rule like <code style="background:var(--sunk);padding:1px 5px;border-radius:4px">roe &gt; 18 and pe &lt; 25</code>.</p>
@@ -1111,6 +1111,18 @@ function drawNewsPulse() {
   const p = NEWS && NEWS.pulse, box = $('#npChart'); if (!box || !p || !p.available) return;
   barChart(box, p.days.map((d, i) => ({label: dlabel(Date.parse(d + 'T00:00:00Z')), v: p.volume[i], tone: p.tone[i], color: p.tone[i] == null ? '#B9C6DD' : p.tone[i] >= 0 ? '#2E8B6E' : '#C0612B'})), {dp: 0, h: 190, label: 'Daily news volume', tip: r => `<b>${fmt(r.v, 0)}</b> articles${r.tone != null ? `<br>Media tone ${sgn(r.tone, 2)}` : ''}`});
 }
+
+/* NewsData.io headlines: headline, source, date, link only; shown only when the build had a key */
+const ndCredit = () => `<a class="credit" href="https://newsdata.io" target="_blank" rel="noopener">Powered by NewsData.io</a>`;
+const headItem = i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">${esc(i.title)}</a><small>${esc(i.source || '')}${i.source ? ' · ' : ''}${dlabel(Date.parse(i.day + 'T00:00:00Z'), true)}</small></li>`;
+function headlinesCard(n = 10, cls = 'c6') {
+  const h = NEWS && NEWS.headlines; if (!h || !h.available || !(h.items || []).length) return '';
+  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div><ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul></section>`;
+}
+function companyHeadlines(sym) {
+  const h = NEWS && NEWS.headlines, list = h && h.available && h.companies && h.companies[sym];
+  return list && list.length ? `<section class="card c12 sec" id="s-news" data-t="News"><div class="card-h"><h2>In the news</h2>${ndCredit()}</div><ul class="newslist">${list.slice(0, 5).map(headItem).join('')}</ul></section>` : '';
+}
 function companyNewsLine(sym) {
   const c = NEWS && NEWS.companies && NEWS.companies[sym]; if (!c) return '';
   const [week, usual, tn] = c;
@@ -1187,6 +1199,7 @@ function viewCompanyReal(sym) {
     <section class="card c12 sec" id="s-chart" data-t="Chart"><div class="card-h"><h2>Price chart</h2>
       <div class="seg" role="group" aria-label="Period">${[['1M', 21], ['6M', 125], ['1Y', 250], ['All', 1250]].map(([l, d]) => `<button data-cd="${d}" aria-pressed="${d === 250}">${l}</button>`).join('')}</div></div>
       <div id="coRet"></div><div id="coChart"><div class="skel" style="height:240px"></div></div></section>
+    ${companyHeadlines(s.sym)}
     <div id="coMore" style="display:contents"><section class="card c12"><div class="skel" style="height:180px"></div></section></div>
     <section class="card c12 sec" id="s-peers" data-t="Peers" data-upd="px"><div class="card-h"><h2>Peers</h2>${c.ind ? `<span class="muted" style="font-size:12px">${esc(c.ind)}</span>` : ''}</div>
       ${peers.length ? `<div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Price</th><th>Mcap (₹ cr)</th><th>P/E</th><th>P/B</th><th>ROE %</th><th>Div yield %</th><th>1Y %</th></tr></thead><tbody>${peerRows.map(p => `<tr${p === s ? ' class="me"' : ''}><td><a href="${coHref(p)}">${esc(p.name)}</a></td><td>${fmt(p.price)}</td><td>${na(p.mcap, 0)}</td><td>${na(p.pe, 1)}</td><td>${na(p.pb, 1)}</td><td>${na(p.roe, 1)}</td><td>${na(p.dy, 2)}</td><td class="${tone(p.r1y)}">${sgn(p.r1y, 1)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No listed peers in the same industry.</p>'}</section>
@@ -1506,7 +1519,7 @@ function viewMarket() {
       ${rangeBar('Price / earnings (P/E)', ...VAL.pe.slice(0, 3), VAL.pe[3], 1)}${rangeBar('Price / book (P/B)', ...VAL.pb.slice(0, 3), VAL.pb[3], 2)}${rangeBar('Dividend yield', ...VAL.dy.slice(0, 3), VAL.dy[3], 2, '%')}</section>
     <section class="card c6"><div class="card-h"><div><h2>FII and DII, month by month</h2><div class="sub">Net cash-market flows, ₹ crore, last 12 months</div></div><div class="keys"><span><i style="background:#2B5CA6"></i>FII</span><span><i style="background:#D7A64A"></i>DII</span></div></div><div id="mMon"></div></section>
     ${EX}
-    ${officialCard(10)}${pulseNewsCard()}${trendingCard()}${marketCalCard()}
+    ${headlinesCard(10)}${officialCard(10)}${pulseNewsCard()}${trendingCard()}${marketCalCard()}
   </div>
   <p class="facts">${REAL ? 'Index, breadth, VIX, valuation and flow numbers come from NSE end-of-day files.' : `Breadth charts in this mockup are worked out from the ${STOCKS.length} sample stocks. The live site uses every NSE stock. All numbers are sample data.`}</p>`;
   const trend = d => multiChart($('#mTrend'), [{name: 'Nifty 50', vals: nif.p, color: '#24272B'}, {name: '50-day average', vals: A.ma50, color: '#2B5CA6', w: 1.4}, {name: '200-day average', vals: A.ma200, color: '#C0612B', w: 1.4}], d, {label: 'Nifty 50 with moving averages'});
@@ -1527,7 +1540,7 @@ const MGROUPS = [['trend', 'Trend'], ['breadth', 'Breadth'], ['money', 'Money fl
 function mGroupOf(sec) {
   const t = ((sec.querySelector('h2') || {}).textContent || '').toLowerCase();
   if (/results calendar/.test(t)) return 'results';
-  if (/news/.test(t)) return 'news';
+  if (/news|headlines/.test(t)) return 'news';
   if (/moving average|index returns/.test(t)) return 'trend';
   if (/200-day|advance-decline|52-week|participation/.test(t)) return 'breadth';
   if (/fii|who is long|delivery/.test(t)) return 'money';

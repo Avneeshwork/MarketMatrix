@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from pathlib import Path
 
@@ -129,3 +130,45 @@ def test_trending_lists_only_rises_and_stale_names_go_first(tmp_path):
     g.cache['timelinevolraw|"Old" sourcecountry:india'] = {"day": "2026-11-08", "points": [["2026-11-01", 1.0]]}
     news.entities_news(g, {"OLD": "Old", "NEW": "New"})
     assert len(asked) == 1 and "New" in asked[0]  # never-asked name first; yesterday's answer reused
+
+
+def test_parse_newsdata_keeps_headline_source_link_only_last_7_days():
+    items = news.parse_newsdata((FIX / "newsdata_latest.json").read_bytes(), today=date(2026, 11, 22))
+    assert [i["title"] for i in items] == ["Sensex climbs 400 points as banks rally", "Sensex climbs 400 points as banks rally!"]
+    assert set(items[0]) == {"title", "source", "url", "day"} and items[0]["source"] == "Example News"
+
+
+def test_newsdata_error_answer_is_an_error():
+    import pytest
+    with pytest.raises(news.FetchError):
+        news.parse_newsdata(b'{"status": "error", "results": {"message": "API key invalid"}}', today=date(2026, 11, 22))
+
+
+def test_dedupe_across_sources():
+    items = news.parse_newsdata((FIX / "newsdata_latest.json").read_bytes(), today=date(2026, 11, 22))
+    assert len(news.dedupe(items)) == 1
+    assert news.dedupe(items, seen={news._norm("Sensex climbs 400 points as banks rally")}) == []
+
+
+def test_headlines_hidden_without_key_and_key_never_in_payload():
+    out = news.headlines({"RELIANCE": "Reliance Industries"}, None, key="")
+    assert out["available"] is False and out["items"] == []
+    asked = []
+
+    def get(params, key):
+        asked.append((dict(params), key))
+        return (FIX / "newsdata_latest.json").read_bytes()
+
+    out = news.headlines({"RELIANCE": "Reliance Industries"}, None, today=date(2026, 11, 22), key="SECRET123", get=get)
+    assert out["available"] and len(out["items"]) == 1 and out["companies"]["RELIANCE"]
+    assert "SECRET123" not in json.dumps(out) and all("apikey" not in p for p, _ in asked)
+    assert asked[0][0]["country"] == "in" and asked[0][0]["category"] == "business" and asked[0][0]["q"] == "sensex OR nifty"
+    assert out["credits_used"] == 3  # market, market without q (fewer than 10), one company
+
+
+def test_failed_fetch_keeps_last_good_headlines():
+    def get(params, key):
+        raise news.FetchError(500, "down")
+    old = {"items": [{"title": "Old", "url": "https://x", "source": "X", "day": "2026-11-20"}], "companies": {}}
+    out = news.headlines({}, old, today=date(2026, 11, 22), key="k", get=get)
+    assert out["items"] == old["items"] and out["errors"]

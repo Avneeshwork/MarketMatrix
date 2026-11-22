@@ -41,3 +41,19 @@ Question from the owner: can we show news from Yahoo Finance or another free sou
 | GNews | Only while the site is non-commercial | Free plan "For trying the API and for non-commercial projects"; "A commercial project requires a paid plan for as long as it uses GNews API." Content cut to 250 characters, 100 requests a day. https://gnews.io/pricing , https://gnews.io/terms |
 
 The only free option is GNews, and only while InsideMarket earns nothing: no ads, no subscriptions, no sponsorships. Its articles stay the publishers' property, so we would show the headline, the source name and a link, never the text. The day the site earns money, it needs GNews's paid plan. The GNews account and API key must be created by the owner and kept in `.env`.
+
+## NewsData.io headlines (owner's choice, 2026-11-22)
+
+Built so it runs only when `NEWSDATA_API_KEY` is set in `.env`; with no key the
+cards stay hidden. Each night the build asks `/api/1/latest` (country `in`,
+language `en`, category `business`, query "sensex OR nifty") and then one
+title query for each of the 30 largest companies: about 32 of the 200 free
+credits. It keeps only the headline, source name, date and link, from the last
+7 days, removes repeats, and shows "Powered by NewsData.io" on every list as
+their terms require. The key travels in the `X-ACCESS-KEY` header and is never
+written to a URL, a log line or the public JSON.
+
+Caution, from their own pages on 2026-11-22: the free plan is "For testing &
+personal projects" and the API licence is "for personal or internal business
+purposes" (https://newsdata.io/pricing , https://newsdata.io/terms). A public,
+ad-supported site would need a paid plan.

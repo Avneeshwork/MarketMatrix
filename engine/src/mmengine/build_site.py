@@ -439,13 +439,15 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
         def headlines() -> dict[str, Any]:
             rows_by = firms.get("rows", {}) if isinstance(firms, dict) else {}
             watch = news.watchlist({r["s"]: r["c"] for r in table}, rows_by, limit=NEWS_WATCH)
-            fresh = news.build(watch, budget=NEWS_WATCH + 12)
-            return news.merge_last_good(fresh, _old("news"))
+            old = _old("news")
+            fresh = news.build(watch, budget=NEWS_WATCH + 12, old=old)
+            return news.merge_last_good(fresh, old)
 
         nw = section("news", headlines)
         if isinstance(nw, dict) and "official" in nw:
             log(f"news: PIB {len(nw['official'].get('items', []))}, pulse {'ok' if nw['pulse'].get('available') else 'none'}, "
-                f"trending {len(nw['trending'].get('items', []))}, companies {len(nw.get('companies', {}))}, GDELT failures {nw.get('gdelt_failed', 0)}")
+                f"trending {len(nw['trending'].get('items', []))}, companies {len(nw.get('companies', {}))}, GDELT failures {nw.get('gdelt_failed', 0)}, "
+                f"NewsData {len(nw.get('headlines', {}).get('items', []))} market + {len(nw.get('headlines', {}).get('companies', {}))} companies ({nw.get('headlines', {}).get('reason') or str(nw.get('headlines', {}).get('credits_used', 0)) + ' credits'})")
             put("news", nw)
         log(f"company pages: {len(pages):,} ({sum(1 for p in pages.values() if 'quarters' in p):,} with quarterly results)")
         for symbol, page in pages.items():

@@ -22,6 +22,7 @@ copy, so the site never goes blank because a source was slow.
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 import urllib.error
@@ -132,6 +133,107 @@ def update_pib(fetch: Fetch = http_get, store: Path = PIB_STORE, today: date | N
 def official(items: Sequence[Mapping[str, str]], limit: int = 12) -> dict[str, Any]:
     rows = [{"title": i["title"], "url": i["url"], "day": i["day"], "source": "PIB"} for i in items[:limit]]
     return {"available": bool(rows), "items": rows, "credit": "Source: PIB, Government of India"}
+
+
+
+# ---------- NewsData.io headlines (only when the owner has put NEWSDATA_API_KEY in .env) ----------
+# The key goes in the X-ACCESS-KEY header, never in a URL, a log line or the public JSON.
+# Only headline, source name, date and link are kept; never description or content.
+NEWSDATA_URL = "https://newsdata.io/api/1/latest"
+NEWSDATA_CREDIT = {"text": "Powered by NewsData.io", "url": "https://newsdata.io"}
+NEWSDATA_KEEP_DAYS = 7
+
+
+def newsdata_key() -> str:
+    return os.environ.get("NEWSDATA_API_KEY", "").strip()
+
+
+def newsdata_get(params: Mapping[str, str], key: str, *, timeout: float = 25.0) -> bytes:
+    url = NEWSDATA_URL + "?" + urllib.parse.urlencode(params)
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "X-ACCESS-KEY": key})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.read()
+    except urllib.error.HTTPError as exc:
+        text = exc.read(300).decode("utf-8", "replace")
+        raise FetchError(exc.code, text.replace(key, "***")) from None
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise FetchError(None, type(exc).__name__) from None
+
+
+def parse_newsdata(body: bytes, today: date, keep_days: int = NEWSDATA_KEEP_DAYS) -> list[dict[str, str]]:
+    """[{title, source, url, day}] from a /latest answer, last `keep_days` days only."""
+    data = json.loads(body.decode("utf-8", "replace") or "{}")
+    if data.get("status") != "success":
+        raise FetchError(200, str((data.get("results") or {}).get("message") if isinstance(data.get("results"), dict) else data)[:200])
+    oldest = (today - timedelta(days=keep_days)).isoformat()
+    out = []
+    for a in data.get("results") or []:
+        title, link, day = " ".join(str(a.get("title") or "").split()), str(a.get("link") or ""), str(a.get("pubDate") or "")[:10]
+        if not title or not link.startswith("http") or a.get("duplicate") is True or day < oldest:
+            continue
+        out.append({"title": title, "source": str(a.get("source_name") or a.get("source_id") or ""), "url": link, "day": day})
+    return out
+
+
+def _norm(title: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", title.lower())[:80]
+
+
+def dedupe(items: Iterable[Mapping[str, str]], seen: set[str] | None = None, limit: int = 10) -> list[dict[str, str]]:
+    """Drop repeats by link or near-identical headline, newest first."""
+    seen = set() if seen is None else seen
+    out = []
+    for i in sorted(items, key=lambda x: x.get("day", ""), reverse=True):
+        k1, k2 = i["url"], _norm(i["title"])
+        if k1 in seen or k2 in seen:
+            continue
+        seen.update((k1, k2))
+        out.append(dict(i))
+        if len(out) >= limit:
+            break
+    return out
+
+
+def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today: date | None = None, key: str | None = None,
+              get: Callable[[Mapping[str, str], str], bytes] = newsdata_get, budget: int = 40, avoid: Iterable[str] = ()) -> dict[str, Any]:
+    """Market headlines and up to 5 per watched company. About 32 credits a night of the free 200."""
+    today = today or date.today()
+    key = newsdata_key() if key is None else key
+    if not key:
+        return {"available": False, "reason": "no NewsData.io key", "items": [], "companies": {}}
+    errors: list[str] = []
+    spent = 0
+
+    def ask(params: Mapping[str, str]) -> list[dict[str, str]] | None:
+        nonlocal spent
+        if spent >= budget:
+            return None
+        spent += 1
+        try:
+            return parse_newsdata(get({**params, "language": "en", "country": "in", "removeduplicate": "1", "size": "10"}, key), today)
+        except Exception as exc:
+            errors.append(str(exc)[:200])
+            return None
+
+    oldest = (today - timedelta(days=NEWSDATA_KEEP_DAYS)).isoformat()
+    prev = dict(old or {})
+    market = ask({"category": "business", "q": "sensex OR nifty"})
+    if market is not None and len(market) < 10:
+        more = ask({"category": "business"})
+        market = market + (more or [])
+    seen = {_norm(t) for t in avoid}
+    items = dedupe(market, seen, 10) if market else [i for i in (prev.get("items") or []) if i.get("day", "") >= oldest]
+    companies: dict[str, list[dict[str, str]]] = {}
+    old_co = prev.get("companies") or {}
+    for sym, name in watch.items():
+        got = ask({"qInTitle": f'"{name}"'})
+        keep = [i for i in old_co.get(sym, []) if i.get("day", "") >= oldest]
+        merged = dedupe((got or []) + keep, set(), 5)
+        if merged:
+            companies[sym] = merged
+    return {"available": bool(items) or bool(companies), "items": items, "companies": companies, "credit": NEWSDATA_CREDIT,
+            "credits_used": spent, "errors": errors[:3]}
 
 
 # ---------- GDELT ----------
@@ -277,7 +379,7 @@ def short_name(name: str) -> str:
     return re.sub(r"\s+(Ltd\.?|Limited|Corporation|Corp\.?|Company|Co\.?)$", "", name.strip(), flags=re.I)
 
 
-def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | None = None, budget: int = 60) -> dict[str, Any]:
+def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | None = None, budget: int = 60, old: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """The whole news payload. `names` are the companies to watch (symbol -> name), most important first."""
     items = update_pib(fetch, today=today)
     g = Gdelt(fetch, budget=budget, today=today)
@@ -289,7 +391,9 @@ def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | No
     for r in trend:
         r["tone"] = per[r["symbol"]][2]
     g.save()
+    heads = headlines({sym: short_name(n) for sym, n in names.items()}, (old or {}).get("headlines"), today=today, avoid=[i["title"] for i in items])
     return {
+        "headlines": heads,
         "official": official(items),
         "pulse": pl,
         "trending": {"available": bool(trend), "items": trend, "credit": GDELT_CREDIT},
