@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wCL6fWWhPvx5y6XrrVofRUnc3UYGVP8XJek3Hm1+U8I='; connect-src 'self'; style-src 'sha256-fkRm9tEREN7DRzhSDJdBkS12hKTwHD1YOMtKUfKEZk0=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JJrrF409TG0rb2s17iMZ2NbmnSZFRtz8rYMo9QI3SBk='; connect-src 'self'; style-src 'sha256-ZYuHC4HQpMFPz8QOqgpjIFqMWQoOgEhBdPAZIE051Zs=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -471,6 +471,8 @@ a.credit{margin:0}
 @media (min-width:1024px){.newswrap{grid-template-columns:5fr 7fr}.newswrap.one{grid-template-columns:1fr}}
 @media (max-width:1023px){.newswrap .right{order:-1}}
 .newslist li[hidden]{display:none}
+
+.cal2{display:grid;gap:8px 28px}@media (min-width:860px){.cal2{grid-template-columns:1fr 1fr}}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="InsideMarket home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>InsideMarket</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -927,13 +929,13 @@ function viewHome() {
       <div class="card-h"><div><h2>Results calendar</h2><div class="sub">Quarterly results due next week</div></div></div>
       <ul class="cal">${cal.map(([d, n, ss]) => `<li><span class="day">${d}</span><span class="co">${ss.map(k => `<a href="#stock-${k}">${esc(BY[k].name)}</a>`).join(', ')} and others</span><span class="pill flat num">${n} companies</span></li>`).join('')}</ul>
     </section>`}
-    ${newsWrap([officialCard(6)], headlinesCard(3))}
-    <section class="card c5 cta-card">
+    ${REAL ? '' : `    <section class="card c5 cta-card">
       <h2>Do your own research</h2>
       <p class="muted" style="margin:0">Filter every stock by valuation, quality, growth and returns, or write your own rule like <code style="background:var(--sunk);padding:1px 5px;border-radius:4px">roe &gt; 18 and pe &lt; 25</code>.</p>
       <ul><li>Choose every filter yourself</li><li>Sort by any column</li><li>Open any company for its results, peers and shareholding</li></ul>
       <div><a class="btn" href="#stocks">Open the stock screener</a></div>
-    </section>
+    </section>`}
+    ${newsWrap([officialCard(6)], headlinesCard(3))}
   </div>`;
   lineChart($('#idxChart'), ix.p, state.idxDays, {label: ix.name + ' price', neutral: false});
   app.querySelectorAll('[data-idx]').forEach(b => b.onclick = () => { state.idx = b.dataset.idx; viewHome(); });
@@ -1065,7 +1067,7 @@ const STATUS = {upcoming: 'Upcoming', reported: 'Reported', held: 'Meeting held'
 const calRows = () => (CAL.rows || []).map(r => ({...r, row: SCR_ALL && realRow(r.s)})).filter(r => r.row);
 const TODAY_ISO = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 function homeCalCard() {
-  return `<section class="card c7" id="results" data-upd="px"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
+  return `<section class="card c12" id="results" data-upd="px"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
 }
 function drawHomeCal() {
   const box = $('#calHome'); if (!box) return;
@@ -1075,10 +1077,10 @@ function drawHomeCal() {
     const t = TODAY_ISO(), wk = new Date(Date.parse(t + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10), big = r => -(r.row.mcap || 0);
     const up = calRows().filter(r => r.status === 'upcoming' && r.day <= wk).sort((a, b) => big(a) - big(b)).slice(0, 8);
     const done = calRows().filter(r => r.status === 'reported').sort((a, b) => big(a) - big(b)).slice(0, 4);
-    const li = r => `<li><span class="day">${r.status === 'upcoming' ? dayLong(r.day) : STATUS[r.status]}</span><span class="co"><a href="${coHref(r.row)}">${esc(r.row.name)}</a></span><span class="pill flat">NSE</span></li>`;
+    const li = r => `<li><span class="day">${dayLong(r.day)}</span><span class="co"><a href="${coHref(r.row)}">${esc(r.row.name)}</a></span><span class="pill ${r.status === 'upcoming' ? 'acc' : r.status === 'reported' ? 'up' : 'flat'}">${r.status === 'upcoming' ? 'NSE' : STATUS[r.status]}</span></li>`;
     const later = calRows().filter(r => r.status === 'upcoming' && r.day > wk).sort((a, b) => a.day.localeCompare(b.day))[0];
-    box.innerHTML = (up.length ? `<ul class="cal">${up.map(li).join('')}</ul>` : `<p class="muted" style="margin:0 0 8px">No results meetings announced on NSE for the next 7 days.${later ? ` Next: ${esc(later.row.name)} on ${dayLong(later.day)}.` : ''}</p>`)
-      + (done.length ? `<h3 class="h3" style="margin-top:12px">Reported this week</h3><ul class="cal">${done.map(li).join('')}</ul>` : '')
+    box.innerHTML = `<div class="cal2"><div><h3 class="h3">Coming up</h3>${up.length ? `<ul class="cal">${up.map(li).join('')}</ul>` : `<p class="muted" style="margin:0 0 8px">No results meetings announced on NSE for the next 7 days.${later ? ` Next: ${esc(later.row.name)} on ${dayLong(later.day)}.` : ''}</p>`}</div>`
+      + (done.length ? `<div><h3 class="h3">Reported this week</h3><ul class="cal">${done.map(li).join('')}</ul></div>` : '') + '</div>'
       + `<p class="credit">Board meetings announced on NSE to approve financial results.</p>`;
   });
   const a = $('#calAll'); if (a) a.onclick = () => { state.mTab = 'results'; };

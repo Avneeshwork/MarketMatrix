@@ -442,13 +442,13 @@ function viewHome() {
       <div class="card-h"><div><h2>Results calendar</h2><div class="sub">Quarterly results due next week</div></div></div>
       <ul class="cal">${cal.map(([d, n, ss]) => `<li><span class="day">${d}</span><span class="co">${ss.map(k => `<a href="#stock-${k}">${esc(BY[k].name)}</a>`).join(', ')} and others</span><span class="pill flat num">${n} companies</span></li>`).join('')}</ul>
     </section>`}
-    ${newsWrap([officialCard(6)], headlinesCard(3))}
-    <section class="card c5 cta-card">
+    ${REAL ? '' : `    <section class="card c5 cta-card">
       <h2>Do your own research</h2>
       <p class="muted" style="margin:0">Filter every stock by valuation, quality, growth and returns, or write your own rule like <code style="background:var(--sunk);padding:1px 5px;border-radius:4px">roe &gt; 18 and pe &lt; 25</code>.</p>
       <ul><li>Choose every filter yourself</li><li>Sort by any column</li><li>Open any company for its results, peers and shareholding</li></ul>
       <div><a class="btn" href="#stocks">Open the stock screener</a></div>
-    </section>
+    </section>`}
+    ${newsWrap([officialCard(6)], headlinesCard(3))}
   </div>`;
   lineChart($('#idxChart'), ix.p, state.idxDays, {label: ix.name + ' price', neutral: false});
   app.querySelectorAll('[data-idx]').forEach(b => b.onclick = () => { state.idx = b.dataset.idx; viewHome(); });
@@ -580,7 +580,7 @@ const STATUS = {upcoming: 'Upcoming', reported: 'Reported', held: 'Meeting held'
 const calRows = () => (CAL.rows || []).map(r => ({...r, row: SCR_ALL && realRow(r.s)})).filter(r => r.row);
 const TODAY_ISO = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 function homeCalCard() {
-  return `<section class="card c7" id="results" data-upd="px"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
+  return `<section class="card c12" id="results" data-upd="px"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
 }
 function drawHomeCal() {
   const box = $('#calHome'); if (!box) return;
@@ -590,10 +590,10 @@ function drawHomeCal() {
     const t = TODAY_ISO(), wk = new Date(Date.parse(t + 'T00:00:00Z') + 7 * 864e5).toISOString().slice(0, 10), big = r => -(r.row.mcap || 0);
     const up = calRows().filter(r => r.status === 'upcoming' && r.day <= wk).sort((a, b) => big(a) - big(b)).slice(0, 8);
     const done = calRows().filter(r => r.status === 'reported').sort((a, b) => big(a) - big(b)).slice(0, 4);
-    const li = r => `<li><span class="day">${r.status === 'upcoming' ? dayLong(r.day) : STATUS[r.status]}</span><span class="co"><a href="${coHref(r.row)}">${esc(r.row.name)}</a></span><span class="pill flat">NSE</span></li>`;
+    const li = r => `<li><span class="day">${dayLong(r.day)}</span><span class="co"><a href="${coHref(r.row)}">${esc(r.row.name)}</a></span><span class="pill ${r.status === 'upcoming' ? 'acc' : r.status === 'reported' ? 'up' : 'flat'}">${r.status === 'upcoming' ? 'NSE' : STATUS[r.status]}</span></li>`;
     const later = calRows().filter(r => r.status === 'upcoming' && r.day > wk).sort((a, b) => a.day.localeCompare(b.day))[0];
-    box.innerHTML = (up.length ? `<ul class="cal">${up.map(li).join('')}</ul>` : `<p class="muted" style="margin:0 0 8px">No results meetings announced on NSE for the next 7 days.${later ? ` Next: ${esc(later.row.name)} on ${dayLong(later.day)}.` : ''}</p>`)
-      + (done.length ? `<h3 class="h3" style="margin-top:12px">Reported this week</h3><ul class="cal">${done.map(li).join('')}</ul>` : '')
+    box.innerHTML = `<div class="cal2"><div><h3 class="h3">Coming up</h3>${up.length ? `<ul class="cal">${up.map(li).join('')}</ul>` : `<p class="muted" style="margin:0 0 8px">No results meetings announced on NSE for the next 7 days.${later ? ` Next: ${esc(later.row.name)} on ${dayLong(later.day)}.` : ''}</p>`}</div>`
+      + (done.length ? `<div><h3 class="h3">Reported this week</h3><ul class="cal">${done.map(li).join('')}</ul></div>` : '') + '</div>'
       + `<p class="credit">Board meetings announced on NSE to approve financial results.</p>`;
   });
   const a = $('#calAll'); if (a) a.onclick = () => { state.mTab = 'results'; };
