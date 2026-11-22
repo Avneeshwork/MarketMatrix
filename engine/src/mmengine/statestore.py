@@ -108,7 +108,7 @@ class BucketStore:
             endpoint_url=self.config.endpoint_url,
             aws_access_key_id=_keys()[0],
             aws_secret_access_key=_keys()[1],
-            config=Config(connect_timeout=10, read_timeout=60, retries={"max_attempts": 5, "mode": "standard"}),
+            config=Config(connect_timeout=15, read_timeout=300, retries={"max_attempts": 6, "mode": "standard"}),
         )
 
     # every key lives under the store's own folder, e.g. eulerdata/insidemarket/
@@ -225,10 +225,20 @@ def _bundle_bytes_dropping(blob: bytes, rel: str) -> bytes:  # for tests: a bund
 
 
 def _get_or_none(store: Store, key: str) -> bytes | None:
-    try:
-        return store.get(key) if key in store.listing(key) else None
-    except Exception:
+    """The object, or None only when it does not exist. A failed read raises (after retries):
+    an empty answer must never be mistaken for "nothing there", or a build would start from
+    scratch and the site would serve empty pages."""
+    if key not in store.listing(key):
         return None
+    last: Exception | None = None
+    for attempt in range(4):
+        try:
+            return store.get(key)
+        except Exception as exc:  # slow links time out on the bigger bundle
+            last = exc
+            import time
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"could not read {key} from the bucket: {type(last).__name__}")
 
 
 def pull_state(store: Store, root: Path) -> int:

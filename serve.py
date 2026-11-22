@@ -83,6 +83,8 @@ def reload_public() -> int:
     from mmengine import statestore
 
     files = statestore.load_public(statestore.BucketStore())
+    if not files:
+        raise RuntimeError("the public bundle came back empty; keeping what is served now")
     with MEM_LOCK:
         MEM.clear()
         MEM.update(files)

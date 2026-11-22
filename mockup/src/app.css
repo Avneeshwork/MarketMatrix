@@ -501,3 +501,4 @@ td.addable{cursor:copy}td.addable:hover{outline:2px solid var(--accent);outline-
   table.legs2 td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--muted)}
   table.legs2 select,table.legs2 input[type=number]{max-width:100%;width:100%}
 }
+@media (max-width:760px){table.legs2 tr{grid-template-columns:repeat(3,minmax(0,1fr))}table.legs2 td[data-l="Expiry"]{grid-column:span 2}}
