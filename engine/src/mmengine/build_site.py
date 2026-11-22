@@ -454,9 +454,9 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")
             if safe:
                 put(f"fin/{safe}", {"symbol": symbol, **page, "source": companies.SOURCE})
-        cal = section("results calendar", lambda: results_calendar.build(results_calendar.latest_quarters(pages)))
+        cal = section("results calendar", lambda: results_calendar.build(results_calendar.latest_quarters(pages), copy_dates=results_calendar.copy_dates()))
         if isinstance(cal, dict) and cal.get("available"):
-            log(f"results calendar: {len(cal['rows']):,} companies, {cal['dated']:,} from their own past dates")
+            log(f"results calendar: {len(cal['rows']):,} companies, {cal['dated']:,} from their own past dates, {cal['due']:,} due in the next two weeks")
         put("calendar", cal)
         for symbol, payload in stock_series(grid, table).items():
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")

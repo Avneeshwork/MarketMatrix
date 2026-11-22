@@ -24,6 +24,8 @@ from mmengine.paths import data_path
 FIRST_SEEN = data_path("cache/screener/_first_seen.json")
 MIN_WIDTH = 5  # days; a window narrower than this is widened around its middle
 NOTE = "Estimated from past reporting dates, not a confirmed date."
+DUE_SPAN = 14  # days over which a company past its usual window is expected
+STALE_DAYS = 3  # a copy older than this may predate the results
 
 
 def quarter_after(q: date) -> date:
@@ -32,6 +34,12 @@ def quarter_after(q: date) -> date:
     y = q.year + (m - 1) // 12
     m = (m - 1) % 12 + 1
     return date(y, m, calendar.monthrange(y, m)[1])
+
+
+def last_quarter_end(today: date) -> date:
+    """The most recent quarter end strictly before `today`."""
+    q = date(today.year, ((today.month - 1) // 3) * 3 + 1, 1) - timedelta(days=1)
+    return q
 
 
 def deadline_days(q: date) -> int:
@@ -71,27 +79,49 @@ def window(next_q: date, past: list[tuple[int, int, bool]]) -> tuple[date, date,
     return next_q + timedelta(days=lo), next_q + timedelta(days=hi), basis
 
 
-def build(latest: Mapping[str, str], first_seen: Mapping[str, Mapping[str, list[str]]] | None = None, today: date | None = None) -> dict[str, Any]:
-    """`latest`: symbol -> latest quarter end held (YYYY-MM-DD or YYYY-MM)."""
+def build(latest: Mapping[str, str], first_seen: Mapping[str, Mapping[str, list[str]]] | None = None, today: date | None = None,
+          copy_dates: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """`latest`: symbol -> latest quarter end held (YYYY-MM-DD or YYYY-MM).
+    `copy_dates`: symbol -> date of the Screener copy that `latest` came from.
+
+    A company whose next quarter is past its deadline but missing from our copy
+    is a straggler, not overdue: it is due any day, in the next two weeks. If
+    our copy is more than a few days old it may simply have reported since, and
+    the row says so."""
     today = today or date.today()
     if first_seen is None:
         try:
             first_seen = json.loads(FIRST_SEEN.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             first_seen = {}
-    rows = []
+    copy_dates = copy_dates or {}
+    season = last_quarter_end(today)  # the quarter whose results are being (or were just) reported
+    rows, skipped = [], 0
     for sym, last in latest.items():
         y, m = int(last[:4]), int(last[5:7])
         last_q = date(y, m, calendar.monthrange(y, m)[1])
         next_q = quarter_after(last_q)
+        if next_q < season:
+            skipped += 1  # two or more quarters missing: a gap in our data, not a late filer
+            continue
         lo, hi, basis = window(next_q, lags(first_seen.get(sym, {})))
-        late = today > next_q + timedelta(days=deadline_days(next_q))
-        rows.append({"s": sym, "q": next_q.isoformat()[:7], "from": lo.isoformat(), "to": hi.isoformat(), "basis": basis, **({"late": True} if late else {})})
+        row: dict[str, Any] = {"s": sym, "q": next_q.isoformat()[:7], "basis": basis}
+        if hi < today:
+            # past its usual window and not in our copy: due now, spread over the coming fortnight
+            copied = copy_dates.get(sym)
+            stale = bool(copied) and (today - date.fromisoformat(copied)).days > STALE_DAYS
+            row.update({"from": (today + timedelta(days=1)).isoformat(), "to": (today + timedelta(days=DUE_SPAN)).isoformat(), "due": True,
+                        **({"stale": True, "copied": copied} if stale else {})})
+        else:
+            row.update({"from": max(lo, today).isoformat(), "to": hi.isoformat()})
+        rows.append(row)
     rows.sort(key=lambda r: (r["from"], r["s"]))
     return {
         "available": bool(rows),
         "rows": rows,
         "dated": sum(1 for r in rows if r["basis"] == "past"),
+        "due": sum(1 for r in rows if r.get("due")),
+        "skipped_old_data": skipped,
         "note": NOTE,
     }
 
@@ -107,6 +137,14 @@ def latest_quarters(pages: Mapping[str, Mapping[str, Any]]) -> dict[str, str]:
 
 
 def load_first_seen(path: Path = FIRST_SEEN) -> dict[str, Any]:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def copy_dates(path: Path = data_path("cache/screener/_fetched.json")) -> dict[str, str]:
+    """symbol -> fetch date of the Screener copy we hold (written by tools/sync_fundamentals.py)."""
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
