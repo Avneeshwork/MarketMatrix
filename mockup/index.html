@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jeUN+aWG1VhQ7sBnFyGtpV0r7If25cJ4cXe71DrAr8c='; connect-src 'self'; style-src 'sha256-CZpsdI4i2AxstvuIMJlWg9avqwRaXOc9OLX4l7BfGSw=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GlXYgfJFEf683AKUhH1BWlqvhiNKDSqVt0m0GnhXw8s='; connect-src 'self'; style-src 'sha256-4kW9hyvFfTpqkmSpMpkLIc5c7oJVxoss3hyuj0Oi2tU=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -82,8 +82,6 @@ h3{font-size:16px}
 .btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line-strong)}
 .btn.ghost:hover{background:var(--sunk)}
 .term{border:0;background:none;padding:0;text-transform:inherit;letter-spacing:inherit;cursor:help;border-bottom:1px dashed var(--faint);position:relative;font:inherit}
-.term::after{content:attr(data-tip);display:none;position:absolute;left:0;top:calc(100% + 8px);width:min(270px,70vw);padding:9px 11px;border-radius:8px;background:var(--ink);color:#fff;font:400 12.5px/1.45 var(--text);opacity:0;pointer-events:none;transition:opacity .12s;z-index:15;text-align:left}
-.term:hover::after,.term:focus-visible::after{opacity:1;display:block}
 .tbl-wrap{overflow:hidden;border:1px solid var(--line);border-radius:8px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{font-weight:600;color:var(--muted);font-size:12.5px;text-align:right;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line)}
@@ -301,7 +299,6 @@ footer p{margin:0;max-width:95ch}
 
 .sortable th{cursor:pointer;user-select:none}.sortable th:hover,.sortable th[aria-sort]{color:var(--ink)}
 .sortable th[aria-sort="ascending"]::after{content:" \2191"}.sortable th[aria-sort="descending"]::after{content:" \2193"}
-.regime .rg:last-child .term::after,.rg:nth-child(n+4) .term::after{left:auto;right:0}
 
 /* ---------- dynamic data ---------- */
 .live-btn{margin-left:auto;font-size:12.5px;font-weight:600;padding:3px 12px}
@@ -353,7 +350,7 @@ footer p{margin:0;max-width:95ch}
 /* lean pages: titles, numbers and pictures; the explanation stays behind the ⓘ terms */
 .card-h .sub,.page-h p,.facts,.note,.hero-text p,.cta-card p,.cta-card ul,.rg p{display:none}
 .upd{font-size:11px;color:var(--faint,#9aa0a6);font-weight:400}
-.gtip{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.5;border-radius:8px;padding:6px 10px;opacity:0;transition:opacity .08s;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.gtip{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font:400 12.5px/1.5 var(--text);text-align:left;letter-spacing:0;text-transform:none;border-radius:8px;padding:6px 10px;opacity:0;transition:opacity .08s;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .gtip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 .col{fill:transparent;cursor:crosshair}.col:hover{fill:rgba(36,39,43,.06)}
 .rrg .rrg-s{transition:opacity .15s;cursor:pointer}.rrg:hover .rrg-s{opacity:.22}.rrg .rrg-s:hover{opacity:1}
@@ -694,7 +691,7 @@ function spark(vals) {
 /* ---------- chart interaction, the feel of the EulerLab terminal chart ----------
    crosshair with price and date tags on the axes, drag to pan, pinch or ⌘/Ctrl-scroll
    to zoom, sideways trackpad scroll to pan, + / − / ⟲ buttons, double-click to reset. */
-const ZC = '<div class="zc" aria-label="Zoom"><button data-z="i" title="Zoom in">+</button><button data-z="o" title="Zoom out">−</button><button data-z="r" title="Reset">⟲</button></div>';
+const ZC = '<div class="zc" aria-label="Zoom"><button data-z="i" aria-label="Zoom in" data-tip="Zoom in">+</button><button data-z="o" aria-label="Zoom out" data-tip="Zoom out">−</button><button data-z="r" aria-label="Reset" data-tip="Reset">⟲</button></div>';
 function chartView(box, total, start, key, draw) {
   const v = box._v;
   if (!v || v.key !== key || v.total !== total) box._v = {key, total, a0: start, a: start, b: total};
@@ -979,7 +976,7 @@ function viewStocks() {
       <div class="card-h" style="margin-bottom:4px"><h3>Filters</h3><button class="chip" id="reset">Clear all</button></div>
       <div class="fgroup"><label class="flabel" for="fq">Name or symbol</label><input class="fsearch" id="fq" placeholder="e.g. Tata, INFY" value="${esc(scr.q)}"></div>
       ${R && !SECS.length ? `<div class="fgroup"><label class="toggle"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>` : `<div class="fgroup"><span class="flabel">Sector</span><div class="chips scroll">${SECS.map(s => `<button class="chip" data-sec="${esc(s)}" aria-pressed="${scr.sectors.has(s)}">${esc(s)}</button>`).join('')}</div></div>
-      <div class="fgroup"><span class="flabel">Company size (market cap)</span><div class="chips">${[['Large', '≥ ₹1 lakh cr'], ['Mid', '₹30k–1 lakh cr'], ['Small', '< ₹30k cr']].map(([c, t]) => `<button class="chip" data-cap="${c}" aria-pressed="${scr.caps.has(c)}" title="${t}">${c}</button>`).join('')}</div>
+      <div class="fgroup"><span class="flabel">Company size (market cap)</span><div class="chips">${[['Large', '≥ ₹1 lakh cr'], ['Mid', '₹30k–1 lakh cr'], ['Small', '< ₹30k cr']].map(([c, t]) => `<button class="chip" data-cap="${c}" aria-pressed="${scr.caps.has(c)}" data-tip="${t}">${c}</button>`).join('')}</div>
         <label class="toggle" style="margin-top:10px"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>`}
       <div class="fgroup"><span class="flabel">Ranges (leave blank to ignore)</span>
         ${RANGES.map(k => { const [lo, hi] = scr.ranges[k] || ['', '']; return `<div class="range"><label for="r-${k}-lo">${F[k][0]}</label><input id="r-${k}-lo" data-r="${k}" data-e="0" inputmode="decimal" placeholder="min" value="${lo}"><input id="r-${k}-hi" data-r="${k}" data-e="1" inputmode="decimal" placeholder="max" value="${hi}" aria-label="${F[k][0]} max"></div>`; }).join('')}
@@ -1954,12 +1951,12 @@ function optView(o) {
     const oiCell = (v, side, traded) => `<td class="oi ${side} ${traded ? '' : 'untraded'}"><i style="width:${((v || 0) / mx * 100).toFixed(1)}%"></i><span>${lakhC(v)}</span></td>`;
     box.innerHTML = card(`${fmt(rows.length, 0)} strikes${optState.range ? ` <span class="muted" style="font-weight:400;font-size:13px">of ${o.rows.length}</span>` : ''}`, `
       <div class="tbl-wrap"><table class="chain"><thead><tr><th colspan="${3 + act.length}" class="side c">Calls</th><th></th><th colspan="${3 + act.length}" class="side p">Puts</th></tr>
-      <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" title="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" title="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
+      <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
       <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : fmt(r.cIV * 100, 1)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${na(r.cP, 2)}</td>
         <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${na(r.pP, 2)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : fmt(r.pIV * 100, 1)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
       <div class="chain-k"><span><i class="itm"></i>In the money</span><span><i class="atm"></i>At the money</span>${o.real ? '<span class="untraded">Dimmed: no trade today, settlement price</span>' : ''}<span>OI in contracts (L = lakh)</span></div>`, 'c12',
       `<div class="chain-tools">${segBtns('og', GK.map(g => [g[0], g[1]]), '')}${rangeBtns}</div>`);
-    box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.title = GK.find(g => g[0] === b.dataset.og)[2]; b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
+    box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.dataset.tip = GK.find(g => g[0] === b.dataset.og)[2]; b.setAttribute('aria-label', b.dataset.tip); b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
   } else if (t === 'oi') {
     const rows = near(o.rows), tc = o.rows.reduce((a, r) => a + (r.cOI || 0), 0), tp = o.rows.reduce((a, r) => a + (r.pOI || 0), 0);
     const topC = [...o.rows].sort((a, b) => (b.cOI || 0) - (a.cOI || 0))[0], topP = [...o.rows].sort((a, b) => (b.pOI || 0) - (a.pOI || 0))[0];
@@ -2195,10 +2192,18 @@ function setLive(on) {
 window.addEventListener('hashchange', route);
 /* one tooltip for every chart element that carries data-tip */
 const GT = document.createElement('div'); GT.className = 'gtip'; GT.setAttribute('role', 'tooltip'); document.body.appendChild(GT);
-const tipAt = (e, el) => { GT.innerHTML = el.getAttribute('data-tip'); GT.style.opacity = 1; const w = GT.offsetWidth, h = GT.offsetHeight, x = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - w / 2)), y = e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14; GT.style.transform = `translate(${x}px,${y}px)`; };
-document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); else GT.style.opacity = 0; }, {passive: true});
-document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); });
-document.addEventListener('scroll', () => { GT.style.opacity = 0; }, {passive: true});
+let tipEl = null;
+const tipAt = (x0, y0, el) => { tipEl = el; GT.innerHTML = el.getAttribute('data-tip'); GT.style.opacity = 1; const w = GT.offsetWidth, h = GT.offsetHeight, x = Math.min(innerWidth - w - 8, Math.max(8, x0 - w / 2)), y = y0 - h - 14 < 8 ? y0 + 18 : y0 - h - 14; GT.style.transform = `translate(${x}px,${y}px)`; };
+const tipOff = () => { tipEl = null; GT.style.opacity = 0; };
+const tipOf = t => t && t.closest ? t.closest('[data-tip]') : null;
+/* mouse: follow the pointer; touch and pen: tap to open, tap again or anywhere else to close */
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const el = tipOf(e.target); if (el) tipAt(e.clientX, e.clientY, el); else if (tipEl) tipOff(); }, {passive: true});
+document.addEventListener('pointerdown', e => { const el = tipOf(e.target); if (!el) return tipOff(); if (e.pointerType !== 'mouse' && el === tipEl) return tipOff(); tipAt(e.clientX, e.clientY, el); });
+document.addEventListener('focusin', e => { const el = tipOf(e.target); if (el && el.classList.contains('term')) { const r = el.getBoundingClientRect(); tipAt(r.left + r.width / 2, r.top, el); } });
+document.addEventListener('focusout', e => { if (tipOf(e.target) === tipEl) tipOff(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tipOff(); });
+document.addEventListener('scroll', tipOff, {passive: true});
+window.addEventListener('hashchange', tipOff);
 function redrawCharts(root = document) { root.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._xy) xyChart(b, ...b._xy); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }); }
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => redrawCharts(), 150); });
 initSearch();

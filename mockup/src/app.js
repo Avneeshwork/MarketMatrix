@@ -219,7 +219,7 @@ function spark(vals) {
 /* ---------- chart interaction, the feel of the EulerLab terminal chart ----------
    crosshair with price and date tags on the axes, drag to pan, pinch or ⌘/Ctrl-scroll
    to zoom, sideways trackpad scroll to pan, + / − / ⟲ buttons, double-click to reset. */
-const ZC = '<div class="zc" aria-label="Zoom"><button data-z="i" title="Zoom in">+</button><button data-z="o" title="Zoom out">−</button><button data-z="r" title="Reset">⟲</button></div>';
+const ZC = '<div class="zc" aria-label="Zoom"><button data-z="i" aria-label="Zoom in" data-tip="Zoom in">+</button><button data-z="o" aria-label="Zoom out" data-tip="Zoom out">−</button><button data-z="r" aria-label="Reset" data-tip="Reset">⟲</button></div>';
 function chartView(box, total, start, key, draw) {
   const v = box._v;
   if (!v || v.key !== key || v.total !== total) box._v = {key, total, a0: start, a: start, b: total};
@@ -504,7 +504,7 @@ function viewStocks() {
       <div class="card-h" style="margin-bottom:4px"><h3>Filters</h3><button class="chip" id="reset">Clear all</button></div>
       <div class="fgroup"><label class="flabel" for="fq">Name or symbol</label><input class="fsearch" id="fq" placeholder="e.g. Tata, INFY" value="${esc(scr.q)}"></div>
       ${R && !SECS.length ? `<div class="fgroup"><label class="toggle"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>` : `<div class="fgroup"><span class="flabel">Sector</span><div class="chips scroll">${SECS.map(s => `<button class="chip" data-sec="${esc(s)}" aria-pressed="${scr.sectors.has(s)}">${esc(s)}</button>`).join('')}</div></div>
-      <div class="fgroup"><span class="flabel">Company size (market cap)</span><div class="chips">${[['Large', '≥ ₹1 lakh cr'], ['Mid', '₹30k–1 lakh cr'], ['Small', '< ₹30k cr']].map(([c, t]) => `<button class="chip" data-cap="${c}" aria-pressed="${scr.caps.has(c)}" title="${t}">${c}</button>`).join('')}</div>
+      <div class="fgroup"><span class="flabel">Company size (market cap)</span><div class="chips">${[['Large', '≥ ₹1 lakh cr'], ['Mid', '₹30k–1 lakh cr'], ['Small', '< ₹30k cr']].map(([c, t]) => `<button class="chip" data-cap="${c}" aria-pressed="${scr.caps.has(c)}" data-tip="${t}">${c}</button>`).join('')}</div>
         <label class="toggle" style="margin-top:10px"><input type="checkbox" id="fn50" ${scr.n50 ? 'checked' : ''}>Only Nifty 50 members</label></div>`}
       <div class="fgroup"><span class="flabel">Ranges (leave blank to ignore)</span>
         ${RANGES.map(k => { const [lo, hi] = scr.ranges[k] || ['', '']; return `<div class="range"><label for="r-${k}-lo">${F[k][0]}</label><input id="r-${k}-lo" data-r="${k}" data-e="0" inputmode="decimal" placeholder="min" value="${lo}"><input id="r-${k}-hi" data-r="${k}" data-e="1" inputmode="decimal" placeholder="max" value="${hi}" aria-label="${F[k][0]} max"></div>`; }).join('')}
@@ -1479,12 +1479,12 @@ function optView(o) {
     const oiCell = (v, side, traded) => `<td class="oi ${side} ${traded ? '' : 'untraded'}"><i style="width:${((v || 0) / mx * 100).toFixed(1)}%"></i><span>${lakhC(v)}</span></td>`;
     box.innerHTML = card(`${fmt(rows.length, 0)} strikes${optState.range ? ` <span class="muted" style="font-weight:400;font-size:13px">of ${o.rows.length}</span>` : ''}`, `
       <div class="tbl-wrap"><table class="chain"><thead><tr><th colspan="${3 + act.length}" class="side c">Calls</th><th></th><th colspan="${3 + act.length}" class="side p">Puts</th></tr>
-      <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" title="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" title="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
+      <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
       <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : fmt(r.cIV * 100, 1)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${na(r.cP, 2)}</td>
         <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${na(r.pP, 2)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : fmt(r.pIV * 100, 1)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
       <div class="chain-k"><span><i class="itm"></i>In the money</span><span><i class="atm"></i>At the money</span>${o.real ? '<span class="untraded">Dimmed: no trade today, settlement price</span>' : ''}<span>OI in contracts (L = lakh)</span></div>`, 'c12',
       `<div class="chain-tools">${segBtns('og', GK.map(g => [g[0], g[1]]), '')}${rangeBtns}</div>`);
-    box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.title = GK.find(g => g[0] === b.dataset.og)[2]; b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
+    box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.dataset.tip = GK.find(g => g[0] === b.dataset.og)[2]; b.setAttribute('aria-label', b.dataset.tip); b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
   } else if (t === 'oi') {
     const rows = near(o.rows), tc = o.rows.reduce((a, r) => a + (r.cOI || 0), 0), tp = o.rows.reduce((a, r) => a + (r.pOI || 0), 0);
     const topC = [...o.rows].sort((a, b) => (b.cOI || 0) - (a.cOI || 0))[0], topP = [...o.rows].sort((a, b) => (b.pOI || 0) - (a.pOI || 0))[0];
@@ -1720,10 +1720,18 @@ function setLive(on) {
 window.addEventListener('hashchange', route);
 /* one tooltip for every chart element that carries data-tip */
 const GT = document.createElement('div'); GT.className = 'gtip'; GT.setAttribute('role', 'tooltip'); document.body.appendChild(GT);
-const tipAt = (e, el) => { GT.innerHTML = el.getAttribute('data-tip'); GT.style.opacity = 1; const w = GT.offsetWidth, h = GT.offsetHeight, x = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - w / 2)), y = e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14; GT.style.transform = `translate(${x}px,${y}px)`; };
-document.addEventListener('pointermove', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); else GT.style.opacity = 0; }, {passive: true});
-document.addEventListener('pointerdown', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) tipAt(e, el); });
-document.addEventListener('scroll', () => { GT.style.opacity = 0; }, {passive: true});
+let tipEl = null;
+const tipAt = (x0, y0, el) => { tipEl = el; GT.innerHTML = el.getAttribute('data-tip'); GT.style.opacity = 1; const w = GT.offsetWidth, h = GT.offsetHeight, x = Math.min(innerWidth - w - 8, Math.max(8, x0 - w / 2)), y = y0 - h - 14 < 8 ? y0 + 18 : y0 - h - 14; GT.style.transform = `translate(${x}px,${y}px)`; };
+const tipOff = () => { tipEl = null; GT.style.opacity = 0; };
+const tipOf = t => t && t.closest ? t.closest('[data-tip]') : null;
+/* mouse: follow the pointer; touch and pen: tap to open, tap again or anywhere else to close */
+document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const el = tipOf(e.target); if (el) tipAt(e.clientX, e.clientY, el); else if (tipEl) tipOff(); }, {passive: true});
+document.addEventListener('pointerdown', e => { const el = tipOf(e.target); if (!el) return tipOff(); if (e.pointerType !== 'mouse' && el === tipEl) return tipOff(); tipAt(e.clientX, e.clientY, el); });
+document.addEventListener('focusin', e => { const el = tipOf(e.target); if (el && el.classList.contains('term')) { const r = el.getBoundingClientRect(); tipAt(r.left + r.width / 2, r.top, el); } });
+document.addEventListener('focusout', e => { if (tipOf(e.target) === tipEl) tipOff(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') tipOff(); });
+document.addEventListener('scroll', tipOff, {passive: true});
+window.addEventListener('hashchange', tipOff);
 function redrawCharts(root = document) { root.querySelectorAll('.chart-box').forEach(b => { if (!b.clientWidth) return; if (b._margs) multiChart(b, ...b._margs); else if (b._bargs) barChart(b, ...b._bargs); else if (b._xy) xyChart(b, ...b._xy); else if (b._rrg) rrgChart(b); else if (b._args) lineChart(b, ...b._args); else if (b._pay) payoffChart(b, ...b._pay); }); }
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => redrawCharts(), 150); });
 initSearch();

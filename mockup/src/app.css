@@ -82,8 +82,6 @@ h3{font-size:16px}
 .btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line-strong)}
 .btn.ghost:hover{background:var(--sunk)}
 .term{border:0;background:none;padding:0;text-transform:inherit;letter-spacing:inherit;cursor:help;border-bottom:1px dashed var(--faint);position:relative;font:inherit}
-.term::after{content:attr(data-tip);display:none;position:absolute;left:0;top:calc(100% + 8px);width:min(270px,70vw);padding:9px 11px;border-radius:8px;background:var(--ink);color:#fff;font:400 12.5px/1.45 var(--text);opacity:0;pointer-events:none;transition:opacity .12s;z-index:15;text-align:left}
-.term:hover::after,.term:focus-visible::after{opacity:1;display:block}
 .tbl-wrap{overflow:hidden;border:1px solid var(--line);border-radius:8px}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th{font-weight:600;color:var(--muted);font-size:12.5px;text-align:right;padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line)}
@@ -301,7 +299,6 @@ footer p{margin:0;max-width:95ch}
 
 .sortable th{cursor:pointer;user-select:none}.sortable th:hover,.sortable th[aria-sort]{color:var(--ink)}
 .sortable th[aria-sort="ascending"]::after{content:" \2191"}.sortable th[aria-sort="descending"]::after{content:" \2193"}
-.regime .rg:last-child .term::after,.rg:nth-child(n+4) .term::after{left:auto;right:0}
 
 /* ---------- dynamic data ---------- */
 .live-btn{margin-left:auto;font-size:12.5px;font-weight:600;padding:3px 12px}
@@ -353,7 +350,7 @@ footer p{margin:0;max-width:95ch}
 /* lean pages: titles, numbers and pictures; the explanation stays behind the ⓘ terms */
 .card-h .sub,.page-h p,.facts,.note,.hero-text p,.cta-card p,.cta-card ul,.rg p{display:none}
 .upd{font-size:11px;color:var(--faint,#9aa0a6);font-weight:400}
-.gtip{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font-size:12.5px;line-height:1.5;border-radius:8px;padding:6px 10px;opacity:0;transition:opacity .08s;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.gtip{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font:400 12.5px/1.5 var(--text);text-align:left;letter-spacing:0;text-transform:none;border-radius:8px;padding:6px 10px;opacity:0;transition:opacity .08s;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .gtip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 .col{fill:transparent;cursor:crosshair}.col:hover{fill:rgba(36,39,43,.06)}
 .rrg .rrg-s{transition:opacity .15s;cursor:pointer}.rrg:hover .rrg-s{opacity:.22}.rrg .rrg-s:hover{opacity:1}
