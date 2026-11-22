@@ -272,7 +272,7 @@ def stock_series(grid: market_context.PriceGrid, table: Sequence[Mapping[str, An
 # --- the build -----------------------------------------------------------------------
 
 
-NEWS_WATCH = 30  # largest companies whose news volume GDELT is asked about each build (2 requests each, 6 s apart)
+NEWS_WATCH = 30  # largest companies whose news volume GDELT is asked about each build (one request each, 15 s apart)
 
 
 def _old(name: str) -> dict[str, Any] | None:
@@ -439,7 +439,7 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
         def headlines() -> dict[str, Any]:
             rows_by = firms.get("rows", {}) if isinstance(firms, dict) else {}
             watch = news.watchlist({r["s"]: r["c"] for r in table}, rows_by, limit=NEWS_WATCH)
-            fresh = news.build(watch, budget=2 * NEWS_WATCH + 4)
+            fresh = news.build(watch, budget=NEWS_WATCH + 12)
             return news.merge_last_good(fresh, _old("news"))
 
         nw = section("news", headlines)

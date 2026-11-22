@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -38,11 +38,12 @@ from mmengine.paths import data_path
 USER_AGENT = "InsideMarket-build/1.0"
 PIB_FEED = "https://www.pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3&reg=3"
 GDELT_DOC = "https://api.gdeltproject.org/api/v2/doc/doc"
-GDELT_GAP_S = 6.0  # GDELT asks for at most one request every 5 seconds
+GDELT_GAP_S = 15.0  # GDELT asks for one request per 5 s; from this shared mobile IP even 6 s drew 429s
 PIB_STORE = data_path("derived/pib_news.jsonl")
 GDELT_CACHE = data_path("cache/gdelt.json")
 GDELT_CREDIT = {"text": "Data: The GDELT Project", "url": "https://www.gdeltproject.org/"}
-MARKET_QUERY = "(sensex OR nifty) sourcecountry:IN"
+MARKET_QUERY = "(sensex OR nifty) sourcecountry:india"
+COMPANY_MAX_AGE = 3  # a company's news counts are reused for up to 3 days
 
 ECONOMY = re.compile(
     r"\b(gdp|inflation|cpi|wpi|gst|tax|taxes|budget|rbi|reserve bank|sebi|disinvestment|trade|export|import|"
@@ -55,21 +56,34 @@ ECONOMY = re.compile(
 Fetch = Callable[[str], bytes]
 
 
-def http_get(url: str, *, timeout: float = 25.0, tries: int = 3) -> bytes:
-    """GET with a generic User-Agent, a timeout and a short backoff."""
-    last: Exception | None = None
+class FetchError(RuntimeError):
+    """A failed fetch, with the HTTP status and the first bytes of the server's text."""
+
+    def __init__(self, status: int | None, text: str) -> None:
+        super().__init__(f"HTTP {status}: {text[:160]}")
+        self.status, self.text = status, text
+
+
+GDELT_BACKOFF_S = (30.0, 120.0)  # waits after a 429 before the next try
+
+
+def http_get(url: str, *, timeout: float = 25.0, tries: int = 3, backoff: Sequence[float] = (2.0, 4.0), sleep: Callable[[float], None] = time.sleep) -> bytes:
+    """GET with a generic User-Agent and a timeout. A 429 waits out `backoff` (or
+    GDELT_BACKOFF_S for GDELT) before retrying; the error text is kept, not dropped."""
+    last: FetchError | None = None
+    waits = list(GDELT_BACKOFF_S if "gdeltproject.org" in url else backoff)
     for attempt in range(tries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
+        except urllib.error.HTTPError as exc:
+            last = FetchError(exc.code, exc.read(400).decode("utf-8", "replace").strip())
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            last = exc
-            if isinstance(exc, urllib.error.HTTPError) and exc.code == 429:
-                time.sleep(GDELT_GAP_S * (attempt + 2))
-            else:
-                time.sleep(2 * (attempt + 1))
-    raise RuntimeError(f"fetch failed: {type(last).__name__}")
+            last = FetchError(None, type(exc).__name__)
+        if attempt < tries - 1 and attempt < len(waits):
+            sleep(waits[attempt])
+    raise last or FetchError(None, "no attempt")
 
 
 # ---------- PIB ----------
@@ -127,8 +141,14 @@ def gdelt_url(query: str, mode: str, timespan: str = "35d") -> str:
 
 
 def parse_timeline(body: bytes) -> list[tuple[str, float]]:
-    """[(YYYY-MM-DD, value)] from a GDELT DOC timeline (volume raw or tone)."""
-    data = json.loads(body.decode("utf-8", errors="replace") or "{}")
+    """[(YYYY-MM-DD, value)] from a GDELT DOC timeline (volume raw or tone).
+
+    GDELT answers a bad or too-short query with plain text, not JSON; that is
+    raised as a FetchError carrying the text, never read as an empty series."""
+    text = body.decode("utf-8", errors="replace").strip()
+    if not text.startswith("{"):
+        raise FetchError(200, text or "empty answer")
+    data = json.loads(text)
     series = (data.get("timeline") or [{}])[0].get("data") or []
     out = []
     for p in series:
@@ -138,13 +158,27 @@ def parse_timeline(body: bytes) -> list[tuple[str, float]]:
     return out
 
 
+def fill_days(points: Sequence[tuple[str, float]]) -> list[tuple[str, float]]:
+    """GDELT leaves out days with no matching article; put them back as zero."""
+    if not points:
+        return []
+    have = dict(points)
+    day, last, out = date.fromisoformat(points[0][0]), date.fromisoformat(points[-1][0]), []
+    while day <= last:
+        out.append((day.isoformat(), have.get(day.isoformat(), 0.0)))
+        day += timedelta(days=1)
+    return out
+
+
 def week_vs_usual(volume: Sequence[tuple[str, float]]) -> tuple[float, float] | None:
-    """(last 7 days total, average 7-day total over the 28 days before)."""
-    vals = [v for _, v in volume]
-    if len(vals) < 35:
+    """(last 7 calendar days total, average 7-day total over up to 28 days before).
+
+    Needs at least two weeks of history; GDELT's 35-day answer often has 28-34 points."""
+    vals = [v for _, v in fill_days(volume)]
+    if len(vals) < 14:
         return None
-    week, before = sum(vals[-7:]), sum(vals[-35:-7]) / 4
-    return week, before
+    before = vals[-35:-7]
+    return sum(vals[-7:]), sum(before) / (len(before) / 7)
 
 
 class Gdelt:
@@ -155,17 +189,24 @@ class Gdelt:
         self.today = (today or date.today()).isoformat()
         self._last = 0.0
         self.failed = 0
+        self.errors: list[str] = []
+        self.blocked = False  # set after a request that still failed through the 429 backoff
         try:
             self.cache: dict[str, Any] = json.loads(cache.read_text(encoding="utf-8")) if cache.exists() else {}
         except ValueError:
             self.cache = {}
 
-    def timeline(self, query: str, mode: str) -> list[tuple[str, float]] | None:
+    def age(self, query: str, mode: str) -> int:
+        """Days since this query was last answered (a large number if never)."""
+        hit = self.cache.get(f"{mode}|{query}")
+        return (date.fromisoformat(self.today) - date.fromisoformat(hit["day"])).days if hit else 9999
+
+    def timeline(self, query: str, mode: str, max_age: int = 0) -> list[tuple[str, float]] | None:
         key = f"{mode}|{query}"
         hit = self.cache.get(key)
-        if hit and hit.get("day") == self.today:
+        if hit and self.age(query, mode) <= max_age:
             return [tuple(p) for p in hit["points"]]  # type: ignore[misc]
-        if self.budget <= 0:
+        if self.budget <= 0 or self.blocked:
             return [tuple(p) for p in hit["points"]] if hit else None  # type: ignore[misc]
         wait = self.gap - (time.monotonic() - self._last)
         if wait > 0:
@@ -174,8 +215,12 @@ class Gdelt:
         self._last = time.monotonic()
         try:
             points = parse_timeline(self.fetch(gdelt_url(query, mode)))
-        except Exception:
+        except Exception as exc:
             self.failed += 1
+            self.errors.append(f"{mode} {query}: {exc}"[:240])
+            if getattr(exc, "status", None) == 429:
+                self.blocked = True  # one request already waited 30 s and 120 s; stop asking this build
+            self._last = time.monotonic()
             return [tuple(p) for p in hit["points"]] if hit else None  # type: ignore[misc]
         self._last = time.monotonic()
         if points:
@@ -192,31 +237,36 @@ def pulse(g: Gdelt, query: str = MARKET_QUERY, days: int = 30) -> dict[str, Any]
     if not vol:
         return {"available": False, "reason": "GDELT did not answer", "credit": GDELT_CREDIT}
     tmap = dict(tone or [])
-    vol = vol[-days:]
+    vol = fill_days(vol)[-days:]
     return {"available": True, "query": "Sensex or Nifty, Indian outlets", "days": [d for d, _ in vol], "volume": [round(v) for _, v in vol],
             "tone": [round(tmap[d], 2) if d in tmap else None for d, _ in vol], "credit": GDELT_CREDIT}
 
 
-def entities_news(g: Gdelt, names: Mapping[str, str]) -> dict[str, list[float]]:
-    """symbol -> [mentions this week, usual week, average media tone this week] for each name GDELT answers."""
-    out: dict[str, list[float]] = {}
-    for sym, name in names.items():
-        q = f'"{name}" sourcecountry:IN'
-        vol = g.timeline(q, "timelinevolraw")
-        wk = week_vs_usual(vol or [])
-        if wk is None:
-            continue
-        tone = g.timeline(q, "timelinetone") if wk[0] > 0 else None
-        recent = [v for _, v in (tone or [])[-7:] if v]
-        out[sym] = [round(wk[0]), round(wk[1], 1), round(sum(recent) / len(recent), 2) if recent else 0.0]
+def entities_news(g: Gdelt, names: Mapping[str, str]) -> dict[str, list[float | None]]:
+    """symbol -> [mentions this week, usual week, media tone or None]. Volume only; tone is added for the trending few."""
+    out: dict[str, list[float | None]] = {}
+    q = {sym: f'"{name}" sourcecountry:india' for sym, name in names.items()}
+    # stalest first, so a build cut short by GDELT's limit still moves the whole list forward over a few nights
+    for sym in sorted(q, key=lambda s: -g.age(q[s], "timelinevolraw")):
+        wk = week_vs_usual(g.timeline(q[sym], "timelinevolraw", max_age=COMPANY_MAX_AGE) or [])
+        if wk is not None:
+            out[sym] = [round(wk[0]), round(wk[1], 1), None]
     return out
+
+
+def add_tone(g: Gdelt, per: dict[str, list[float | None]], names: Mapping[str, str], symbols: Iterable[str]) -> None:
+    for sym in symbols:
+        tone = g.timeline(f'"{names[sym]}" sourcecountry:india', "timelinetone", max_age=COMPANY_MAX_AGE)
+        recent = [v for _, v in (tone or [])[-7:] if v]
+        if recent:
+            per[sym][2] = round(sum(recent) / len(recent), 2)
 
 
 def trending(per: Mapping[str, list[float]], names: Mapping[str, str], top: int = 8, min_week: int = 5) -> list[dict[str, Any]]:
     rows = []
     for sym, (week, usual, tone) in per.items():
-        if week < min_week or usual <= 0:
-            continue
+        if week is None or usual is None or week < min_week or usual <= 0 or week <= usual:
+            continue  # trending means more news than usual, nothing else
         rows.append({"symbol": sym, "name": names.get(sym, sym), "week": int(week), "usual": usual, "change": round((week / usual - 1) * 100), "tone": tone})
     rows.sort(key=lambda r: r["change"], reverse=True)
     return rows[:top]
@@ -234,14 +284,18 @@ def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | No
     pl = pulse(g)
     wanted = {s: short_name(n) for s, n in names.items()}
     per = entities_news(g, wanted)
-    g.save()
     trend = trending(per, {s: n for s, n in names.items()})
+    add_tone(g, per, wanted, [r["symbol"] for r in trend])
+    for r in trend:
+        r["tone"] = per[r["symbol"]][2]
+    g.save()
     return {
         "official": official(items),
         "pulse": pl,
         "trending": {"available": bool(trend), "items": trend, "credit": GDELT_CREDIT},
         "companies": per,
         "gdelt_failed": g.failed,
+        "gdelt_errors": g.errors[:5],
     }
 
 

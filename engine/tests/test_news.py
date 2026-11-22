@@ -50,13 +50,15 @@ def test_gdelt_budget_cache_and_trending(tmp_path):
 
     g = news.Gdelt(fetch, cache=tmp_path / "g.json", budget=3, gap=0, today=date(2026, 11, 9))
     per = news.entities_news(g, {"AAA": "Alpha Ltd", "BBB": "Beta Ltd"})
-    assert len(calls) == 3  # budget stops the fourth request
-    assert per["AAA"][0] == 280 and per["AAA"][2] == round((-1.5 * 4 + 0.5 * 3) / 7, 2)
+    assert len(calls) == 2  # volume only, one request per company
+    news.add_tone(g, per, {"AAA": "Alpha Ltd"}, ["AAA"])
+    assert len(calls) == 3
+    assert per["AAA"][0] == 280 and per["AAA"][2] == round((-1.5 * 4 + 0.5 * 3) / 7, 2) and per["BBB"][2] is None
     rows = news.trending(per, {"AAA": "Alpha Ltd"})
     assert rows[0]["change"] == 300 and rows[0]["name"] == "Alpha Ltd"
     g.save()
     g2 = news.Gdelt(lambda u: (_ for _ in ()).throw(RuntimeError("no")), cache=tmp_path / "g.json", budget=5, gap=0, today=date(2026, 11, 9))
-    assert g2.timeline('"Alpha Ltd" sourcecountry:IN', "timelinevolraw") is not None  # answered from today's cache
+    assert g2.timeline('"Alpha Ltd" sourcecountry:india', "timelinevolraw") is not None  # answered from today's cache
 
 
 def test_merge_last_good_keeps_old_sections():
@@ -70,3 +72,60 @@ def test_short_name_and_watchlist():
     assert news.short_name("Reliance Industries Ltd") == "Reliance Industries"
     firms = {"A": {"sh": 10, "n": "A Ltd"}, "B": {"sh": 1, "n": "B Ltd"}, "C": {"n": "C Ltd"}}
     assert list(news.watchlist({"A": 5, "B": 100, "C": 1}, firms, limit=1)) == ["B"]
+
+
+def test_plain_text_answer_is_an_error_not_an_empty_series():
+    import pytest
+    with pytest.raises(news.FetchError) as err:
+        news.parse_timeline(b"Your search contained a keyword that was too short.")
+    assert "too short" in str(err.value)
+
+
+def test_429_stops_further_gdelt_requests_this_build(tmp_path):
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        raise news.FetchError(429, "Please limit requests to one every 5 seconds")
+
+    g = news.Gdelt(fetch, cache=tmp_path / "g.json", budget=10, gap=0)
+    assert g.timeline("(a OR b) sourcecountry:india", "timelinevolraw") is None
+    assert g.timeline("(c OR d) sourcecountry:india", "timelinevolraw") is None
+    assert len(calls) == 1 and g.blocked and "429" in g.errors[0]
+
+
+def test_http_get_waits_on_429(monkeypatch):
+    import io
+    import urllib.error
+
+    def boom(req, timeout):
+        raise urllib.error.HTTPError(req.full_url, 429, "Too Many", {}, io.BytesIO(b"Please limit requests"))
+
+    monkeypatch.setattr(news.urllib.request, "urlopen", boom)
+    waited = []
+    import pytest
+    with pytest.raises(news.FetchError) as err:
+        news.http_get("https://api.gdeltproject.org/api/v2/doc/doc?x", sleep=waited.append)
+    assert waited == [30.0, 120.0] and err.value.status == 429 and "limit" in err.value.text
+
+
+def test_week_vs_usual_fills_days_gdelt_left_out():
+    pts = [(f"2026-11-{d:02d}", 10.0) for d in range(1, 29) if d not in (5, 17)]
+    week, usual = news.week_vs_usual(pts)
+    assert week == 70.0  # 22-28 Nov, all present
+    assert usual == (19 * 10.0) / 3  # 1-21 Nov is 3 weeks, two of its days missing (zero)
+
+
+def test_trending_lists_only_rises_and_stale_names_go_first(tmp_path):
+    rows = news.trending({"UP": [30, 10.0, 0.5], "DOWN": [5, 50.0, None]}, {"UP": "Up Ltd", "DOWN": "Down Ltd"})
+    assert [r["symbol"] for r in rows] == ["UP"]
+    asked = []
+
+    def fetch(url):
+        asked.append(url)
+        return (FIX / "gdelt_vol.json").read_bytes()
+
+    g = news.Gdelt(fetch, cache=tmp_path / "g.json", budget=1, gap=0, today=date(2026, 11, 9))
+    g.cache['timelinevolraw|"Old" sourcecountry:india'] = {"day": "2026-11-08", "points": [["2026-11-01", 1.0]]}
+    news.entities_news(g, {"OLD": "Old", "NEW": "New"})
+    assert len(asked) == 1 and "New" in asked[0]  # never-asked name first; yesterday's answer reused

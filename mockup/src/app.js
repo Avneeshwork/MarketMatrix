@@ -572,9 +572,9 @@ function pulseNewsCard() {
   return `<section class="card c6" id="newsPulse"><div class="card-h"><h2>${term('News pulse', 'How many articles in Indian outlets mentioned the Sensex or Nifty each day, coloured by their average media tone (green warmer, red cooler). Descriptive only.')}</h2>${gdeltCredit()}</div><div id="npChart"></div></section>`;
 }
 function trendingCard() {
-  const t = NEWS && NEWS.trending; if (!t || !t.available || !t.items.length) return '';
+  const t = NEWS && NEWS.trending, rows = t && t.available ? t.items.filter(r => r.change > 0) : []; if (!rows.length) return '';
   return `<section class="card c6" id="trendingNews"><div class="card-h"><h2>${term('Trending in the news', 'Large companies whose news mentions this week rose most against their usual week (the four weeks before). Media tone is the average tone of that coverage: descriptive, not a signal.')}</h2>${gdeltCredit()}</div>
-    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Mentions this week</th><th>vs usual</th><th>Media tone</th></tr></thead><tbody>${t.items.map(r => { const s = SCR_ALL && realRow(r.symbol); return `<tr><td>${s ? `<a href="${coHref(s)}">${esc(r.name)}</a>` : esc(r.name)}</td><td>${fmt(r.week, 0)}</td><td class="${tone(r.change)}">${sgn(r.change, 0, '%')}</td><td class="${tone(r.tone)}">${sgn(r.tone, 1)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
+    <div class="tbl-wrap"><table class="stack"><thead><tr><th>Company</th><th>Mentions this week</th><th>vs usual</th><th>Media tone</th></tr></thead><tbody>${rows.map(r => { const s = SCR_ALL && realRow(r.symbol); return `<tr><td>${s ? `<a href="${coHref(s)}">${esc(r.name)}</a>` : esc(r.name)}</td><td>${fmt(r.week, 0)}</td><td class="${tone(r.change)}">${sgn(r.change, 0, '%')}</td><td class="${tone(r.tone)}">${sgn(r.tone, 1)}</td></tr>`; }).join('')}</tbody></table></div></section>`;
 }
 function drawNewsPulse() {
   const p = NEWS && NEWS.pulse, box = $('#npChart'); if (!box || !p || !p.available) return;
@@ -583,7 +583,7 @@ function drawNewsPulse() {
 function companyNewsLine(sym) {
   const c = NEWS && NEWS.companies && NEWS.companies[sym]; if (!c) return '';
   const [week, usual, tn] = c;
-  return `<p class="newsline">In the news this week: <b>${fmt(week, 0)}</b> mentions (usual ${fmt(usual, 0)}), media tone <b class="${tone(tn)}">${sgn(tn, 1)}</b> · ${gdeltCredit()}</p>`;
+  return `<p class="newsline">In the news this week: <b>${fmt(week, 0)}</b> mentions (usual ${fmt(usual, 0)})${tn != null ? `, media tone <b class="${tone(tn)}">${sgn(tn, 1)}</b>` : ''} · ${gdeltCredit()}</p>`;
 }
 
 /* ---------- every NSE stock on real data ----------
