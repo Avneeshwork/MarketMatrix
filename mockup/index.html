@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JJrrF409TG0rb2s17iMZ2NbmnSZFRtz8rYMo9QI3SBk='; connect-src 'self'; style-src 'sha256-ZYuHC4HQpMFPz8QOqgpjIFqMWQoOgEhBdPAZIE051Zs=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GK96ZEp9BMgQKinq4eMwb1GsiU87/GiggGcNAPDCizw='; connect-src 'self'; style-src 'sha256-dTJRfhfiIcrsSG1uiVGAUjVHv/m1pyB43bDPUDjbHU8=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -473,6 +473,34 @@ a.credit{margin:0}
 .newslist li[hidden]{display:none}
 
 .cal2{display:grid;gap:8px 28px}@media (min-width:860px){.cal2{grid-template-columns:1fr 1fr}}
+
+/* strategy builder */
+.obgrid{display:grid;gap:18px;align-items:start}
+@media (min-width:1024px){.obgrid{grid-template-columns:minmax(0,11fr) minmax(0,10fr)}}
+.obleft,.obright{min-width:0;display:grid;gap:12px;align-content:start}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+table.legs2{font-size:13px}
+table.legs2 th,table.legs2 td{padding:6px 5px;text-align:left;white-space:nowrap}
+table.legs2 select,table.legs2 input[type=number]{font:inherit;padding:3px 4px;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:118px}
+table.legs2 input[type=number]{width:78px}
+table.legs2 tr.off td{opacity:.45}
+.sidebtn{font:600 12px var(--text);border-radius:6px;border:0;padding:4px 8px;cursor:pointer;color:#fff}
+.sidebtn.buy{background:var(--up)}.sidebtn.sell{background:var(--down)}
+.stepper{display:inline-flex;align-items:center;gap:4px}
+.stepper button{width:22px;height:22px;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:pointer;padding:0}
+.obbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.obctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:12.5px;color:var(--muted)}
+.obctl label{display:flex;gap:6px;align-items:center}
+.obctl input[type=range]{width:120px}
+.obsum{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+td.addable{cursor:copy}td.addable:hover{outline:2px solid var(--accent);outline-offset:-2px}
+@media (max-width:760px){
+  table.legs2 thead{display:none}
+  table.legs2 tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding:10px;border-bottom:1px solid var(--line)}
+  table.legs2 td{display:block;padding:0;border:0}
+  table.legs2 td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--muted)}
+  table.legs2 select,table.legs2 input[type=number]{max-width:100%;width:100%}
+}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="InsideMarket home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>InsideMarket</span></a>
   <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
@@ -1324,7 +1352,7 @@ function viewCompanyReal(sym) {
   stackLabels(app);
 }
 /* phones: tables marked .stack show each row as label/value pairs */
-function stackLabels(root) { root.querySelectorAll('.tbl-wrap table:not(.chain):not(.fin):not(.legs):not(.scr-tbl)').forEach(t => t.classList.add('stack')); root.querySelectorAll('table.stack').forEach(t => { const H = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (H[i]) td.dataset.l = H[i]; })); }); }
+function stackLabels(root) { root.querySelectorAll('.tbl-wrap table:not(.chain):not(.fin):not(.legs):not(.legs2):not(.scr-tbl)').forEach(t => t.classList.add('stack')); root.querySelectorAll('table.stack').forEach(t => { const H = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim()); t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (H[i]) td.dataset.l = H[i]; })); }); }
 
 /* ---------- company ---------- */
 function financials(s) {
@@ -1780,7 +1808,7 @@ function chain(k) {
 }
 
 /* ---------- options tools, ported from EulerLab (options/iv.py, PayoffBuilder.tsx, market_pulse.expected_move) ---------- */
-const ncdf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x / 2); return x >= 0 ? .5 * (1 + y) : .5 * (1 - y); };
+const ncdf = x => { const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + .3275911 * z), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z); return x >= 0 ? .5 * (1 + y) : .5 * (1 - y); };  // erf-based, erf(x/√2)
 const npdf = x => Math.exp(-.5 * x * x) / Math.sqrt(2 * Math.PI);
 function b76(F, K, T, v, D, right) { if (T <= 0 || v <= 0) return D * Math.max(right === 'CE' ? F - K : K - F, 0); const st = Math.sqrt(T), d1 = (Math.log(F / K) + .5 * v * v * T) / (v * st), d2 = d1 - v * st; return right === 'CE' ? D * (F * ncdf(d1) - K * ncdf(d2)) : D * (K * ncdf(-d2) - F * ncdf(-d1)); }
 function greeks(F, K, T, v, D, right) {
@@ -1898,6 +1926,168 @@ function fiiFut() {
   return FIIFUT.map(([d, l]) => [d + ' Nov', l]);
 }
 const FIIFUT = [[9, 31], [10, 30], [11, 32], [12, 29], [13, 31], [16, 33], [17, 34], [18, 37], [19, 40], [20, 43]];
+/* ---------- strategy builder: legs across expiries, payoff at the first expiry and at any date before it ---------- */
+/* payoff-math:start */
+const PM = (() => {
+  const ncdf = x => { const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + .3275911 * z), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z); return x >= 0 ? .5 * (1 + y) : .5 * (1 - y); };  // erf-based, erf(x/√2)
+  const npdf = x => Math.exp(-.5 * x * x) / Math.sqrt(2 * Math.PI);
+  /* Black-76 on the underlying level S (used as the forward), discount 1 */
+  function b76(S, K, T, v, right) {
+    if (T <= 0 || v <= 0) return Math.max(right === 'CE' ? S - K : K - S, 0);
+    const st = Math.sqrt(T), d1 = (Math.log(S / K) + .5 * v * v * T) / (v * st), d2 = d1 - v * st;
+    return right === 'CE' ? S * ncdf(d1) - K * ncdf(d2) : K * ncdf(-d2) - S * ncdf(-d1);
+  }
+  /* one leg's value per unit at level S, `days` after today */
+  function value(leg, S, days, ivShift = 0) {
+    if (leg.type === 'FUT') return S;
+    const T = Math.max(0, leg.days - days) / 365;
+    return b76(S, leg.k, T, Math.max(1e-4, (leg.iv || 0) + ivShift), leg.type);
+  }
+  /* position P&L in rupees: side (+1 buy / -1 sell) x (value - entry) x units */
+  const legPnl = (leg, S, days, ivShift = 0) => leg.side * (value(leg, S, days, ivShift) - leg.px) * leg.units;
+  const pnl = (legs, S, days, ivShift = 0) => legs.reduce((a, l) => l.on === false ? a : a + legPnl(l, S, days, ivShift), 0);
+  function curve(legs, lo, hi, days, ivShift = 0, n = 240) {
+    const xs = [], ys = [];
+    for (let i = 0; i <= n; i++) { const S = lo + (hi - lo) * i / n; xs.push(S); ys.push(pnl(legs, S, days, ivShift)); }
+    return {xs, ys};
+  }
+  function breakevens({xs, ys}) {
+    const out = [];
+    for (let i = 1; i < xs.length; i++) if ((ys[i - 1] < 0 && ys[i] >= 0) || (ys[i - 1] > 0 && ys[i] <= 0)) out.push(xs[i - 1] + (xs[i] - xs[i - 1]) * (-ys[i - 1]) / (ys[i] - ys[i - 1]));
+    return out;
+  }
+  /* max profit / loss, "unlimited" when the payoff still slopes away at the far ends of a wide range */
+  function extremes(legs, S0, days, ivShift = 0) {
+    const wide = curve(legs, S0 * .02, S0 * 3, days, ivShift, 600), n = wide.ys.length;
+    const up = wide.ys[n - 1] - wide.ys[n - 2], dn = wide.ys[1] - wide.ys[0];
+    return {maxProfit: up > 1e-6 ? Infinity : Math.max(...wide.ys), maxLoss: up < -1e-6 || dn > 1e-6 ? -Infinity : Math.min(...wide.ys),
+      maxProfitDown: dn < -1e-6};
+  }
+  /* probability of profit at `days`: S lognormal around S0 with vol `sigma` (annual) over `days` */
+  function pop(legs, S0, sigma, days, ivShift = 0) {
+    const T = Math.max(days, .5) / 365, sd = sigma * Math.sqrt(T), n = 400; let p = 0;
+    for (let i = 0; i < n; i++) { const z = -5 + 10 * (i + .5) / n, S = S0 * Math.exp(-.5 * sd * sd + sd * z); if (pnl(legs, S, days, ivShift) > 0) p += npdf(z) * 10 / n; }
+    return Math.min(1, Math.max(0, p));
+  }
+  /* position Greeks today, in rupees: Δ per 1 point, Γ per point², Θ per day, ν per 1 vol point */
+  function greeks(legs, S0, days = 0, ivShift = 0) {
+    const h = Math.max(1, S0 * 1e-3), f = (S, d = days, iv = ivShift) => pnl(legs, S, d, iv);
+    return {delta: (f(S0 + h) - f(S0 - h)) / (2 * h), gamma: (f(S0 + h) - 2 * f(S0) + f(S0 - h)) / (h * h),
+      theta: f(S0, days + 1) - f(S0), vega: (f(S0, days, ivShift + .01) - f(S0)) };
+  }
+  return {b76, value, legPnl, pnl, curve, breakevens, extremes, pop, greeks, ncdf};
+})();
+/* payoff-math:end */
+
+const OB = {u: null, terms: null, legs: [], ivShift: 0, tgt: 0, span: 8};
+function obTerms(o) {
+  const U = optState.k === 'nifty' ? 'NIFTY' : 'BANKNIFTY';
+  if (OB.u === U && OB.terms) return Promise.resolve(OB.terms);
+  const fromChain = () => [{expiry: o.expiry || '', days: o.days, forward: o.fwd, atm: o.atm, lot: o.lot,
+    rows: o.rows.map(r => [r.k, r.cP, r.cIV, r.pP, r.pIV])}];
+  return (REAL ? getJSON(`/v1/options/${U}-terms.json`) : Promise.resolve(null)).then(j => {
+    OB.u = U; OB.terms = j && j.ok && j.terms.length ? j.terms : fromChain(); OB.legs = []; return OB.terms;
+  });
+}
+const obStep = t => t.rows.length > 1 ? t.rows[1][0] - t.rows[0][0] : 50;
+const obRow = (t, k) => t.rows.find(r => r[0] === k) || t.rows.reduce((a, r) => Math.abs(r[0] - k) < Math.abs(a[0] - k) ? r : a, t.rows[0]);
+function obLeg(ti, type, k, side, lots = 1) {
+  const t = OB.terms[ti], r = type === 'FUT' ? null : obRow(t, k), px = type === 'FUT' ? t.forward : type === 'CE' ? r[1] : r[3], iv = type === 'FUT' ? 0 : (type === 'CE' ? r[2] : r[4]) ?? (r[2] ?? r[4] ?? .15);
+  return {on: true, side, type, ti, k: type === 'FUT' ? t.forward : r[0], lots, px: px ?? PM.b76(t.forward, r[0], t.days / 365, iv, type), iv, days: t.days, units: lots * (t.lot || 1)};
+}
+const OPRESETS = {
+  'Long straddle': t => [['CE', 0, 1], ['PE', 0, 1]],
+  'Short straddle': t => [['CE', 0, -1], ['PE', 0, -1]],
+  'Long strangle': t => [['CE', 2, 1], ['PE', -2, 1]],
+  'Short strangle': t => [['CE', 2, -1], ['PE', -2, -1]],
+  'Iron condor': t => [['PE', -4, 1], ['PE', -2, -1], ['CE', 2, -1], ['CE', 4, 1]],
+  'Iron fly': t => [['PE', -4, 1], ['PE', 0, -1], ['CE', 0, -1], ['CE', 4, 1]],
+  'Bull call spread': t => [['CE', 0, 1], ['CE', 2, -1]],
+  'Bear put spread': t => [['PE', 0, 1], ['PE', -2, -1]],
+  'Butterfly': t => [['CE', -2, 1], ['CE', 0, -1, 2], ['CE', 2, 1]],
+  'Ratio spread': t => [['CE', 0, 1], ['CE', 2, -1, 2]],
+  'Calendar spread': t => [['CE', 0, -1, 1, 0], ['CE', 0, 1, 1, 1]],
+  'Diagonal spread': t => [['CE', 2, -1, 1, 0], ['CE', 0, 1, 1, 1]],
+};
+function obPreset(name) {
+  const t0 = OB.terms[0], step = obStep(t0), atm = t0.atm ?? t0.forward;
+  OB.legs = OPRESETS[name]().map(([type, off, side, lots = 1, ti = 0]) => { ti = Math.min(ti, OB.terms.length - 1); return obLeg(ti, type, atm + off * step, side, lots); });
+  OB.tgt = 0;
+}
+function viewBuilder(o) {
+  const box = $('#oView'); box.innerHTML = '<section class="card c12"><div class="skel" style="height:300px"></div></section>';
+  obTerms(o).then(() => { if (!OB.legs.length) obPreset('Long straddle'); drawBuilder(o); });
+}
+function drawBuilder(o) {
+  const box = $('#oView'); if (!box || optState.tab !== 'build') return;
+  const T = OB.terms, legs = OB.legs, live = legs.filter(l => l.on), t0 = T[0], S0 = t0.forward, first = live.length ? Math.min(...live.map(l => l.days)) : t0.days;
+  const at = Math.round(OB.tgt * first), atmRow = obRow(t0, t0.atm ?? S0), sigma = ((atmRow[2] ?? atmRow[4] ?? .15) + OB.ivShift), sd = S0 * sigma * Math.sqrt(Math.max(first, .5) / 365);
+  const exps = T.map((t, i) => [i, `${dayLong(t.expiry)} · ${t.days}d`]);
+  const legRow = (l, i) => { const t = T[l.ti]; return `<tr data-leg="${i}" class="${l.on ? '' : 'off'}">
+      <td data-l="Use"><input type="checkbox" data-f="on"${l.on ? ' checked' : ''} aria-label="Include this leg"></td>
+      <td data-l="Side"><button class="sidebtn ${l.side > 0 ? 'buy' : 'sell'}" data-f="side" type="button">${l.side > 0 ? 'Buy' : 'Sell'}</button></td>
+      <td data-l="Type"><select data-f="type">${['CE', 'PE', 'FUT'].map(x => `<option${x === l.type ? ' selected' : ''}>${x}</option>`).join('')}</select></td>
+      <td data-l="Expiry"><select data-f="ti">${exps.map(([v, lab]) => `<option value="${v}"${v === l.ti ? ' selected' : ''}>${lab}</option>`).join('')}</select></td>
+      <td data-l="Strike">${l.type === 'FUT' ? '<span class="muted">—</span>' : `<select data-f="k">${t.rows.map(r => `<option value="${r[0]}"${r[0] === l.k ? ' selected' : ''}>${fmt(r[0], 0)}</option>`).join('')}</select>`}</td>
+      <td data-l="Lots"><span class="stepper"><button type="button" data-f="minus" aria-label="One lot less">−</button><b>${l.lots}</b><button type="button" data-f="plus" aria-label="One lot more">+</button></span><small class="muted">× ${t.lot || 1}</small></td>
+      <td data-l="Entry ₹"><input type="number" step="0.05" data-f="px" value="${(+l.px).toFixed(2)}" aria-label="Entry price"></td>
+      <td data-l="IV">${l.type === 'FUT' ? '—' : pc(l.iv * 100)}</td>
+      <td><button class="chip" data-f="del" type="button" aria-label="Remove leg">✕</button></td></tr>`; };
+  let sum = '';
+  if (live.length) {
+    const ex = PM.extremes(live, S0, first, OB.ivShift), bes = PM.breakevens(PM.curve(live, S0 * .7, S0 * 1.3, first, OB.ivShift, 600));
+    const net = live.reduce((a, l) => a - l.side * l.px * l.units, 0), g = PM.greeks(live, S0, at, OB.ivShift), pp = PM.pop(live, S0, sigma, first, OB.ivShift);
+    const k = (l, v, cls = '') => `<div><dt>${l}</dt><dd class="num ${cls}">${v}</dd></div>`;
+    sum = `<dl class="kpi obsum">${k('Max profit', ex.maxProfit === Infinity ? 'Unlimited' : rs(ex.maxProfit, 0), 'up')}${k('Max loss', ex.maxLoss === -Infinity ? 'Unlimited' : rs(ex.maxLoss, 0), 'down')}
+      ${k(net >= 0 ? 'Net credit' : 'Net debit', rs(Math.abs(net), 0))}${k('Breakevens', bes.length ? bes.map(b => fmt(b, 0)).join(' · ') : '—')}
+      ${k(term('Chance of profit', 'At the first expiry, if the index moves like a lognormal walk with the at-the-money implied volatility. A model figure, not a forecast.'), pc(pp * 100, 0))}
+      ${k('Δ / Γ', `${rs(g.delta, 0)} / ${fmt(g.gamma, 2)}`)}${k('Θ per day', rs(g.theta, 0), tone(g.theta))}${k('ν per 1% IV', rs(g.vega, 0))}</dl>`;
+  }
+  box.innerHTML = `<section class="card c12 builder"><div class="card-h"><h2>Strategy builder</h2><span class="muted" style="font-size:12px">${o.name} · spot ${fmt(S0, 2)} · lot ${t0.lot || '—'}</span></div>
+    <div class="obgrid"><div class="obleft">
+      <div class="presets">${Object.keys(OPRESETS).map(n => `<button class="chip" data-pre="${esc(n)}" type="button">${n}</button>`).join('')}</div>
+      <div class="tbl-wrap"><table class="legs2"><thead><tr><th></th><th>Side</th><th>Type</th><th>Expiry</th><th>Strike</th><th>Lots</th><th>Entry ₹</th><th>IV</th><th></th></tr></thead><tbody>${legs.map(legRow).join('')}</tbody></table></div>
+      <div class="obbtns"><button class="btn ghost" id="obAdd" type="button">+ Add leg</button><button class="chip" id="obClear" type="button">Clear</button><span class="muted" style="font-size:12px">Tip: on the Chain tab, tap a price to add that leg.</span></div>
+      ${sum}
+    </div><div class="obright">
+      <div class="obctl"><label>Target date <input type="range" id="obT" min="0" max="${first}" step="1" value="${at}"><b id="obTlab">${at ? `T+${at}d` : 'Today'}</b></label>
+        <label>IV shift <input type="range" id="obIV" min="-10" max="10" step="1" value="${Math.round(OB.ivShift * 100)}"><b>${sgn(OB.ivShift * 100, 0, '%')}</b></label>
+        ${segBtns('osp', [[4, '±4%'], [8, '±8%'], [15, '±15%']], OB.span)}</div>
+      <div id="obChart"></div>
+      <div class="keys" style="margin-top:6px"><span><i style="background:#24272B"></i>At first expiry (${dayLong(T[live.length ? live.reduce((m, l) => T[l.ti].days < T[m].days ? l.ti : m, live[0].ti) : 0].expiry)})</span><span><i style="background:#2B5CA6"></i>${at ? `T+${at} days` : 'Today'}</span></div>
+      <div class="tbl-wrap" style="margin-top:12px"><table class="stack"><thead><tr><th>Leg</th><th>Entry</th><th>Value at target</th><th>P&amp;L at spot</th></tr></thead><tbody>${live.map(l => { const v = PM.value(l, S0, at, OB.ivShift), p = PM.legPnl(l, S0, at, OB.ivShift); return `<tr><td>${l.side > 0 ? 'Buy' : 'Sell'} ${l.lots}× ${l.type === 'FUT' ? 'FUT' : fmt(l.k, 0) + ' ' + l.type} · ${dlabel(Date.parse(T[l.ti].expiry + 'T00:00:00Z'))}</td><td>${rs(l.px)}</td><td>${rs(v)}</td><td class="${tone(p)}">${rs(p, 0)}</td></tr>`; }).join('')}</tbody></table></div>
+    </div></div>
+    <p class="credit">For learning how option positions behave. Prices are the last close; Black-76 values legs before their expiry. Not a recommendation.</p></section>`;
+  stackLabels(box);
+  if (live.length) {
+    const lo = S0 * (1 - OB.span / 100), hi = S0 * (1 + OB.span / 100), a = PM.curve(live, lo, hi, first, OB.ivShift, 200), b = PM.curve(live, lo, hi, at, OB.ivShift, 200);
+    const bes = PM.breakevens(a).filter(x => x >= lo && x <= hi);
+    xyChart($('#obChart'), a.xs, [{name: 'At first expiry', color: '#24272B', v: a.ys}, {name: at ? `T+${at}d` : 'Today', color: '#2B5CA6', v: b.ys, w: 1.6}],
+      {yf: v => (v < 0 ? '−₹' : '₹') + fmt(Math.abs(v) / 1000, Math.abs(v) < 1e4 ? 1 : 0) + 'k', tf: v => rs(v, 0), xname: 'Index at', fillFirst: true, zero: true, h: 300,
+       marks: [{x: S0, label: 'Spot', color: 'var(--ink)'}, {x: S0 - sd, label: '−1σ', row: 1}, {x: S0 + sd, label: '+1σ', row: 1}, ...bes.map(x => ({x, label: 'BE', color: 'var(--accent)', row: 2}))], label: 'Payoff'});
+  } else $('#obChart').innerHTML = '<p class="muted">Add a leg or pick a strategy above.</p>';
+  const redraw = () => drawBuilder(o);
+  box.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { obPreset(b.dataset.pre); redraw(); });
+  $('#obAdd').onclick = () => { OB.legs.push(obLeg(0, 'CE', t0.atm ?? S0, 1)); redraw(); };
+  $('#obClear').onclick = () => { OB.legs = []; redraw(); };
+  $('#obT').oninput = e => { OB.tgt = first ? +e.target.value / first : 0; redraw(); };
+  $('#obIV').onchange = e => { OB.ivShift = +e.target.value / 100; redraw(); };
+  box.querySelectorAll('[data-osp]').forEach(b => b.onclick = () => { OB.span = +b.dataset.osp; redraw(); });
+  box.querySelectorAll('tr[data-leg] [data-f]').forEach(el => {
+    const i = +el.closest('tr').dataset.leg, l = OB.legs[i], f = el.dataset.f;
+    const ev = el.tagName === 'BUTTON' ? 'onclick' : 'onchange';
+    el[ev] = () => {
+      if (f === 'on') l.on = el.checked;
+      else if (f === 'side') l.side = -l.side;
+      else if (f === 'del') OB.legs.splice(i, 1);
+      else if (f === 'plus' || f === 'minus') { l.lots = Math.max(1, Math.min(50, l.lots + (f === 'plus' ? 1 : -1))); l.units = l.lots * (T[l.ti].lot || 1); }
+      else if (f === 'px') l.px = Math.max(0, +el.value || 0);
+      else { const nl = obLeg(f === 'ti' ? +el.value : l.ti, f === 'type' ? el.value : l.type, f === 'k' ? +el.value : l.k, l.side, l.lots); nl.on = l.on; OB.legs[i] = nl; }
+      redraw();
+    };
+  });
+}
+
 /* ---------- options page, laid out like the EulerLab terminal's Options tab ----------
    One underlying at a time, a strip of headline numbers, then one view at a time:
    the chain itself, open interest, the smile, max pain, gamma, straddle history, strategy builder. */
@@ -1917,6 +2107,8 @@ function xyChart(box, xs, series, opts = {}) {
     ${ticks.map(v => `<line class="${Math.abs(v) < 1e-9 ? 'gl0' : 'gl'}" x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${W - R + 8}" y="${(Y(v) + 4).toFixed(1)}">${yf(v)}</text>`).join('')}
     ${xt.map((x, j) => `<text class="tk" x="${X(x).toFixed(1)}" y="${H - 6}" text-anchor="${j === 0 ? 'start' : j === xt.length - 1 ? 'end' : 'middle'}">${xf(x)}</text>`).join('')}
     ${marks.map(m => `<line x1="${X(m.x).toFixed(1)}" x2="${X(m.x).toFixed(1)}" y1="${T}" y2="${T + ph}" stroke="${m.color || 'var(--muted)'}" stroke-dasharray="4 4"/><text class="tk" x="${(X(m.x) + 4).toFixed(1)}" y="${T + 10 + (m.row || 0) * 13}" style="fill:${m.color || 'var(--muted)'};font-weight:600">${esc(m.label)}</text>`).join('')}
+    ${opts.fillFirst ? (() => { const id = 'xy' + (++GID), z = Y(0).toFixed(1), pts = xs.map((x, i) => `${X(x).toFixed(1)},${Y(series[0].v[i]).toFixed(1)}`).join(' '), poly = `${X(x0).toFixed(1)},${z} ${pts} ${X(x1).toFixed(1)},${z}`;
+      return `<defs><clipPath id="${id}u"><rect x="0" y="0" width="${W}" height="${z}"/></clipPath><clipPath id="${id}d"><rect x="0" y="${z}" width="${W}" height="${H}"/></clipPath></defs><polygon points="${poly}" fill="var(--up)" opacity=".13" clip-path="url(#${id}u)"/><polygon points="${poly}" fill="var(--down)" opacity=".13" clip-path="url(#${id}d)"/><line class="gl0" x1="${L}" x2="${W - R}" y1="${z}" y2="${z}"/>`; })() : ''}
     ${series.map(s => `<path d="${lineD(s.v, i => X(xs[i]), Y)}" fill="none" stroke="${s.color}" stroke-width="${s.w || 2}" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}
     ${hovHTML(L, T, pw, ph, R, series.length)}</svg><div class="tip"></div>`;
   const svg = box.querySelector('svg'), tip = box.querySelector('.tip');
@@ -1991,10 +2183,11 @@ function optView(o) {
     box.innerHTML = card(`${fmt(rows.length, 0)} strikes${optState.range ? ` <span class="muted" style="font-weight:400;font-size:13px">of ${o.rows.length}</span>` : ''}`, `
       <div class="tbl-wrap"><table class="chain"><thead><tr><th colspan="${3 + act.length}" class="side c">Calls</th><th></th><th colspan="${3 + act.length}" class="side p">Puts</th></tr>
       <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
-      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : pc(r.cIV * 100)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${nar(rs(r.cP), r.cP)}</td>
-        <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${nar(rs(r.pP), r.pP)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : pc(r.pIV * 100)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
+      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : pc(r.cIV * 100)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px addable${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}" data-add="CE:${r.k}" data-tip="Add a buy ${fmt(r.k, 0)} call to the strategy builder">${nar(rs(r.cP), r.cP)}</td>
+        <td class="k">${fmt(r.k, 0)}</td><td class="px addable${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}" data-add="PE:${r.k}" data-tip="Add a buy ${fmt(r.k, 0)} put to the strategy builder">${nar(rs(r.pP), r.pP)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : pc(r.pIV * 100)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
       <div class="chain-k"><span><i class="itm"></i>In the money</span><span><i class="atm"></i>At the money</span>${o.real ? '<span class="untraded">Dimmed: no trade today, settlement price</span>' : ''}<span>OI in contracts (L = lakh)</span></div>`, 'c12',
       `<div class="chain-tools">${segBtns('og', GK.map(g => [g[0], g[1]]), '')}${rangeBtns}</div>`);
+    box.querySelectorAll('[data-add]').forEach(td => td.onclick = () => { const [type, k] = td.dataset.add.split(':'); obTerms(o).then(() => { OB.legs.push(obLeg(0, type, +k, 1)); optState.tab = 'build'; app.querySelectorAll('[data-ot]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ot === 'build')); optView(o); }); });
     box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.dataset.tip = GK.find(g => g[0] === b.dataset.og)[2]; b.setAttribute('aria-label', b.dataset.tip); b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
   } else if (t === 'oi') {
     const rows = near(o.rows), tc = o.rows.reduce((a, r) => a + (r.cOI || 0), 0), tp = o.rows.reduce((a, r) => a + (r.pOI || 0), 0);
@@ -2027,7 +2220,7 @@ function optView(o) {
       multiChart($('#oStr'), [{name: 'Straddle', color: '#2B5CA6', vals: alignSeries(H.map(p => p.day), H.map(p => p.straddle))}], n, {dp: 0, tdp: 1, label: 'ATM straddle price'});
     }
   } else if (t === 'build') {
-    box.innerHTML = ''; optionTools(o.c);
+    viewBuilder(o);
   }
   box.querySelectorAll('[data-or]').forEach(b => b.onclick = () => { optState.range = +b.dataset.or; optView(o); });
 }

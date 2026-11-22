@@ -207,11 +207,17 @@ def corp_action_factors(rows: Iterable[Mapping[str, Any]], since: date) -> dict[
             if mult and mult > 0 and abs(mult - 1) > 1e-9 and key not in seen:
                 seen.add(key)
                 out.setdefault(act.symbol or act.isin, []).append((act.ex_date, mult))
+    for act in actions:  # demergers: the ratio is not in the subject, the price gap is measured later
+        if act.ex_date >= since and any(c.kind.value == "demerger" for c in act.components):
+            out.setdefault(act.symbol or act.isin, []).append((act.ex_date, float("nan")))
     merged: dict[str, list[tuple[date, float]]] = {}
     for isin, events in out.items():
         by_day: dict[date, float] = {}
         for day, mult in events:
-            by_day[day] = by_day.get(day, 1.0) * mult
+            if mult != mult:  # demerger marker (NaN): keep it unless a bonus/split already sits on that day
+                by_day.setdefault(day, mult)
+            else:
+                by_day[day] = (by_day[day] if day in by_day and by_day[day] == by_day[day] else 1.0) * mult
         merged[isin] = sorted(by_day.items())
     return merged
 
@@ -278,10 +284,27 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
             # better no new build than one with half the bonuses and splits unadjusted
             raise RuntimeError(f"corporate actions not read ({exc}); stopping the build") from exc
         key_of = {row.symbol: row.isin for row in rows}  # the instrument key the grid uses (latest ISIN)
+        closes: dict[str, dict[date, float]] = {}
+        for row in rows:
+            closes.setdefault(row.symbol, {})[row.day] = row.close
         for symbol, events in feed.items():
             key = key_of.get(symbol)
             if key is None:
                 continue
+            fixed = []
+            for day, mult in events:
+                if mult == mult:
+                    fixed.append((day, mult))
+                    continue
+                # demerger: take the gap from the last close before the ex-date to the ex-date close.
+                # This treats that day's whole move as the demerger, the usual approximation without NSE's ratio.
+                c = closes.get(symbol, {})
+                before = [d for d in c if d < day]
+                if before and day in c and c[day] > 0:
+                    gap = c[max(before)] / c[day]
+                    if gap > 1.05:
+                        fixed.append((day, gap))
+            events = fixed
             # the feed wins on its own ex-dates; price-based detections stay for anything it lacks
             actions[key] = sorted([e for e in actions.get(key, []) if e[0] not in {d for d, _ in events}] + events)
         log(f"corporate actions: {sum(len(v) for v in feed.values()):,} bonus/split events from NSE's feed")
@@ -429,11 +452,13 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
     fo = section("options days", lambda: options_site.fo_days(OPTION_HISTORY_DAYS))
     fo = fo if isinstance(fo, list) else []
     chains: dict[str, dict[str, Any]] = {}
+    terms: dict[str, dict[str, Any]] = {}
     histories: dict[str, dict[str, Any]] = {}
     if fo:
         day, path = fo[0]
         for u in OPTION_UNDERLYINGS:
             chains[u] = options_site.chain_payload(u, day, path)
+            terms[u] = options_site.term_chains(u, day, path)
             histories[u] = options_site.history(u, fo)
             log(f"options {u}: chain {day} {'ok' if chains[u].get('ok') else chains[u].get('error')}")
     options_ctx = options_site.context(histories.get("NIFTY", {}))
@@ -501,6 +526,8 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
         if u in chains:
             put(f"options/{u}", chains[u])
             put(f"options/{u}-history", histories[u])
+            if terms.get(u, {}).get("ok"):
+                put(f"options/{u}-terms", terms[u])
     if grid is not None and grid.days:
         table = stock_table(grid, delivery_now)
         put("stocks", {"as_of": as_of, "count": len(table), "rows": table})

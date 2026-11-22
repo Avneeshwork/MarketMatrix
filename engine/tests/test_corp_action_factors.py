@@ -41,3 +41,10 @@ def test_grid_divides_closes_before_the_ex_date():
     col = grid.close[:, 0]
     assert np.allclose(col, [982.3, 982.05, 973.4, 957.8])
     assert max(abs(col[i + 1] / col[i] - 1) for i in range(3)) < 0.02  # no fake 50% drop left
+
+
+def test_demerger_marked_for_price_gap():
+    rows = [{"isin": "INE003A01024", "symbol": "SIEMENS", "exDate": "07-Apr-2025", "subject": "Demerger", "series": "EQ"}]
+    f = corp_action_factors(rows, since=date(2024, 10, 1))
+    (day, mult), = f["SIEMENS"]
+    assert day == date(2025, 4, 7) and mult != mult  # NaN: measured from prices in load_cash

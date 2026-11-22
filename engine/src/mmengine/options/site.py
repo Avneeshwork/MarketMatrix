@@ -208,3 +208,50 @@ def context(hist: dict[str, Any]) -> dict[str, Any]:
         "straddle": now.get("straddle"),
         "since": then.get("day"),
     }
+
+
+def term_chains(underlying: str, day: str, path: str, *, expiries: int = 4, near: int = 20) -> dict[str, Any]:
+    """Compact chains for the next few expiries, for the strategy builder's multi-expiry legs.
+
+    Each expiry carries its forward, discount, days left, lot size and, for the
+    `near` strikes each side of the money, the close price and implied vol of
+    the call and the put. Nothing else: the builder needs prices and vols."""
+    try:
+        payload = landing_reader.read(path, cache=False)
+        trade_day = dt.date.fromisoformat(day)
+        chains = build_chains(quotes_from_fo_bhavcopy(payload, underlying), trade_day)
+    except Exception as exc:  # one unreadable day must not stop the build
+        return {"ok": False, "error": f"{type(exc).__name__}"}
+    mine = sorted((c for c in chains if c.underlying.upper() == underlying.upper() and c.expiry > trade_day), key=lambda c: c.expiry)
+    terms = []
+    for chain in mine[:expiries]:
+        fitted = implied_forward_and_discount(chain, traded_only=True)
+        forward, discount, _ = chain_forward(
+            fitted, chain.future.price if chain.future is not None else None, implied_forward_at_unit_discount(chain, traded_only=True)
+        )
+        if not forward:
+            continue
+        days_out = max((chain.expiry - trade_day).days, 0)
+        tenor = years_to_expiry(days_out)
+        atm = analytics.atm_strike(chain.strikes, forward)
+
+        def vol(quote: Any, right: Right, at: Decimal) -> float | None:
+            if quote is None or tenor <= 0 or quote.price <= 0:
+                return None
+            try:
+                return implied_vol(price=quote.price, forward=forward, strike=float(at), years=tenor, discount=discount, right=right)
+            except Exception:
+                return None
+
+        strikes = list(chain.strikes)
+        if atm is not None and strikes:
+            i = min(range(len(strikes)), key=lambda k: abs(float(strikes[k]) - float(atm)))
+            strikes = strikes[max(0, i - near) : i + near + 1]
+        rows, lot = [], None
+        for strike in strikes:
+            call, put = chain.calls.get(strike), chain.puts.get(strike)
+            lot = lot or (call.lot_size if call else None) or (put.lot_size if put else None)
+            rows.append([float(strike), call.price if call else None, vol(call, Right.CALL, strike), put.price if put else None, vol(put, Right.PUT, strike)])
+        terms.append({"expiry": chain.expiry.isoformat(), "days": days_out, "forward": forward, "discount": discount,
+                      "atm": float(atm) if atm is not None else None, "lot": lot, "rows": rows})
+    return {"ok": bool(terms), "underlying": underlying, "day": day, "columns": ["strike", "call_price", "call_iv", "put_price", "put_iv"], "terms": terms}
