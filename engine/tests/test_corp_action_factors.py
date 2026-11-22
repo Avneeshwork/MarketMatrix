@@ -11,7 +11,7 @@ HDFC = {"isin": "INE040A01034", "symbol": "HDFCBANK", "exDate": "26-Aug-2025", "
 
 def test_hdfc_bonus_one_to_one_doubles_units():
     f = corp_action_factors([HDFC, dict(HDFC)], since=date(2024, 10, 1))  # the feed repeats rows; counted once
-    assert f == {"INE040A01034": [(date(2025, 8, 26), 2.0)]}
+    assert f == {"HDFCBANK": [(date(2025, 8, 26), 2.0)]}
 
 
 def test_split_one_to_five_and_bonus_plus_split_same_day():
@@ -23,8 +23,8 @@ def test_split_one_to_five_and_bonus_plus_split_same_day():
          "subject": "Face Value Split (Sub-Division) - From Rs 2/- Per Share To Re 1/- Per Share"},
     ]
     f = corp_action_factors(rows, since=date(2024, 10, 1))
-    assert f["INE745G01035"] == [(date(2026, 1, 2), 5.0)]
-    assert f["INE296A01032"] == [(date(2025, 6, 16), 10.0)]
+    assert f["MCX"] == [(date(2026, 1, 2), 5.0)]
+    assert f["BAJFINANCE"] == [(date(2025, 6, 16), 10.0)]
 
 
 def test_dividend_and_old_events_give_no_factor():

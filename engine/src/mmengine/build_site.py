@@ -183,7 +183,10 @@ def extend_cash(limit: int = CASH_SESSIONS) -> int:
 
 
 def corp_action_factors(rows: Iterable[Mapping[str, Any]], since: date) -> dict[str, list[tuple[date, float]]]:
-    """ISIN -> [(ex-date, factor)] for bonuses and splits from NSE's corporate-actions feed.
+    """Symbol -> [(ex-date, factor)] for bonuses and splits from NSE's corporate-actions feed.
+
+    Keyed by symbol, not ISIN: a bonus can come with a new ISIN (HDFC Bank's feed
+    row says INE040A01018, its bhavcopy rows after the bonus INE040A01034).
 
     NSE's UDiFF bhavcopy does not always carry an adjusted previous close on the
     ex-date (HDFC Bank's 1:1 bonus on 26 Aug 2025 shows the old close), so the
@@ -200,10 +203,10 @@ def corp_action_factors(rows: Iterable[Mapping[str, Any]], since: date) -> dict[
             continue
         for comp in act.components:
             mult = comp.bonus_split_multiplier
-            key = (act.isin, act.ex_date, comp.raw.lower())
+            key = (act.symbol or act.isin, act.ex_date, comp.raw.lower())
             if mult and mult > 0 and abs(mult - 1) > 1e-9 and key not in seen:
                 seen.add(key)
-                out.setdefault(act.isin, []).append((act.ex_date, mult))
+                out.setdefault(act.symbol or act.isin, []).append((act.ex_date, mult))
     merged: dict[str, list[tuple[date, float]]] = {}
     for isin, events in out.items():
         by_day: dict[date, float] = {}
@@ -267,9 +270,13 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
         except Exception as exc:
             log(f"corporate actions: not read ({type(exc).__name__}); using price-based detection only")
             feed = {}
-        for isin, events in feed.items():
+        key_of = {row.symbol: row.isin for row in rows}  # the instrument key the grid uses (latest ISIN)
+        for symbol, events in feed.items():
+            key = key_of.get(symbol)
+            if key is None:
+                continue
             # the feed wins on its own ex-dates; price-based detections stay for anything it lacks
-            actions[isin] = sorted([e for e in actions.get(isin, []) if e[0] not in {d for d, _ in events}] + events)
+            actions[key] = sorted([e for e in actions.get(key, []) if e[0] not in {d for d, _ in events}] + events)
         log(f"corporate actions: {sum(len(v) for v in feed.values()):,} bonus/split events from NSE's feed")
     return rows, actions
 
