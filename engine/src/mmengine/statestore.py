@@ -232,16 +232,21 @@ def _get_or_none(store: Store, key: str) -> bytes | None:
 
 
 def pull_state(store: Store, root: Path) -> int:
-    """Unpack `state/bundle.tar.gz` from the bucket into `root` (a temporary folder). Returns files."""
-    blob = _get_or_none(store, STATE_BUNDLE)
-    if blob is None:
-        return 0
-    files = _unbundle(blob)
-    for rel, body in files.items():
-        target = root / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(body)
-    return len(files)
+    """Unpack `state/bundle.tar.gz` (and the last public files, which some steps fall back on
+    when a source fails, e.g. the news) into `root`, a temporary folder. Returns state files."""
+    n = 0
+    for key in (STATE_BUNDLE, PUBLIC_BUNDLE):
+        blob = _get_or_none(store, key)
+        if blob is None:
+            continue
+        files = _unbundle(blob)
+        for rel, body in files.items():
+            target = root / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(body)
+        if key == STATE_BUNDLE:
+            n = len(files)
+    return n
 
 
 def push(store: Store, root: Path) -> dict[str, int]:
@@ -296,6 +301,10 @@ def build_in_memory(store: Store, run_build: Any) -> dict[str, Any]:
     with workspace() as root:
         pulled = pull_state(store, root)
         run_build(root)
+        kept = sum(1 for rel, _ in _local_files(root) if rel.split("/", 1)[0] in STATE_DIRS)
+        if pulled and kept < 0.9 * pulled:
+            # never replace good state with a gutted folder (e.g. the temp folder was removed mid-build)
+            raise RuntimeError(f"build left {kept} state files of {pulled} pulled; not uploading")
         pushed = push(store, root)
     return {"pulled": pulled, **pushed}
 

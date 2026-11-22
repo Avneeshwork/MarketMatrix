@@ -48,8 +48,7 @@ def test_build_in_memory_pulls_state_builds_and_always_deletes_the_temp_folder(t
         seen["root"] = root
         assert os.environ["MM_DATA_DIR"] == str(root)
         assert (root / "derived" / "fii_dii_cash.jsonl").exists()  # state came back from the bucket
-        assert not (root / "public").exists()  # public is rebuilt, never pulled
-        (root / "public").mkdir()
+        assert (root / "public" / "meta.json").exists()  # last public files come back for fallbacks
         (root / "public" / "meta.json").write_text('{"as_of": "2026-11-22"}')
 
     out = ss.build_in_memory(store, run_build)
@@ -138,3 +137,18 @@ def test_falls_back_to_the_bucket_key_in_env(monkeypatch):
     monkeypatch.setenv("MM_STORE_KEY_ID", "sid")
     monkeypatch.setenv("MM_STORE_APP_KEY", "ssecret")
     assert ss._keys() == ("sid", "ssecret")
+
+
+def test_refuses_to_upload_a_gutted_state(tmp_path):
+    _tree(tmp_path)
+    store = ss.MemoryStore()
+    ss.push(store, tmp_path)
+    before = dict(store.objects)
+
+    def gut(root):
+        import shutil
+        shutil.rmtree(root / "derived"); shutil.rmtree(root / "cache")
+
+    with pytest.raises(RuntimeError):
+        ss.build_in_memory(store, gut)
+    assert store.objects == before

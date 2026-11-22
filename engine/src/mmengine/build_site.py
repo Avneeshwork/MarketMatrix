@@ -499,6 +499,8 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
                 firms["rows"][symbol]["fv"] = fv
         put("companies", firms)
         def headlines() -> dict[str, Any]:
+            if os.environ.get("MM_SKIP_NEWS", "").strip() in ("1", "true", "yes"):
+                return _old("news") or {"available": False}  # a quick rebuild: keep last night's news
             rows_by = firms.get("rows", {}) if isinstance(firms, dict) else {}
             watch = news.watchlist({r["s"]: r["c"] for r in table}, rows_by, limit=NEWS_WATCH)
             old = _old("news")
