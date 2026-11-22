@@ -28,7 +28,7 @@ from typing import Any
 
 import numpy as np
 
-from mmengine import companies, company_pages, market_context, market_history, market_pulse, market_reports, publish
+from mmengine import companies, company_pages, market_context, news, market_history, market_pulse, market_reports, publish
 from mmengine.features.panel import PanelRow
 from mmengine.ingest import fii_dii_cash, landing_reader
 from mmengine.ingest.landing import Landing
@@ -272,6 +272,17 @@ def stock_series(grid: market_context.PriceGrid, table: Sequence[Mapping[str, An
 # --- the build -----------------------------------------------------------------------
 
 
+NEWS_WATCH = 30  # largest companies whose news volume GDELT is asked about each build (2 requests each, 6 s apart)
+
+
+def _old(name: str) -> dict[str, Any] | None:
+    """The last published copy of a public file, to fall back on."""
+    try:
+        return json.loads((publish.PUBLIC_DIR / f"{name}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, Any]:
     started = time.monotonic()
     out = out or publish.PUBLIC_DIR
@@ -425,6 +436,17 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
             if fv is not None and isinstance(firms, dict) and symbol in firms.get("rows", {}):
                 firms["rows"][symbol]["fv"] = fv
         put("companies", firms)
+        def headlines() -> dict[str, Any]:
+            rows_by = firms.get("rows", {}) if isinstance(firms, dict) else {}
+            watch = news.watchlist({r["s"]: r["c"] for r in table}, rows_by, limit=NEWS_WATCH)
+            fresh = news.build(watch, budget=2 * NEWS_WATCH + 4)
+            return news.merge_last_good(fresh, _old("news"))
+
+        nw = section("news", headlines)
+        if isinstance(nw, dict) and "official" in nw:
+            log(f"news: PIB {len(nw['official'].get('items', []))}, pulse {'ok' if nw['pulse'].get('available') else 'none'}, "
+                f"trending {len(nw['trending'].get('items', []))}, companies {len(nw.get('companies', {}))}, GDELT failures {nw.get('gdelt_failed', 0)}")
+            put("news", nw)
         log(f"company pages: {len(pages):,} ({sum(1 for p in pages.values() if 'quarters' in p):,} with quarterly results)")
         for symbol, page in pages.items():
             safe = "".join(ch for ch in symbol if ch.isalnum() or ch in "-_&")

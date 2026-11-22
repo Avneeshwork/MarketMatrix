@@ -51,6 +51,10 @@ EulerLab's latest Screener snapshot per company. `tools/sync_fundamentals.py`
 `data/public/fin/<SYMBOL>.json`, together with 60 sessions of NSE delivery and
 volume.
 
+News comes only from sources whose terms allow it: PIB press releases (title and
+link) and GDELT counts and tone (never headlines). See `docs/news-sources.md`
+for the terms checked and the sources left out (RBI, SEBI, NSE filings).
+
 ## Run it on your own computer
 
 1. Make a Backblaze application key just for this site: bucket `eulerdata`, prefix `nse/`, **Read Only**.

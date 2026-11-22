@@ -78,6 +78,7 @@ def bootstrap() -> dict | None:
         "stocks": stocks,
         "series": series,
         "flows": _load("flows"),
+        "news": _load("news"),
         "options": {u: _load(f"options/{u}") for u in ("NIFTY", "BANKNIFTY")},
         "optionHistory": {u: _load(f"options/{u}-history") for u in ("NIFTY", "BANKNIFTY")},
     }
