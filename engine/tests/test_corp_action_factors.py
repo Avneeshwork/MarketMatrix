@@ -48,3 +48,11 @@ def test_demerger_marked_for_price_gap():
     f = corp_action_factors(rows, since=date(2024, 10, 1))
     (day, mult), = f["SIEMENS"]
     assert day == date(2025, 4, 7) and mult != mult  # NaN: measured from prices in load_cash
+
+
+def test_feed_event_replaces_price_detection_on_first_traded_day() -> None:
+    from mmengine.build_site import merge_feed
+
+    # Ujaas Energy: 2:1 bonus ex 10 Oct 2025, first traded 13 Oct; applied once, not twice
+    found = [(date(2025, 10, 13), 2.997), (date(2025, 3, 3), 2.0)]
+    assert merge_feed(found, [(date(2025, 10, 10), 3.0)]) == [(date(2025, 3, 3), 2.0), (date(2025, 10, 10), 3.0)]

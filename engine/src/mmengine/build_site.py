@@ -260,6 +260,15 @@ def corp_action_factors(rows: Iterable[Mapping[str, Any]], since: date) -> dict[
     return merged
 
 
+def merge_feed(found: Sequence[tuple[date, float]], feed: Sequence[tuple[date, float]], window: int = 5) -> list[tuple[date, float]]:
+    """Price-detected re-basings plus the feed's events. The feed wins: a price
+    detection within `window` days of a feed event is the same event seen on the
+    first day the stock traded after the ex-date (Ujaas Energy's 2:1 bonus, ex
+    10 Oct 2025, first traded 13 Oct), so it is dropped rather than applied twice."""
+    keep = [e for e in found if not any(abs((e[0] - d).days) <= window for d, _ in feed)]
+    return sorted(keep + list(feed))
+
+
 def fetch_corp_actions(since: date) -> list[dict[str, Any]]:
     """The yearly NSE corporate-actions files covering `since` onwards, read into memory."""
     if not landing_reader.cloud_enabled():
@@ -311,6 +320,7 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
             latest_symbol[isin or symbol] = symbol
     joined = sorted({(symbol, latest_symbol[isin or symbol]) for d in ordered for symbol, isin, *_ in days[d] if latest_symbol[isin or symbol] != symbol})
     prev_nse: dict[str, dict[date, float]] = {}
+    last_by_symbol: dict[str, float] = {}
     volumes: dict[str, dict[date, float]] = {}
     for d in ordered:
         day = date.fromisoformat(d)
@@ -318,6 +328,9 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
             key = isin or symbol
             symbol = latest_symbol[key]
             rows.append(PanelRow(day=day, symbol=symbol, close=close, volume=volume, turnover=turnover, isin=key))
+            if key not in last_close and symbol in last_by_symbol:
+                # same symbol, new ISIN (CCAvenue's 10:1 consolidation, Oct 2026): continue from the old close
+                last_close[key] = last_by_symbol[symbol]
             before_raw = last_close.get(key)
             if prev and before_raw:
                 prev_nse.setdefault(symbol, {})[day] = prev / before_raw  # 1.0 unless NSE re-based that day
@@ -328,6 +341,7 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
                 if abs(factor - 1.0) > 0.02:  # a split, bonus or similar re-basing
                     actions.setdefault(key, []).append((day, factor))
             last_close[key] = close
+            last_by_symbol[symbol] = close
     if ordered:
         saved = data_path("derived/corp_factors.json")
         kinds: dict[str, list[tuple[date, str]]] = {}
@@ -368,8 +382,7 @@ def load_cash(limit: int = CASH_SESSIONS) -> tuple[list[PanelRow], dict[str, lis
                     if gap > 1.05:
                         fixed.append((day, gap))
             events = fixed
-            # the feed wins on its own ex-dates; price-based detections stay for anything it lacks
-            actions[key] = sorted([e for e in actions.get(key, []) if e[0] not in {d for d, _ in events}] + events)
+            actions[key] = merge_feed(actions.get(key, []), events)
         n_rights = 0
         for symbol, issues in RIGHTS.items():
             key = key_of.get(symbol)
