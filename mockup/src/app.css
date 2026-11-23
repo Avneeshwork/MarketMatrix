@@ -458,6 +458,10 @@ a.credit{margin:0}
 .calsel select{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:220px}
 #calHome .cal .co a{color:var(--ink);font-weight:600}
 .more-news{margin-top:10px}
+.card:has(> .cardlink){display:flex;flex-direction:column}
+.cardlink{display:flex;justify-content:flex-end;margin-top:auto;padding-top:10px}
+.cardlink a{font-size:13px;font-weight:500;color:var(--accent,inherit);text-decoration:none}
+.cardlink a:hover{text-decoration:underline}
 
 /* company Financials card: one table, a tab per statement, last 6 periods */
 .fin-tabs{margin:0 0 12px}

@@ -419,7 +419,7 @@ function viewHome() {
       <div class="card-h"><div><h2>Sector moves</h2><div class="sub">NSE sector indices. Tap a sector to see more.</div></div>
         <div class="seg" role="group" aria-label="Period">${PERIODS.map((p, i) => `<button data-per="${i}" aria-pressed="${state.secPer === i}">${p}</button>`).join('')}</div></div>
       <ul class="heat">${secs.map(([n, v]) => `<li><button class="cell ${heatClass(v[state.secPer], PSCALE[state.secPer])}" data-sector="${esc(n)}"><span class="cn">${esc(n)}</span><span class="cv num">${sgn(v[state.secPer], 2, '%')}</span></button></li>`).join('')}</ul>
-      <div class="legend"><span></span><a href="#sectors">Full sector analysis →</a></div>
+      <div class="cardlink"><a href="#sectors">Full sector analysis →</a></div>
     </section>
     <section class="card c4" id="breadth">
       <div class="card-h"><div><h2>${term('Breadth', 'How many stocks rose versus fell. Strong breadth means the move was broad, not carried by a few heavyweights.')}</h2><div class="sub">All NSE stocks</div></div></div>
@@ -580,7 +580,7 @@ const STATUS = {upcoming: 'Upcoming', reported: 'Reported', held: 'Meeting held'
 const calRows = () => (CAL.rows || []).map(r => ({...r, row: SCR_ALL && realRow(r.s)})).filter(r => r.row);
 const TODAY_ISO = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 function homeCalCard() {
-  return `<section class="card c12" id="results" data-upd="px"><div class="card-h"><h2>Results this week</h2><a class="chip" href="#market" id="calAll">Full calendar →</a></div><div id="calHome"><div class="skel" style="height:120px"></div></div></section>`;
+  return `<section class="card c12" id="results" data-upd="px"><div class="card-h"><h2>Results this week</h2></div><div id="calHome"><div class="skel" style="height:120px"></div></div><div class="cardlink"><a href="#market" id="calAll">Full calendar →</a></div></section>`;
 }
 function drawHomeCal() {
   const box = $('#calHome'); if (!box) return;
@@ -666,7 +666,7 @@ function newsWrap(left, right) {
 function headlinesCard(n = 10, cls = 'c6') {
   const h = NEWS && NEWS.headlines; if (!h || !h.available || !(h.items || []).length) return '';
   const home = n <= 3;
-  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div>${home ? `<ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul>${h.items.length > n ? `<a class="chip" href="#market" data-news-all style="margin-top:10px">All news →</a>` : ''}` : moreList('hl' + n, h.items, n)}</section>`;
+  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div>${home ? `<ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul>${h.items.length > n ? `<div class="cardlink"><a href="#market" data-news-all>All news →</a></div>` : ''}` : moreList('hl' + n, h.items, n)}</section>`;
 }
 function companyHeadlines(sym) {
   const h = NEWS && NEWS.headlines, list = h && h.available && h.companies && h.companies[sym];
@@ -1191,11 +1191,11 @@ function marketExtras() {
   const o = C.options;
   if (o && o.available) {
     const em = o.expected_move;
-    out.push(`<section class="card c6">${H('Nifty options snapshot', `Nearest expiry ${dayText(o.expiry)}${o.days_to_expiry != null ? `, ${o.days_to_expiry} days away` : ''}`, 'From the end-of-day option chain. See the Options page for the full chain.', '<a class="chip" href="#options">Options page →</a>')}
+    out.push(`<section class="card c6">${H('Nifty options snapshot', `Nearest expiry ${dayText(o.expiry)}${o.days_to_expiry != null ? `, ${o.days_to_expiry} days away` : ''}`, 'From the end-of-day option chain. See the Options page for the full chain.')}
       <dl class="kpi"><div><dt>${term('Put-call ratio', 'Open interest in puts divided by calls. Above 1 means more puts are open than calls.')}</dt><dd class="num">${xx(o.pcr_oi, 2)}</dd><small class="muted">was ${xx(o.pcr_oi_before, 2)} on ${dayText(o.since)}</small></div>
         <div><dt>${term('Max pain', 'The strike where option buyers as a group would lose the most at expiry.')}</dt><dd class="num">${fmt(o.max_pain, 0)}</dd></div>
         <div><dt>${term('ATM implied volatility', 'Volatility priced into the at-the-money options, per year.')}</dt><dd class="num">${o.atm_iv == null ? '—' : fmt(o.atm_iv * 100, 1) + '%'}</dd><small class="muted">was ${o.atm_iv_before == null ? '—' : fmt(o.atm_iv_before * 100, 1) + '%'}</small></div>
-        ${em ? `<div><dt>${term('Expected move to expiry', 'The at-the-money straddle price: the range the options market prices for the Nifty by expiry. Not a forecast.')}</dt><dd class="num">±${fmt(em.points, 0)}</dd><small class="muted">${fmt(em.low, 0)} to ${fmt(em.high, 0)}</small></div>` : ''}</dl></section>`);
+        ${em ? `<div><dt>${term('Expected move to expiry', 'The at-the-money straddle price: the range the options market prices for the Nifty by expiry. Not a forecast.')}</dt><dd class="num">±${fmt(em.points, 0)}</dd><small class="muted">${fmt(em.low, 0)} to ${fmt(em.high, 0)}</small></div>` : ''}</dl><div class="cardlink"><a href="#options">Options page →</a></div></section>`);
   }
   const d = C.delivery;
   if (d && d.available && d.stocks.length) {

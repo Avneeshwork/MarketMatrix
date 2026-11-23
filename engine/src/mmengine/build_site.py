@@ -675,14 +675,37 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
     return meta
 
 
+def news_only(out: Path | None = None) -> dict[str, Any]:
+    """Refresh just the news (NewsData.io, PIB, GDELT) against the last build's
+    stocks and companies. About 36 NewsData credits; run a few times a day."""
+    out = out or publish.PUBLIC_DIR
+    stocks, firms, old = _old("stocks") or {}, _old("companies") or {}, _old("news")
+    rows_by = firms.get("rows", {}) if isinstance(firms, dict) else {}
+    table = stocks.get("rows", []) if isinstance(stocks, dict) else []
+    if not table or not rows_by:
+        raise RuntimeError("no stocks/companies from an earlier build; run the full build first")
+    watch = news.watchlist({r["s"]: r["c"] for r in table}, rows_by, limit=NEWS_WATCH)
+    fresh = news.build(watch, budget=NEWS_WATCH + 12, old=old, all_names={k: v["n"] for k, v in rows_by.items() if v.get("n")})
+    nw = news.merge_last_good(fresh, old)
+    publish.write("news", {**nw, "updated_at": publish.now_ist()}, allow=nw.keys(), root=out)
+    items = nw.get("headlines", {}).get("items", []) if isinstance(nw, dict) else []
+    log(f"news only: NewsData {len(items)} market headlines, newest {max((str(i.get('day') or '') for i in items), default='none')}, "
+        f"PIB {len(nw.get('official', {}).get('items', []))}, {nw.get('headlines', {}).get('reason') or str(nw.get('headlines', {}).get('credits_used', 0)) + ' credits'}")
+    return nw
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mmengine.build_site")
     parser.add_argument("--out", type=Path, default=None, help="where to write the public JSON")
     parser.add_argument("--no-download", action="store_true", help="rebuild from what is already held")
+    parser.add_argument("--news-only", action="store_true", help="refresh only the news, against the last build")
     args = parser.parse_args(argv)
     from mmengine.env import load_env
 
     load_env()
+    if args.news_only:
+        news_only(args.out)
+        return 0
     build(args.out, skip_download=args.no_download)
     return 0
 
