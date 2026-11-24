@@ -26,3 +26,6 @@ def _private_dirs(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.
     monkeypatch.setattr(panel, "COLUMNS_DIR", tmp_path_factory.mktemp("panel_copy"))
     folder: Path = tmp_path_factory.mktemp("positions")
     monkeypatch.setattr(market_context, "POSITIONS_CACHE", folder / "positions.jsonl")
+    from mmengine import news
+
+    monkeypatch.setattr(news, "CREDIT_LEDGER", tmp_path_factory.mktemp("credits") / "newsdata_credits.json")

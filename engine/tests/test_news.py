@@ -189,3 +189,25 @@ def test_next_page_is_followed_up_to_the_cap():
     out = news.headlines({}, None, today=date(2026, 11, 22), key="k", get=get, gap=0)
     assert pages[0] is None and pages[1] is None and pages[2:] == ["p2", "p3", "p4", "p5"]
     assert out["credits_used"] == 1 + news.MARKET_PAGES and len(out["items"]) == 2 * (1 + news.MARKET_PAGES)
+
+
+def _fake_get(calls):
+    def get(params, key):
+        calls.append(dict(params))
+        return json.dumps({"status": "success", "results": [{"title": f"Story {len(calls)}", "link": f"https://x.in/{len(calls)}", "pubDate": "2026-11-24 08:00:00", "source_name": "X"}]}).encode()
+    return get
+
+
+def test_market_only_run_skips_company_searches_and_counts_credits():
+    calls: list = []
+    out = news.headlines({"RELIANCE": "Reliance", "TCS": "TCS"}, None, today=date(2026, 11, 24), key="k", get=_fake_get(calls), gap=0, with_companies=False)
+    assert not any("qInTitle" in c for c in calls)
+    assert news.spent_today(date(2026, 11, 24)) == out["credits_used"] == len(calls)
+
+
+def test_daily_cap_stops_company_searches():
+    news.record_spent(date(2026, 11, 24), news.DAILY_CREDIT_CAP - 3)
+    calls: list = []
+    out = news.headlines({"RELIANCE": "Reliance", "TCS": "TCS"}, None, today=date(2026, 11, 24), key="k", get=_fake_get(calls), gap=0)
+    assert len(calls) <= 3 and not any("qInTitle" in c for c in calls)
+    assert out["credits_today"] <= news.DAILY_CREDIT_CAP

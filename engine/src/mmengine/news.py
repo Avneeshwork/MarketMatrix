@@ -42,6 +42,8 @@ GDELT_DOC = "https://api.gdeltproject.org/api/v2/doc/doc"
 GDELT_GAP_S = 15.0  # GDELT asks for one request per 5 s; from this shared mobile IP even 6 s drew 429s
 PIB_STORE = data_path("derived/pib_news.jsonl")
 GDELT_CACHE = data_path("cache/gdelt.json")
+CREDIT_LEDGER = data_path("derived/newsdata_credits.json")  # date -> NewsData credits spent (kept in the bucket state)
+DAILY_CREDIT_CAP = 180  # free plan allows 200 a day; leave room for a manual run
 GDELT_CREDIT = {"text": "Data: The GDELT Project", "url": "https://www.gdeltproject.org/"}
 MARKET_QUERY = "(sensex OR nifty) sourcecountry:india"
 COMPANY_MAX_AGE = 3  # a company's news counts are reused for up to 3 days
@@ -206,7 +208,7 @@ def dedupe(items: Iterable[Mapping[str, str]], seen: set[str] | None = None, lim
 
 def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today: date | None = None, key: str | None = None,
               get: Callable[[Mapping[str, str], str], bytes] = newsdata_get, budget: int = 40, avoid: Iterable[str] = (),
-              company_names: Iterable[str] = (), gap: float = NEWSDATA_GAP_S) -> dict[str, Any]:
+              company_names: Iterable[str] = (), gap: float = NEWSDATA_GAP_S, with_companies: bool = True) -> dict[str, Any]:
     """All market headlines of the last 7 days and every headline per watched company. About 36 credits a night."""
     today = today or date.today()
     key = newsdata_key() if key is None else key
@@ -236,6 +238,8 @@ def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today:
 
     oldest = (today - timedelta(days=NEWSDATA_KEEP_DAYS)).isoformat()
     prev = dict(old or {})
+    used_today = int(spent_today(today))
+    budget = max(0, min(budget, DAILY_CREDIT_CAP - used_today))
     # every headline we fetch is shown (owner, 2026-11-22): no topic filter, only de-duplication and the 7-day window
     market: list[dict[str, str]] = []
     first = ask({"category": "business", "q": "sensex OR nifty"})
@@ -253,14 +257,36 @@ def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today:
     items = dedupe((market or []) + earlier, seen, MARKET_KEEP)
     companies: dict[str, list[dict[str, str]]] = {}
     old_co = prev.get("companies") or {}
+    # company searches (one credit each) only when asked and when they fit under today's cap
+    search = with_companies and budget - spent >= len(watch)
     for sym, name in watch.items():
-        got = ask({"qInTitle": f'"{name}"'})
+        got = ask({"qInTitle": f'"{name}"'}) if search else None
         keep = [i for i in old_co.get(sym, []) if i.get("day", "") >= oldest]
         merged = dedupe((got or []) + keep, set(), COMPANY_KEEP)
         if merged:
             companies[sym] = merged
+    record_spent(today, spent)
     return {"available": bool(items) or bool(companies), "items": items, "companies": companies, "credit": NEWSDATA_CREDIT,
-            "credits_used": spent, "errors": errors[:3]}
+            "credits_used": spent, "credits_today": used_today + spent, "errors": errors[:3]}
+
+
+def _ledger(path: Path | None = None) -> dict[str, int]:
+    try:
+        return {k: int(v) for k, v in json.loads((path or CREDIT_LEDGER).read_text(encoding="utf-8")).items()}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def spent_today(today: date, path: Path | None = None) -> int:
+    return _ledger(path).get(today.isoformat(), 0)
+
+
+def record_spent(today: date, spent: int, path: Path | None = None) -> None:
+    path = path or CREDIT_LEDGER
+    book = {k: v for k, v in _ledger(path).items() if k >= (today - timedelta(days=7)).isoformat()}
+    book[today.isoformat()] = book.get(today.isoformat(), 0) + spent
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(book, sort_keys=True), encoding="utf-8")
 
 
 # ---------- GDELT ----------
@@ -407,7 +433,7 @@ def short_name(name: str) -> str:
 
 
 def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | None = None, budget: int = 60, old: Mapping[str, Any] | None = None,
-          all_names: Mapping[str, str] | None = None) -> dict[str, Any]:
+          all_names: Mapping[str, str] | None = None, with_companies: bool | None = None) -> dict[str, Any]:
     """The whole news payload. `names` are the companies to watch (symbol -> name), most important first."""
     items = update_pib(fetch, today=today)
     g = Gdelt(fetch, budget=budget, today=today)
@@ -420,7 +446,8 @@ def build(names: Mapping[str, str], *, fetch: Fetch = http_get, today: date | No
         r["tone"] = per[r["symbol"]][2]
     g.save()
     heads = headlines({sym: short_name(n) for sym, n in names.items()}, (old or {}).get("headlines"), today=today, avoid=[i["title"] for i in items],
-                      company_names=[short_name(n) for n in (all_names or names).values()])
+                      company_names=[short_name(n) for n in (all_names or names).values()],
+                      with_companies=with_companies if with_companies is not None else os.environ.get("MM_NEWS_COMPANIES", "1").strip() != "0")
     return {
         "headlines": heads,
         "official": official(items),
