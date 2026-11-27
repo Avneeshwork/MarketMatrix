@@ -34,6 +34,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 MOCKUP = ROOT / "mockup"
 SAFE = re.compile(r"^/v1/([A-Za-z0-9_&-]+(?:/[A-Za-z0-9_&-]+)?)\.json$")
+LEARN_JSON = re.compile(r"^/v1/learn/([a-z0-9-]+)\.json$")
+LEARN_MEDIA = "/learn/media/"
+MEDIA_CACHE = "public, max-age=31536000, immutable"
 PER_MINUTE, PER_DAY = 120, 2000
 SERIES_IN_PAGE = 200  # price histories sent with the page: the most traded names
 
@@ -109,6 +112,32 @@ def _load(name: str) -> dict | None:
         return None
 
 
+# Lessons (written in the admin panel) are read from the bucket's learn/ prefix.
+_READER: list = []
+
+
+def learn_reader():
+    """The shared PublicReader; it has no backend when no read key is set."""
+    if not _READER:
+        from mmengine.learn.store import PublicReader, read_backend
+
+        try:
+            backend = read_backend()
+        except Exception as exc:
+            print(f"lessons unavailable ({type(exc).__name__}); the Learn page shows its empty state")
+            backend = None
+        _READER.append(PublicReader(backend))
+    return _READER[0]
+
+
+def learn_index() -> dict | None:
+    try:
+        return learn_reader().index()
+    except Exception as exc:  # a bucket hiccup must not take the page down
+        print(f"lesson index failed: {type(exc).__name__}")
+        return None
+
+
 def bootstrap() -> dict | None:
     """Everything the first paint needs, from the built files."""
     meta = _load("meta")
@@ -130,6 +159,7 @@ def bootstrap() -> dict | None:
         "news": _load("news"),
         "options": {u: _load(f"options/{u}") for u in ("NIFTY", "BANKNIFTY")},
         "optionHistory": {u: _load(f"options/{u}-history") for u in ("NIFTY", "BANKNIFTY")},
+        "learn": learn_index(),
     }
 
 
@@ -145,7 +175,8 @@ class Page:
     def get(self) -> tuple[bytes, bytes]:
         html = MOCKUP / "index.html"
         meta = data_dir() / "meta.json"
-        key = (html.stat().st_mtime_ns, MEM_VERSION[0] or (meta.stat().st_mtime_ns if meta.exists() else 0))
+        idx = learn_index()
+        key = (html.stat().st_mtime_ns, MEM_VERSION[0] or (meta.stat().st_mtime_ns if meta.exists() else 0), (idx or {}).get("updated_at"))
         with self._lock:
             if key != self._key:
                 page = html.read_text(encoding="utf-8")
@@ -217,6 +248,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, body, "text/html; charset=utf-8", gz=gz)
         if path == "/robots.txt":
             return self._send(200, b"User-agent: *\nDisallow: /\n", "text/plain; charset=utf-8")
+        learn = LEARN_JSON.match(path)
+        if learn or path.startswith(LEARN_MEDIA):
+            return self._learn(path, learn)
         match = SAFE.match(path)
         if not match:
             return self._send(404, b'{"error":"not found"}', "application/json")
@@ -227,6 +261,34 @@ class Handler(BaseHTTPRequestHandler):
         body = _raw(match.group(1))
         if body is None:
             return self._send(404, b'{"error":"not found"}', "application/json")
+        return self._send(200, body, "application/json", gz=gzip.compress(body, 6), cache="private, max-age=60")
+
+    def _learn(self, path: str, match: re.Match | None) -> None:
+        """Published lessons and their media, read-only, under the same limits as /v1."""
+        if not LIMIT.allow(self.client_address[0]):
+            return self._send(
+                HTTPStatus.TOO_MANY_REQUESTS, b'{"error":"Too many requests. Please wait a minute."}', "application/json"
+            )
+        from mmengine.learn.blocks import MEDIA_RE
+
+        reader = learn_reader()
+        try:
+            if match is None:
+                key = "media/" + path[len(LEARN_MEDIA):]
+                got = reader.media(key) if MEDIA_RE.match(key) else None
+                if got is None:
+                    return self._send(404, b"not found", "text/plain; charset=utf-8")
+                return self._send(200, got[0], got[1], cache=MEDIA_CACHE)
+            name = match.group(1)
+            doc = reader.index() if name == "index" else reader.lesson(name)
+        except Exception as exc:
+            print(f"lesson read failed: {type(exc).__name__}")
+            return self._send(503, b'{"error":"Lessons are unavailable right now."}', "application/json")
+        if doc is None and name == "index":
+            doc = {"lessons": [], "topics": [], "levels": []}  # nothing published yet: the empty state
+        if doc is None:
+            return self._send(404, b'{"error":"not found"}', "application/json")
+        body = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         return self._send(200, body, "application/json", gz=gzip.compress(body, 6), cache="private, max-age=60")
 
     def do_POST(self) -> None:  # noqa: N802

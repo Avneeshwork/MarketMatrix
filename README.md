@@ -62,3 +62,13 @@ for the terms checked and the sources left out (RBI, SEBI, NSE filings).
 3. `./run.sh` builds the data from Backblaze (the first run takes a few minutes) and serves the site on http://127.0.0.1:8080. `./run.sh --serve-only` skips the rebuild.
 
 Needs Python 3.12 or newer. The server listens on this machine only. Cards still on sample data say so.
+
+## Lessons
+
+The Learn pages show lessons written in a small admin panel.
+
+1. Make a Backblaze key for the admin only: bucket `eulerdata`, name prefix `insidemarket/learn/`, read and write. Put it in `.env` as `MM_LEARN_KEY_ID` / `MM_LEARN_APP_KEY`.
+2. `./admin.sh` asks for an admin password the first time (saved in `.env` as a hash), then opens http://127.0.0.1:8081. It listens on this computer only. `./admin.sh --set-password` changes the password.
+3. Write lessons from blocks (text, headings, images, videos, callouts, tables, quizzes and more), or import one from PDF, Word, Markdown, HTML, a Google Docs link or a .zip. Publish, and the site shows it within two minutes.
+
+Lessons and their media live only in the bucket, under `insidemarket/learn/`. The site reads the published ones with its own read-only key.

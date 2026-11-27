@@ -448,8 +448,10 @@ function viewHome() {
       <ul><li>Choose every filter yourself</li><li>Sort by any column</li><li>Open any company for its results, peers and shareholding</li></ul>
       <div><a class="btn" href="#stocks">Open the stock screener</a></div>
     </section>`}
+    <div id="homeLearn" class="c12" hidden></div>
     ${newsWrap([officialCard(6)], headlinesCard(3))}
   </div>`;
+  LEARN.mountHome(document.getElementById('homeLearn'));
   lineChart($('#idxChart'), ix.p, state.idxDays, {label: ix.name + ' price', neutral: false});
   app.querySelectorAll('[data-idx]').forEach(b => b.onclick = () => { state.idx = b.dataset.idx; viewHome(); });
   app.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { state.idxDays = +b.dataset.days; viewHome(); });
@@ -1065,6 +1067,7 @@ function viewMarket() {
   ];
   app.innerHTML = `
   <div class="page-h"><div><h1>Market analysis</h1><p>The whole market in one place: trend, breadth, volatility, valuation and money flows. Updated every evening.</p></div></div>
+  <div class="learn-rel" id="learnRel"></div>
   ${(EX = marketExtras(), marketExtras.top ? `<div class="grid">${marketExtras.top}</div><div style="height:18px"></div>` : `<section class="regime">${reg.map(([k, v, d, t]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="${t === 'flat' ? '' : t}">${v}</b><p>${d}</p></div>`).join('')}</section>`)}
   <div class="mtabs" id="mTabs"></div>
   <div class="grid" id="mGrid">
@@ -1228,6 +1231,7 @@ function viewSectors() {
   const PH = {Leading: 'up', Weakening: 'warn', Improving: 'acc', Lagging: 'down'};
   app.innerHTML = `
   <div class="page-h"><div><h1>Sector analysis</h1><p>How each sector is doing, how it compares with the Nifty${real ? '' : ', and whether it is cheap or expensive against its own history'}.</p></div></div>
+  <div class="learn-rel" id="learnRel"></div>
   <div class="grid">
     <section class="card c12"><div class="card-h"><div><h2>Sector returns</h2><div class="sub">${real ? `${SEC.length} NSE sector indices. Tap a column to sort.` : 'NSE sector indices. Tap a column to sort, tap a sector to see its stocks.'}</div></div></div>
       <div class="tbl-wrap"><table class="sec-tbl sortable"><thead><tr>${thS('name', 'Sector')}${cols.map(([k, l]) => thS(k, l)).join('')}${real ? '<th>Rotation</th>' : `${thS('a50', '% above 50-day')}${thS('pe', 'Median P/E')}<th>vs 5Y avg P/E</th>`}</tr></thead><tbody>
@@ -1647,6 +1651,7 @@ function viewOptions() {
     [term('Expected move', 'The at-the-money straddle: the size of move, either way, the options price in by expiry. Not a forecast.'), strad != null ? '±' + fmt(strad, 0) : '—', strad != null ? `${fmt(o.fwd - strad, 0)} – ${fmt(o.fwd + strad, 0)}` : '']];
   app.innerHTML = `
   <div class="page-h"><div><h1>Options</h1></div>${segBtns('ok', [['nifty', 'Nifty 50'], ['bank', 'Bank Nifty']], optState.k)}</div>
+  <div class="learn-rel" id="learnRel"></div>
   <section class="card ostrip" data-upd="opt"><dl class="kpi">${S.map(([k, v, s]) => `<div><dt>${k}</dt><dd class="num">${v}</dd>${s ? `<small class="muted">${s}</small>` : ''}</div>`).join('')}</dl></section>
   <div class="otabs">${segBtns('ot', tabs, optState.tab)}</div>
   <div class="grid" id="oView"></div>
@@ -1799,7 +1804,13 @@ const skeleton = () => `<div class="skel-wrap"><div class="skel" style="height:3
 let routeSeq = 0;
 async function route() {
   const h = location.hash.slice(1) || 'home', seq = ++routeSeq;
-  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : h)));
+  const isLearn = h === 'learn' || h.startsWith('learn/');
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : isLearn ? 'learn' : h)));
+  if (isLearn) {  // lessons come from /v1/learn/*, not the market data API
+    try { await LEARN.view(app, h); } catch (e) { if (seq === routeSeq) app.innerHTML = '<div class="card empty-learn">Could not load lessons. Please try again.</div>'; }
+    if (seq !== routeSeq) return;
+    window.scrollTo(0, 0); updateStream(); return;
+  }
   const slow = setTimeout(() => { if (seq === routeSeq) app.innerHTML = skeleton(); }, 150);
   try { await API.get(pathFor(h)); } catch (e) { clearTimeout(slow); app.innerHTML = `<div class="card">${RATE_MSG}</div>`; return; }
   clearTimeout(slow); if (seq !== routeSeq) return;
@@ -1810,13 +1821,15 @@ async function route() {
   else if (h === 'options') viewOptions();
   else if (h === 'brief' && !REAL) viewBrief();  // the brief is still sample text: hidden on real data
   else viewHome();
+  const rel = document.getElementById('learnRel');
+  if (rel) LEARN.mountRelated(rel, [h === 'sectors' ? 'sectors' : h === 'options' ? 'options' : 'market']);
   window.scrollTo(0, 0);
   const rr = h.startsWith('stock-') && SCR_ALL ? realRow(BY[h.slice(6)] ? BY[h.slice(6)].sym : decodeURIComponent(h.slice(6))) : null;
   document.title = rr ? rr.name + ' \u00b7 InsideMarket' : h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 InsideMarket' : 'InsideMarket Pulse';
   updateStream();
 }
 /* prefetch a page's data when the pointer rests on its link, so the click feels instant */
-document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href').length > 1) API.prefetch(pathFor(a.getAttribute('href').slice(1))); });
+document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href').length > 1 && !a.getAttribute('href').startsWith('#learn')) API.prefetch(pathFor(a.getAttribute('href').slice(1))); });
 
 /* ---------- live market-hours preview ---------- */
 const LIVE = {on: false, timer: null, clock: null, last: 0};
@@ -1851,7 +1864,10 @@ function updKind(el) {
 const updHTML = k => `<div class="upd${UPD[k] || LIVE.on ? '' : ' smp'}" data-k="${k}"><time>${updText(k)}</time></div>`;
 let stamping = false;
 function stampAll() {
-  if (stamping) return; stamping = true;
+  if (stamping) return;
+  const hh = location.hash.slice(1);
+  if (hh === 'learn' || hh.startsWith('learn/')) return;  // lessons carry no market-data stamps
+  stamping = true;
   /* one stamp per page, next to its heading (Home: under the index tiles) */
   const pageK = (location.hash.slice(1) || 'home') === 'options' ? 'opt' : 'px';
   if (!app.querySelector('.upd-page')) {
@@ -1861,7 +1877,7 @@ function stampAll() {
     if (host) host.insertAdjacentHTML('beforeend', html); else if (tiles) tiles.insertAdjacentHTML('afterend', html);
   }
   /* cards only where their date differs from the page's, or they carry their own note, or they are still sample */
-  app.querySelectorAll('.card:not(.ex):not(.cta-card):not(.filters):not(.rg):not(.archive)').forEach(c => {
+  app.querySelectorAll('.card:not(.ex):not(.cta-card):not(.filters):not(.rg):not(.archive):not([data-upd="none"])').forEach(c => {
     if (c.querySelector(':scope > .upd, :scope > .card-h .upd, :scope > .upd-top')) return;
     const note = c.dataset.updNote, k = updKind(c);
     if (!note && !cardNeedsStamp(k)) return;

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bfB7ZAzyhAmSw8QZYOu/iwLI4PxRjQ9BFPH8f2PE6e4='; connect-src 'self'; style-src 'sha256-wIkFq5Pw2+IZ0Xroy2xBdavA32o3OYyAU7X81agRlKs=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
+<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>InsideMarket Pulse</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice."><meta name="robots" content="index,follow,noai,noimageai"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hsyIgfhuiA71zZWJYEF70KWZB8BWWG0hZO0P/7jvLfA='; connect-src 'self'; style-src 'sha256-VfJug56coq1hZbfGI4vQfq0U7whw3SQvPPwhZ/kRSD4=' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data: 'self' https://i.ytimg.com; media-src 'self'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; base-uri 'none'; form-action 'none'"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"><style>/* Layout: graph-paper page, white cards, simple Inter headings and text.
    One light theme by design: quiet paper, graphite ink, blue-pencil accent, highlighter for emphasis. */
 :root{
   --paper:#F7F8F3; --grid:#E8ECE6; --card:#FFFFFF; --sunk:#F2F3EE; --ink:#24272B; --muted:#646A71; --faint:#8C9198;
@@ -506,9 +506,140 @@ td.addable{cursor:copy}td.addable:hover{outline:2px solid var(--accent);outline-
   table.legs2 select,table.legs2 input[type=number]{max-width:100%;width:100%}
 }
 @media (max-width:760px){table.legs2 tr{grid-template-columns:repeat(3,minmax(0,1fr))}table.legs2 td[data-l="Expiry"]{grid-column:span 2}}
+
+/* Lesson body: shared by the site and the admin preview. Uses the site's tokens when present. */
+.lesson-body{--lb-ink:var(--ink,#24272B);--lb-mute:var(--mute,#5d636b);--lb-line:var(--line,#e2e4e8);--lb-soft:var(--soft,#f5f6f8);--lb-acc:var(--acc,#2B5CA6);max-width:720px;font-size:17px;line-height:1.7;color:var(--lb-ink)}
+.lesson-body>*{margin:0 0 1.1em}
+.lesson-body h2{font-size:1.45em;line-height:1.3;margin:1.6em 0 .5em;scroll-margin-top:80px}
+.lesson-body h3{font-size:1.15em;line-height:1.35;margin:1.3em 0 .4em;scroll-margin-top:80px}
+.lesson-body a{color:var(--lb-acc);text-underline-offset:2px}
+.lesson-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--lb-soft);padding:.1em .35em;border-radius:4px}
+.lesson-body ul,.lesson-body ol{padding-left:1.4em}
+.lesson-body li{margin:.3em 0}
+.lesson-body figure{margin:1.5em 0}
+.lesson-body figcaption{font-size:.85em;color:var(--lb-mute);margin-top:.5em;text-align:center}
+.lb-img img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:10px;border:1px solid var(--lb-line)}
+.lb-img.wide img{width:100%}
+.lb-video{position:relative}
+.lb-video iframe,.lb-video video,.lb-play{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#111}
+.lb-play{position:relative;padding:0;cursor:pointer;overflow:hidden}
+.lb-play img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.lb-playicon{position:absolute;inset:0;margin:auto;width:68px;height:68px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center}
+.lb-playicon svg{width:30px;height:30px;margin-left:4px}
+.lb-play:hover .lb-playicon,.lb-play:focus-visible .lb-playicon{background:var(--lb-acc)}
+.lb-callout{display:flex;gap:12px;padding:14px 16px;border-radius:10px;border:1px solid var(--lb-line);background:var(--lb-soft)}
+.lb-callout>svg{flex:0 0 22px;width:22px;height:22px;margin-top:3px}
+.lb-callout p{margin:.2em 0 0}
+.lb-callout.lb-tip{background:#eef6ee;border-color:#cfe5cf}.lb-callout.lb-tip>svg{color:#2f7d32}
+.lb-callout.lb-note{background:#eef3fb;border-color:#d3e0f3}.lb-callout.lb-note>svg{color:var(--lb-acc)}
+.lb-callout.lb-warning{background:#fdf3e7;border-color:#f1dcc0}.lb-callout.lb-warning>svg{color:#b3600b}
+.lb-callout.lb-key{background:#f6f1fb;border-color:#e2d6f0}.lb-callout.lb-key>svg{color:#6c3fa0}
+.lb-quote{border-left:4px solid var(--lb-acc);padding:.2em 0 .2em 1em;font-size:1.08em;color:var(--lb-ink)}
+.lb-quote p{margin:0}.lb-quote cite{display:block;margin-top:.4em;font-size:.85em;color:var(--lb-mute);font-style:normal}
+.lb-quote cite::before{content:"— "}
+.lb-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.lb-table table{border-collapse:collapse;width:100%;font-size:.92em}
+.lb-table th,.lb-table td{border-bottom:1px solid var(--lb-line);padding:8px 10px;text-align:left;vertical-align:top}
+.lb-table th{background:var(--lb-soft);font-weight:600}
+.lb-formula{background:var(--lb-soft);border:1px solid var(--lb-line);border-radius:10px;padding:14px 16px;text-align:center}
+.lb-formula code{background:none;font-size:1.05em;white-space:pre-wrap}
+.lb-file{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--lb-line);border-radius:10px;text-decoration:none;color:var(--lb-ink)!important;max-width:420px}
+.lb-file svg{width:26px;height:26px;color:var(--lb-acc)}.lb-file small{display:block;color:var(--lb-mute)}
+.lb-file:hover{border-color:var(--lb-acc)}
+.lb-hr{border:0;border-top:1px solid var(--lb-line);margin:2em 0}
+.lb-quiz{border:1px solid var(--lb-line);border-radius:10px;padding:14px 16px}
+.lb-quiz .q{margin:0 0 10px}
+.lb-quiz .opts{display:grid;gap:8px}
+.lb-quiz .opts button{font:inherit;font-size:.95em;text-align:left;padding:9px 12px;border:1px solid var(--lb-line);border-radius:8px;background:#fff;color:var(--lb-ink);cursor:pointer}
+.lb-quiz .opts button:hover:not(:disabled){border-color:var(--lb-acc)}
+.lb-quiz .opts button.right{border-color:#2f7d32;background:#eef6ee}
+.lb-quiz .opts button.wrong{border-color:#b3261e;background:#fbeceb}
+.lb-quiz .why{margin:10px 0 0;font-size:.95em}
+@media (max-width:600px){.lesson-body{font-size:16px}}
+
+/* Learn pages. Uses the site's tokens (--ink, --muted, --line, --card ...) with fallbacks. */
+.learn-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin:8px 0 20px}
+.learn-hero h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:6px 0 8px;max-width:760px}
+.learn-hero p{margin:0;color:var(--muted,#5d636b);max-width:640px;font-size:17px}
+.learn-stat{text-align:right;color:var(--muted,#5d636b);font-size:14px;line-height:1.6;white-space:nowrap}
+.learn-stat b{color:var(--ink,#24272B);font-size:20px}
+.continue{display:flex;flex-direction:column;gap:2px;padding:14px 18px;margin-bottom:16px;text-decoration:none;color:inherit;border-left:4px solid var(--accent,#2B5CA6)}
+.continue b{font-size:17px}
+.learn-path{margin-bottom:20px}
+.path{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.path a{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#e2e4e8);border-radius:10px;text-decoration:none;color:inherit;height:100%}
+.path a:hover{border-color:var(--accent,#2B5CA6)}
+.path small{display:block;color:var(--muted,#5d636b);margin-top:2px}
+.path .step{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--accent,#2B5CA6);color:#fff;font-size:13px;font-weight:700}
+.path .is-done .step{background:#2f7d32}
+.learn-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 18px}
+.learn-filters input[type=search]{flex:0 1 260px;padding:8px 12px;border:1px solid var(--line,#e2e4e8);border-radius:8px;font:inherit;background:var(--card,#fff);color:inherit}
+.learn-filters select{padding:8px 10px;border:1px solid var(--line,#e2e4e8);border-radius:8px;font:inherit;background:var(--card,#fff);color:inherit}
+.learn-filters .chips{display:flex;gap:6px;flex-wrap:wrap}
+.ltopic{margin:0 0 28px}
+.ltopic h2{display:flex;align-items:center;gap:8px;font-size:19px;margin:0 0 12px}
+.ti{width:20px;height:20px;color:var(--accent,#2B5CA6);flex:0 0 20px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.lcard{display:flex;flex-direction:column;background:var(--card,#fff);border:1px solid var(--line,#e2e4e8);border-radius:12px;overflow:hidden;text-decoration:none;color:inherit;transition:border-color .12s,transform .12s}
+.lcard:hover{border-color:var(--accent,#2B5CA6);transform:translateY(-1px)}
+.lcard-art{display:block;aspect-ratio:16/8;background:var(--sunk,#f5f6f8)}
+.lcard-art img{width:100%;height:100%;object-fit:cover;display:block}
+.lt-art{display:grid;place-items:center;width:100%;height:100%}
+.lt-art svg{width:42px;height:42px;opacity:.8}
+.t-basics{background:#eef3fb;color:#2B5CA6}.t-stocks{background:#eef6ee;color:#2f7d32}.t-charts{background:#f3effa;color:#6c3fa0}
+.t-fundamentals{background:#fdf3e7;color:#a05a0c}.t-options{background:#e9f5f7;color:#1f6f7a}.t-funds{background:#f5f2ea;color:#7a6420}
+.t-macro{background:#f0f1f4;color:#4a5260}.t-personal{background:#fbeef0;color:#a3344a}
+.lcard-b{display:flex;flex-direction:column;gap:4px;padding:12px 14px 14px;flex:1}
+.lcard-k{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#5d636b)}
+.lcard-t{font-size:16px;line-height:1.3}
+.lcard-s{font-size:14px;color:var(--muted,#5d636b);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lcard-m{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--muted,#5d636b);margin-top:auto;padding-top:6px}
+.lcard-m .done{color:#2f7d32;font-weight:600}
+.lcard.compact{flex-direction:row}
+.lcard.compact .lcard-art{flex:0 0 86px;aspect-ratio:auto}
+.lcard.compact .lt-art svg{width:28px;height:28px}
+.lcard.compact .lcard-b{padding:10px 12px}
+.lvl{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--sunk,#f5f6f8)}
+.lvl.beginner{background:#eef6ee;color:#2f7d32}.lvl.intermediate{background:#eef3fb;color:#2B5CA6}.lvl.advanced{background:#f6f1fb;color:#6c3fa0}
+.empty-learn{padding:28px;text-align:center;color:var(--muted,#5d636b)}
+/* lesson page */
+.readbar{position:fixed;left:0;right:0;top:0;height:3px;z-index:60;pointer-events:none}
+.readbar i{display:block;height:100%;width:0;background:var(--accent,#2B5CA6);transition:width .08s linear}
+.lesson{display:grid;grid-template-columns:minmax(0,760px);gap:40px;justify-content:center}
+.lesson.has-toc{grid-template-columns:minmax(0,760px) 220px}
+.lesson-h h1{font-size:clamp(28px,4.4vw,40px);line-height:1.15;margin:6px 0 10px}
+.lesson-meta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted,#5d636b)}
+.lesson-sum{font-size:19px;line-height:1.5;color:var(--muted,#5d636b);margin:16px 0 8px}
+.lesson-body{margin-top:24px}
+.lesson-end{border-top:1px solid var(--line,#e2e4e8);margin-top:28px;padding-top:10px}
+.lesson-nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0 32px}
+.lesson-nav a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;text-decoration:none;color:inherit}
+.lesson-nav a:hover{border-color:var(--accent,#2B5CA6)}
+.lesson-nav small{color:var(--muted,#5d636b)}
+.lesson-nav .next{text-align:right;grid-column:2}
+.toc{position:sticky;top:88px;align-self:start;font-size:14px}
+.toc b{display:block;margin-bottom:8px;color:var(--muted,#5d636b);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.toc ol{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid var(--line,#e2e4e8)}
+.toc li{margin:0 0 8px}
+.toc a{color:var(--ink,#24272B);text-decoration:none}.toc a:hover{color:var(--accent,#2B5CA6)}
+/* Home card */
+.home-learn .hl-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px}
+.hl-start{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:12px;background:linear-gradient(135deg,#eef3fb,#f6f1fb);text-decoration:none;color:var(--ink,#24272B);border:1px solid var(--line,#e2e4e8)}
+.hl-start b{font-size:20px;line-height:1.25}
+.hl-start:hover{border-color:var(--accent,#2B5CA6)}
+.hl-list{display:grid;gap:10px}
+/* related strip on Market / Options / Sectors */
+.learn-related{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;margin:0 0 16px;border:1px dashed var(--line,#e2e4e8);border-radius:10px;font-size:14px}
+.learn-related .lr-k{display:flex;align-items:center;gap:6px;font-weight:600;margin-right:4px}
+.learn-related a{padding:3px 10px;border-radius:99px;background:var(--sunk,#f5f6f8);text-decoration:none;color:var(--accent,#2B5CA6)}
+.learn-related a:hover{background:#eef3fb}
+@media (max-width:900px){.lesson.has-toc{grid-template-columns:minmax(0,1fr)}.toc{display:none}.home-learn .hl-grid{grid-template-columns:1fr}}
+@media (max-width:600px){.learn-hero{flex-direction:column;align-items:flex-start}.learn-stat{text-align:left}.lesson-nav{grid-template-columns:1fr}.lesson-nav .next{grid-column:1}.lgrid{grid-template-columns:1fr}}
+.lnote{font-size:13px;color:var(--muted,#5d636b);margin:0}
+.ltopic h2 .lnote{font-weight:500}
 </style></head><body><header class="top gutter"><div class="inner">
   <a class="brand" href="#home" aria-label="InsideMarket home"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1.5" y="1.5" width="27" height="27" rx="7" fill="none" stroke="#24272B" stroke-width="2"/><path d="M7 21 L12 14 L16 17 L23 8" fill="none" stroke="#2B5CA6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>InsideMarket</span></a>
-  <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a class="soon" href="#home" aria-disabled="true">Learn</a></nav>
+  <nav class="nav" aria-label="Main"><a href="#home" data-v="home">Today</a><a href="#brief" data-v="brief">Brief</a><a href="#market" data-v="market">Market</a><a href="#sectors" data-v="sectors">Sectors</a><a href="#options" data-v="options">Options</a><a href="#stocks" data-v="stocks">All stocks</a><a href="#learn" data-v="learn">Learn</a></nav>
   <div class="search" role="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <input id="q" type="search" autocomplete="off" placeholder="Search a company, e.g. Infosys" role="combobox" aria-expanded="false" aria-controls="sugg" aria-label="Search companies">
@@ -518,7 +649,259 @@ td.addable{cursor:copy}td.addable:hover{outline:2px solid var(--accent);outline-
 </div></header>
 <main class="gutter"><div class="inner" id="app"></div></main>
 <p class="fine gutter">Educational only, not investment advice. InsideMarket is not SEBI-registered.</p>
-<script>/* InsideMarket Pulse mockup. Vanilla JS, no libraries.
+<script>/* Lesson blocks renderer, shared by the site's Learn pages and the admin preview.
+   Blocks come from the bucket already cleaned by the server (inline HTML is an
+   allowlist of b/i/u/code/a/br/sub/sup); plain fields are escaped here. */
+const LB = (() => {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
+  const TONE = {tip: 'Tip', note: 'Note', warning: 'Careful', key: 'Key point'};
+  const ICON = {
+    tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+    note: '<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/>',
+    warning: '<path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/>',
+    key: '<path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/>'
+  };
+  const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  const cap = c => c ? `<figcaption>${c}</figcaption>` : '';
+
+  function block(b, o) {
+    const src = s => o.base + s;
+    switch (b.type) {
+      case 'heading': return b.level === 3 ? `<h3 id="h-${esc(b.id)}">${esc(b.text)}</h3>` : `<h2 id="h-${esc(b.id)}">${esc(b.text)}</h2>`;
+      case 'text': return `<p>${b.html}</p>`;
+      case 'list': { const t = b.style === 'number' ? 'ol' : 'ul'; return `<${t}>${b.items.map(i => `<li>${i}</li>`).join('')}</${t}>`; }
+      case 'image': return `<figure class="lb-img${b.wide ? ' wide' : ''}"><img src="${esc(src(b.src))}" alt="${esc(b.alt)}" loading="lazy" decoding="async">${cap(b.caption)}</figure>`;
+      case 'video':
+        if (b.provider === 'file') return `<figure class="lb-video"><video src="${esc(src(b.src))}" controls preload="metadata" playsinline></video>${cap(b.caption)}</figure>`;
+        return `<figure class="lb-video"><button class="lb-play" type="button" data-provider="${esc(b.provider)}" data-vid="${esc(b.video_id)}" aria-label="Play video${b.title ? ': ' + esc(b.title) : ''}">` +
+          (b.provider === 'youtube' ? `<img src="https://i.ytimg.com/vi/${esc(b.video_id)}/hqdefault.jpg" alt="" loading="lazy">` : '') +
+          `<span class="lb-playicon">${svg('<path d="M8 5v14l11-7z" fill="currentColor"/>')}</span></button>${cap(b.caption)}</figure>`;
+      case 'callout': return `<aside class="lb-callout lb-${esc(b.tone)}">${svg(ICON[b.tone] || ICON.note)}<div><b>${esc(b.title || TONE[b.tone] || 'Note')}</b><p>${b.html}</p></div></aside>`;
+      case 'quote': return `<blockquote class="lb-quote"><p>${b.html}</p>${b.cite ? `<cite>${esc(b.cite)}</cite>` : ''}</blockquote>`;
+      case 'table': {
+        const [head, ...rest] = b.header ? b.rows : [null, ...b.rows];
+        return `<figure class="lb-table"><div class="lb-scroll"><table>${head ? `<thead><tr>${head.map(c => `<th>${c}</th>`).join('')}</tr></thead>` : ''}<tbody>${rest.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${cap(b.caption)}</figure>`;
+      }
+      case 'formula': return `<figure class="lb-formula"><code>${esc(b.text)}</code>${cap(b.caption)}</figure>`;
+      case 'file': return `<a class="lb-file" href="${esc(src(b.src))}" download="${esc(b.name)}">${svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15l3 3 3-3"/>')}<span><b>${esc(b.name)}</b><small>PDF${b.size ? ' · ' + kb(b.size) : ''}</small></span></a>`;
+      case 'divider': return '<hr class="lb-hr">';
+      case 'quiz': return `<section class="lb-quiz" data-answer="${Number(b.answer) || 0}"><p class="q"><b>Quick check:</b> ${esc(b.question)}</p><div class="opts">${b.options.map((x, i) => `<button type="button" data-i="${i}">${esc(x)}</button>`).join('')}</div><p class="why" hidden>${b.explain || ''}</p></section>`;
+      default: return '';
+    }
+  }
+
+  function render(blocks, opts) {
+    const o = Object.assign({base: '/learn/'}, opts || {});
+    return (blocks || []).map(b => block(b, o)).join('');
+  }
+
+  // Videos load only when played; quizzes answer in place. No inline handlers (strict CSP).
+  function wire(root) {
+    root.querySelectorAll('.lb-play').forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.vid, yt = btn.dataset.provider === 'youtube';
+      const f = document.createElement('iframe');
+      f.src = yt ? `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0` : `https://player.vimeo.com/video/${encodeURIComponent(id)}?autoplay=1&dnt=1`;
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = 'Video';
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      btn.replaceWith(f);
+    }, {once: true}));
+    root.querySelectorAll('.lb-quiz').forEach(q => {
+      const right = Number(q.dataset.answer);
+      q.querySelectorAll('.opts button').forEach(b => b.addEventListener('click', () => {
+        q.querySelectorAll('.opts button').forEach(x => { x.disabled = true; x.classList.toggle('right', Number(x.dataset.i) === right); });
+        if (Number(b.dataset.i) !== right) b.classList.add('wrong');
+        const why = q.querySelector('.why');
+        why.insertAdjacentHTML('afterbegin', `<b>${Number(b.dataset.i) === right ? 'Correct.' : 'Not quite.'}</b> `);
+        why.hidden = false;
+      }));
+    });
+  }
+
+  function toc(blocks) { return (blocks || []).filter(b => b.type === 'heading' && b.level === 2).map(b => ({id: 'h-' + b.id, text: b.text})); }
+
+  return {render, wire, toc, esc};
+})();
+
+/* Learn: the lessons catalogue (#learn), one lesson (#learn/<slug>), the Home
+   "Learn" card and "Learn about this" links on other pages. Lessons are written
+   in the admin panel and read from /v1/learn/*.json; LB (blocks.js) renders them. */
+const LEARN = (() => {
+  const esc = LB.esc;
+  const TOPIC_ICON = {
+    basics: '<path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/>', stocks: '<rect x="4" y="9" width="4" height="10"/><rect x="10" y="5" width="4" height="14"/><rect x="16" y="12" width="4" height="7"/>',
+    charts: '<path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/>', fundamentals: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6M9 8h3"/>',
+    options: '<path d="M4 18c4 0 4-12 8-12s4 12 8 12"/>', funds: '<circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/>',
+    macro: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', personal: '<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>'
+  };
+  const svg = (p, cls) => `<svg class="${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const S = {index: null, lessons: {}, filter: {q: '', topic: '', level: ''}};
+
+  /* reading progress stays in this browser only */
+  const store = {
+    read() { try { return JSON.parse(localStorage.getItem('im-learn') || '{}'); } catch (e) { return {}; } },
+    write(v) { try { localStorage.setItem('im-learn', JSON.stringify(v)); } catch (e) { /* private mode */ } }
+  };
+  const progress = () => { const p = store.read(); p.done = p.done || {}; return p; };
+  const markOpened = slug => { const p = progress(); p.last = {slug, at: Date.now()}; store.write(p); };
+  const markDone = slug => { const p = progress(); if (!p.done[slug]) { p.done[slug] = Date.now(); store.write(p); } };
+
+  async function getJSON(url) {
+    const r = await fetch(url, {credentials: 'same-origin'});
+    if (r.status === 429) throw new Error('Too many requests. Please wait a minute.');
+    if (!r.ok) throw new Error(r.status === 404 ? 'not found' : 'Could not load lessons.');
+    return r.json();
+  }
+  async function index() {
+    if (S.index) return S.index;
+    const boot = document.getElementById('mm-data');
+    if (boot && !S.bootTried) { S.bootTried = true; try { const d = JSON.parse(boot.textContent); if (d.learn) return (S.index = d.learn); } catch (e) { /* fall through */ } }
+    try { S.index = await getJSON('/v1/learn/index.json'); } catch (e) { S.index = {lessons: [], topics: [], levels: [], error: e.message}; }
+    return S.index;
+  }
+  const topicName = (idx, k) => ((idx.topics || []).find(t => t.k === k) || {}).name || k;
+  const levelName = (idx, k) => ((idx.levels || []).find(t => t.k === k) || {}).name || k;
+  const dateText = s => s ? new Date(s).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata'}) : '';
+
+  function cardHTML(idx, l, opts) {
+    const o = opts || {}, done = progress().done[l.slug];
+    const art = l.cover ? `<img src="/learn/${esc(l.cover)}" alt="" loading="lazy" decoding="async">` : `<span class="lt-art t-${esc(l.topic)}">${svg(TOPIC_ICON[l.topic] || TOPIC_ICON.basics)}</span>`;
+    return `<a class="lcard${o.compact ? ' compact' : ''}" href="#learn/${esc(l.slug)}">
+      <span class="lcard-art">${art}</span>
+      <span class="lcard-b"><span class="lcard-k">${esc(topicName(idx, l.topic))}</span>
+        <b class="lcard-t">${esc(l.title)}</b>${!o.compact && l.summary ? `<span class="lcard-s">${esc(l.summary)}</span>` : ''}
+        <span class="lcard-m"><span class="lvl ${esc(l.level)}">${esc(levelName(idx, l.level))}</span><span>${l.minutes} min</span>${done ? '<span class="done">✓ Read</span>' : ''}</span></span></a>`;
+  }
+
+  /* ---------- #learn ---------- */
+  async function viewIndex(app) {
+    const idx = await index(), L = idx.lessons || [];
+    const p = progress(), last = p.last && L.find(l => l.slug === p.last.slug && !p.done[l.slug]);
+    const start = L.filter(l => l.start_here).sort((a, b) => a.order - b.order);
+    const doneCount = L.filter(l => p.done[l.slug]).length;
+    app.innerHTML = `
+    <section class="learn-hero">
+      <div><span class="eyebrow">Learn</span><h1>Understand the market, one short lesson at a time</h1>
+        <p>Free lessons in plain words, from what a share is to reading option chains. No tips, no jargon you can't look up.</p></div>
+      ${L.length ? `<div class="learn-stat"><b class="num">${L.length}</b> lessons<br><b class="num">${doneCount}</b> read on this device</div>` : ''}
+    </section>
+    ${last ? `<a class="continue card" href="#learn/${esc(last.slug)}"><span class="eyebrow">Continue where you left off</span><b>${esc(last.title)}</b><span class="lnote">${esc(topicName(idx, last.topic))} · ${last.minutes} min</span></a>` : ''}
+    ${start.length ? `<section class="card learn-path"><div class="card-h"><div><h2>Start here</h2><div class="sub">New to markets? Read these in order.</div></div></div>
+      <ol class="path">${start.map((l, i) => `<li class="${p.done[l.slug] ? 'is-done' : ''}"><a href="#learn/${esc(l.slug)}"><span class="step num">${p.done[l.slug] ? '✓' : i + 1}</span><span><b>${esc(l.title)}</b><small>${l.minutes} min · ${esc(levelName(idx, l.level))}</small></span></a></li>`).join('')}</ol></section>` : ''}
+    <div class="learn-filters" role="search">
+      <input type="search" id="lq" placeholder="Search lessons" aria-label="Search lessons" value="${esc(S.filter.q)}">
+      <div class="chips" role="group" aria-label="Topic"><button class="chip" data-topic="" aria-pressed="${!S.filter.topic}">All topics</button>${(idx.topics || []).filter(t => L.some(l => l.topic === t.k)).map(t => `<button class="chip" data-topic="${esc(t.k)}" aria-pressed="${S.filter.topic === t.k}">${esc(t.name)}</button>`).join('')}</div>
+      <select id="llvl" aria-label="Level"><option value="">All levels</option>${(idx.levels || []).map(v => `<option value="${esc(v.k)}"${S.filter.level === v.k ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+    </div>
+    <div id="lgrid"></div>`;
+    const draw = () => {
+      const q = S.filter.q.trim().toLowerCase();
+      const rows = L.filter(l => (!S.filter.topic || l.topic === S.filter.topic) && (!S.filter.level || l.level === S.filter.level) &&
+        (!q || (l.title + ' ' + l.summary + ' ' + (l.tags || []).join(' ')).toLowerCase().includes(q)));
+      const host = document.getElementById('lgrid');
+      if (!L.length) { host.innerHTML = `<div class="card empty-learn">${idx.error ? esc(idx.error) : 'Lessons are on their way. Check back soon.'}</div>`; return; }
+      if (!rows.length) { host.innerHTML = '<div class="card empty-learn">No lessons match. Try another word or topic.</div>'; return; }
+      const groups = (idx.topics || []).map(t => [t, rows.filter(l => l.topic === t.k)]).filter(([, r]) => r.length);
+      host.innerHTML = groups.map(([t, r]) => `<section class="ltopic"><h2>${svg(TOPIC_ICON[t.k] || '', 'ti')}${esc(t.name)} <span class="lnote">${r.length}</span></h2><div class="lgrid">${r.map(l => cardHTML(idx, l)).join('')}</div></section>`).join('');
+    };
+    draw();
+    document.getElementById('lq').addEventListener('input', e => { S.filter.q = e.target.value; draw(); });
+    document.getElementById('llvl').addEventListener('change', e => { S.filter.level = e.target.value; draw(); });
+    app.querySelectorAll('[data-topic]').forEach(b => b.addEventListener('click', () => {
+      S.filter.topic = b.dataset.topic; app.querySelectorAll('[data-topic]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw();
+    }));
+    document.title = 'Learn · InsideMarket';
+  }
+
+  /* ---------- #learn/<slug> ---------- */
+  async function viewLesson(app, slug) {
+    const idx = await index();
+    let lesson = S.lessons[slug];
+    if (!lesson) {
+      try { lesson = S.lessons[slug] = await getJSON('/v1/learn/' + encodeURIComponent(slug) + '.json'); }
+      catch (e) { app.innerHTML = `<div class="card empty-learn">${e.message === 'not found' ? 'That lesson isn’t available. It may have moved.' : esc(e.message)} <a href="#learn">All lessons →</a></div>`; return; }
+    }
+    const same = (idx.lessons || []).filter(l => l.topic === lesson.topic);
+    const i = same.findIndex(l => l.slug === slug), prev = same[i - 1], next = same[i + 1];
+    const more = same.filter(l => l.slug !== slug && l !== prev && l !== next).slice(0, 3);
+    const toc = LB.toc(lesson.blocks);
+    app.innerHTML = `<div class="readbar" aria-hidden="true"><i id="rb"></i></div>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#learn">Learn</a> / <a href="#learn" data-go-topic="${esc(lesson.topic)}">${esc(topicName(idx, lesson.topic))}</a></nav>
+    <div class="lesson${toc.length >= 3 ? ' has-toc' : ''}">
+      <article>
+        <header class="lesson-h"><h1>${esc(lesson.title)}</h1>
+          <div class="lesson-meta"><span class="lvl ${esc(lesson.level)}">${esc(levelName(idx, lesson.level))}</span><span>${lesson.minutes} min read</span><span>Updated ${dateText(lesson.updated_at)}</span></div>
+          ${lesson.summary ? `<p class="lesson-sum">${esc(lesson.summary)}</p>` : ''}</header>
+        <div class="lesson-body" id="lbody">${LB.render(lesson.blocks, {base: '/learn/'})}</div>
+        <div id="lend" class="lesson-end"><p class="lnote">Educational content only, not investment advice.</p></div>
+        <nav class="lesson-nav" aria-label="More lessons">${prev ? `<a class="card" href="#learn/${esc(prev.slug)}"><small>← Previous</small><b>${esc(prev.title)}</b></a>` : '<span></span>'}${next ? `<a class="card next" href="#learn/${esc(next.slug)}"><small>Next →</small><b>${esc(next.title)}</b></a>` : ''}</nav>
+        ${more.length ? `<section class="ltopic"><h2>More in ${esc(topicName(idx, lesson.topic))}</h2><div class="lgrid">${more.map(l => cardHTML(idx, l)).join('')}</div></section>` : ''}
+      </article>
+      ${toc.length >= 3 ? `<aside class="toc" aria-label="On this page"><b>On this page</b><ol>${toc.map(t => `<li><a href="#learn/${esc(slug)}" data-jump="${esc(t.id)}">${esc(t.text)}</a></li>`).join('')}</ol></aside>` : ''}
+    </div>`;
+    LB.wire(app);
+    // headings jump without changing the route
+    app.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({behavior: 'smooth'}); }));
+    app.querySelectorAll('[data-go-topic]').forEach(a => a.addEventListener('click', () => { S.filter.topic = a.dataset.goTopic; }));
+    markOpened(slug);
+    const bar = document.getElementById('rb'), body = document.getElementById('lbody');
+    const onScroll = () => {
+      if (!bar.isConnected) { window.removeEventListener('scroll', onScroll); return; }
+      const r = body.getBoundingClientRect(), total = r.height - window.innerHeight * .6;
+      bar.style.width = Math.max(0, Math.min(100, (-r.top / Math.max(1, total)) * 100)) + '%';
+    };
+    window.addEventListener('scroll', onScroll, {passive: true}); onScroll();
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { markDone(slug); io.disconnect(); } });
+      io.observe(document.getElementById('lend'));
+    }
+    document.title = lesson.title + ' · Learn · InsideMarket';
+  }
+
+  /* ---------- Home card ---------- */
+  function homeCardHTML() {
+    const idx = S.index;
+    if (!idx || !(idx.lessons || []).length) return '';
+    const L = idx.lessons, p = progress();
+    const start = L.filter(l => l.start_here).sort((a, b) => a.order - b.order);
+    const first = start.find(l => !p.done[l.slug]) || start[0];
+    const featured = L.filter(l => l.featured && l !== first);
+    const newest = [...L].sort((a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
+    const pick = [...featured, ...newest].filter((l, i, a) => l !== first && a.indexOf(l) === i).slice(0, first ? 3 : 4);
+    return `<section class="card c12 home-learn" data-upd="none">
+      <div class="card-h"><div><h2>Learn</h2><div class="sub">Short, free lessons that explain what you see on this site</div></div></div>
+      <div class="hl-grid">${first ? `<a class="hl-start" href="#learn/${esc(first.slug)}"><span class="eyebrow">${start.length > 1 && p.done[start[0].slug] ? 'Next in Start here' : 'Start here'}</span><b>${esc(first.title)}</b>${first.summary ? `<span>${esc(first.summary)}</span>` : ''}<span class="lnote">${first.minutes} min read</span></a>` : ''}
+        <div class="hl-list">${pick.map(l => cardHTML(idx, l, {compact: true})).join('')}</div></div>
+      <div class="cardlink"><a href="#learn">All ${L.length} lessons →</a></div></section>`;
+  }
+  /* Fill the Home card after the page draws (index may still be loading). */
+  async function mountHome(host) {
+    await index();
+    if (!host.isConnected) return;
+    const html = homeCardHTML();
+    if (html) host.outerHTML = html; else host.remove();
+  }
+
+  /* ---------- "Learn about this" on other pages ---------- */
+  async function mountRelated(host, tags) {
+    const idx = await index();
+    if (!host.isConnected) return;
+    const want = new Set(tags);
+    const rows = (idx.lessons || []).filter(l => (l.tags || []).some(t => want.has(t)) || want.has(l.topic)).slice(0, 4);
+    if (!rows.length) { host.remove(); return; }
+    host.className = 'learn-related';
+    host.innerHTML = `<span class="lr-k">${svg('<path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h8z"/>', 'ti')}Learn about this</span>${rows.map(l => `<a href="#learn/${esc(l.slug)}">${esc(l.title)}</a>`).join('')}`;
+  }
+
+  /* app.js calls this from its router for #learn and #learn/<slug>. */
+  function view(app, hash) {
+    const slug = hash.startsWith('learn/') ? hash.slice(6) : '';
+    return slug ? viewLesson(app, slug) : viewIndex(app);
+  }
+  return {view, mountHome, mountRelated, index};
+})();
+
+/* InsideMarket Pulse mockup. Vanilla JS, no libraries.
    ALL DATA IS SAMPLE DATA, generated deterministically below so the mockup is
    self-contained. In production every number comes from the nightly export,
    pages are pre-rendered at build time, and the screener queries a
@@ -968,8 +1351,10 @@ function viewHome() {
       <ul><li>Choose every filter yourself</li><li>Sort by any column</li><li>Open any company for its results, peers and shareholding</li></ul>
       <div><a class="btn" href="#stocks">Open the stock screener</a></div>
     </section>`}
+    <div id="homeLearn" class="c12" hidden></div>
     ${newsWrap([officialCard(6)], headlinesCard(3))}
   </div>`;
+  LEARN.mountHome(document.getElementById('homeLearn'));
   lineChart($('#idxChart'), ix.p, state.idxDays, {label: ix.name + ' price', neutral: false});
   app.querySelectorAll('[data-idx]').forEach(b => b.onclick = () => { state.idx = b.dataset.idx; viewHome(); });
   app.querySelectorAll('[data-days]').forEach(b => b.onclick = () => { state.idxDays = +b.dataset.days; viewHome(); });
@@ -1585,6 +1970,7 @@ function viewMarket() {
   ];
   app.innerHTML = `
   <div class="page-h"><div><h1>Market analysis</h1><p>The whole market in one place: trend, breadth, volatility, valuation and money flows. Updated every evening.</p></div></div>
+  <div class="learn-rel" id="learnRel"></div>
   ${(EX = marketExtras(), marketExtras.top ? `<div class="grid">${marketExtras.top}</div><div style="height:18px"></div>` : `<section class="regime">${reg.map(([k, v, d, t]) => `<div class="card rg"><span class="eyebrow">${k}</span><b class="${t === 'flat' ? '' : t}">${v}</b><p>${d}</p></div>`).join('')}</section>`)}
   <div class="mtabs" id="mTabs"></div>
   <div class="grid" id="mGrid">
@@ -1748,6 +2134,7 @@ function viewSectors() {
   const PH = {Leading: 'up', Weakening: 'warn', Improving: 'acc', Lagging: 'down'};
   app.innerHTML = `
   <div class="page-h"><div><h1>Sector analysis</h1><p>How each sector is doing, how it compares with the Nifty${real ? '' : ', and whether it is cheap or expensive against its own history'}.</p></div></div>
+  <div class="learn-rel" id="learnRel"></div>
   <div class="grid">
     <section class="card c12"><div class="card-h"><div><h2>Sector returns</h2><div class="sub">${real ? `${SEC.length} NSE sector indices. Tap a column to sort.` : 'NSE sector indices. Tap a column to sort, tap a sector to see its stocks.'}</div></div></div>
       <div class="tbl-wrap"><table class="sec-tbl sortable"><thead><tr>${thS('name', 'Sector')}${cols.map(([k, l]) => thS(k, l)).join('')}${real ? '<th>Rotation</th>' : `${thS('a50', '% above 50-day')}${thS('pe', 'Median P/E')}<th>vs 5Y avg P/E</th>`}</tr></thead><tbody>
@@ -2167,6 +2554,7 @@ function viewOptions() {
     [term('Expected move', 'The at-the-money straddle: the size of move, either way, the options price in by expiry. Not a forecast.'), strad != null ? '±' + fmt(strad, 0) : '—', strad != null ? `${fmt(o.fwd - strad, 0)} – ${fmt(o.fwd + strad, 0)}` : '']];
   app.innerHTML = `
   <div class="page-h"><div><h1>Options</h1></div>${segBtns('ok', [['nifty', 'Nifty 50'], ['bank', 'Bank Nifty']], optState.k)}</div>
+  <div class="learn-rel" id="learnRel"></div>
   <section class="card ostrip" data-upd="opt"><dl class="kpi">${S.map(([k, v, s]) => `<div><dt>${k}</dt><dd class="num">${v}</dd>${s ? `<small class="muted">${s}</small>` : ''}</div>`).join('')}</dl></section>
   <div class="otabs">${segBtns('ot', tabs, optState.tab)}</div>
   <div class="grid" id="oView"></div>
@@ -2319,7 +2707,13 @@ const skeleton = () => `<div class="skel-wrap"><div class="skel" style="height:3
 let routeSeq = 0;
 async function route() {
   const h = location.hash.slice(1) || 'home', seq = ++routeSeq;
-  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : h)));
+  const isLearn = h === 'learn' || h.startsWith('learn/');
+  document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : isLearn ? 'learn' : h)));
+  if (isLearn) {  // lessons come from /v1/learn/*, not the market data API
+    try { await LEARN.view(app, h); } catch (e) { if (seq === routeSeq) app.innerHTML = '<div class="card empty-learn">Could not load lessons. Please try again.</div>'; }
+    if (seq !== routeSeq) return;
+    window.scrollTo(0, 0); updateStream(); return;
+  }
   const slow = setTimeout(() => { if (seq === routeSeq) app.innerHTML = skeleton(); }, 150);
   try { await API.get(pathFor(h)); } catch (e) { clearTimeout(slow); app.innerHTML = `<div class="card">${RATE_MSG}</div>`; return; }
   clearTimeout(slow); if (seq !== routeSeq) return;
@@ -2330,13 +2724,15 @@ async function route() {
   else if (h === 'options') viewOptions();
   else if (h === 'brief' && !REAL) viewBrief();  // the brief is still sample text: hidden on real data
   else viewHome();
+  const rel = document.getElementById('learnRel');
+  if (rel) LEARN.mountRelated(rel, [h === 'sectors' ? 'sectors' : h === 'options' ? 'options' : 'market']);
   window.scrollTo(0, 0);
   const rr = h.startsWith('stock-') && SCR_ALL ? realRow(BY[h.slice(6)] ? BY[h.slice(6)].sym : decodeURIComponent(h.slice(6))) : null;
   document.title = rr ? rr.name + ' \u00b7 InsideMarket' : h.startsWith('stock-') && BY[h.slice(6)] ? BY[h.slice(6)].name + ' \u00b7 InsideMarket' : 'InsideMarket Pulse';
   updateStream();
 }
 /* prefetch a page's data when the pointer rests on its link, so the click feels instant */
-document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href').length > 1) API.prefetch(pathFor(a.getAttribute('href').slice(1))); });
+document.addEventListener('pointerover', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href').length > 1 && !a.getAttribute('href').startsWith('#learn')) API.prefetch(pathFor(a.getAttribute('href').slice(1))); });
 
 /* ---------- live market-hours preview ---------- */
 const LIVE = {on: false, timer: null, clock: null, last: 0};
@@ -2371,7 +2767,10 @@ function updKind(el) {
 const updHTML = k => `<div class="upd${UPD[k] || LIVE.on ? '' : ' smp'}" data-k="${k}"><time>${updText(k)}</time></div>`;
 let stamping = false;
 function stampAll() {
-  if (stamping) return; stamping = true;
+  if (stamping) return;
+  const hh = location.hash.slice(1);
+  if (hh === 'learn' || hh.startsWith('learn/')) return;  // lessons carry no market-data stamps
+  stamping = true;
   /* one stamp per page, next to its heading (Home: under the index tiles) */
   const pageK = (location.hash.slice(1) || 'home') === 'options' ? 'opt' : 'px';
   if (!app.querySelector('.upd-page')) {
@@ -2381,7 +2780,7 @@ function stampAll() {
     if (host) host.insertAdjacentHTML('beforeend', html); else if (tiles) tiles.insertAdjacentHTML('afterend', html);
   }
   /* cards only where their date differs from the page's, or they carry their own note, or they are still sample */
-  app.querySelectorAll('.card:not(.ex):not(.cta-card):not(.filters):not(.rg):not(.archive)').forEach(c => {
+  app.querySelectorAll('.card:not(.ex):not(.cta-card):not(.filters):not(.rg):not(.archive):not([data-upd="none"])').forEach(c => {
     if (c.querySelector(':scope > .upd, :scope > .card-h .upd, :scope > .upd-top')) return;
     const note = c.dataset.updNote, k = updKind(c);
     if (!note && !cardNeedsStamp(k)) return;
