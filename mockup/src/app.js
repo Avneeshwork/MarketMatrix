@@ -1650,6 +1650,7 @@ function viewOptions() {
     [term('Expected move', 'The at-the-money straddle: the size of move, either way, the options price in by expiry. Not a forecast.'), strad != null ? '±' + fmt(strad, 0) : '—', strad != null ? `${fmt(o.fwd - strad, 0)} – ${fmt(o.fwd + strad, 0)}` : '']];
   app.innerHTML = `
   <div class="page-h"><div><h1>Options</h1></div>${segBtns('ok', [['nifty', 'Nifty 50'], ['bank', 'Bank Nifty']], optState.k)}</div>
+  <p class="riskbar" role="note"><b>High risk.</b> ${LEGAL.FNO} Futures and options can lose more than you put in. <a href="#disclaimer">Disclaimer</a></p>
   <div class="learn-rel" id="learnRel"></div>
   <section class="card ostrip" data-upd="opt"><dl class="kpi">${S.map(([k, v, s]) => `<div><dt>${k}</dt><dd class="num">${v}</dd>${s ? `<small class="muted">${s}</small>` : ''}</div>`).join('')}</dl></section>
   <div class="otabs">${segBtns('ot', tabs, optState.tab)}</div>

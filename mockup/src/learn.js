@@ -165,7 +165,7 @@ const LEARN = (() => {
     const rows = (idx.lessons || []).filter(l => (l.tags || []).some(t => want.has(t)) || want.has(l.topic)).slice(0, 4);
     if (!rows.length) { host.remove(); return; }
     host.className = 'learn-related';
-    host.innerHTML = `<span class="lr-k">${svg('<path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h8z"/>', 'ti')}Learn about this</span>${rows.map(l => `<a href="#learn/${esc(l.slug)}">${esc(l.title)}</a>`).join('')}`;
+    host.innerHTML = `<span class="lr-k">${svg('<path d="M4 5h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H4zM20 5h-7a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h8z"/>', 'ti')}Background reading (made-up numbers)</span>${rows.map(l => `<a href="#learn/${esc(l.slug)}">${esc(l.title)}</a>`).join('')}`;
   }
 
   /* app.js calls this from its router for #learn and #learn/<slug>. */

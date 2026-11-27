@@ -209,10 +209,10 @@ def _positions(share: float | None, rank: float | None) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("rank", "word"),
     [
-        (10.0, "More bearish than usual"),
+        (10.0, "Fewer longs than usual"),
         (25.0, "Usual"),
         (75.0, "Usual"),
-        (80.0, "More bullish than usual"),
+        (80.0, "More longs than usual"),
     ],
 )
 def test_big_money_is_read_against_fii_own_year(rank: float, word: str) -> None:
@@ -258,3 +258,9 @@ def test_expected_move_gives_the_range_for_the_number_line() -> None:
     }
     assert mp.expected_move({"available": True, "straddle": None, "spot_forward": 1.0}) is None
     assert mp.expected_move({"available": False}) is None
+
+
+def test_pulse_text_makes_no_forecast_or_bullish_claims() -> None:
+    text = " ".join(mp.INFO.values()) + mp.NOTE
+    for word in ("bullish", "bearish", "predict", "Big money"):
+        assert word not in text

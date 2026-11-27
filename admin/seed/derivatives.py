@@ -96,6 +96,7 @@ def lessons(img: dict[str, str]) -> list[dict]:
                     "Nothing until expiry", "₹7,500 is taken from your margin account", "₹7,500 is added to your margin account"],
                  "answer": 1, "explain": "The price fell 100 points; 100 × 75 = ₹7,500 is debited the same day under mark-to-market."},
                 {"type": "callout", "tone": "warning", "title": "Losses can exceed your margin", "html": "A future has no built-in limit on losses. A large gap move can wipe out the margin and more."},
+                {"type": "callout", "tone": "warning", "title": "Most individual traders lose money", "html": SEBI},
             ],
         },
         {
@@ -127,7 +128,7 @@ def lessons(img: dict[str, str]) -> list[dict]:
                 {"type": "heading", "level": 2, "text": "Buyer versus seller"},
                 {"type": "text", "html": "The option seller collects the premium up front but takes on the duty: if the buyer exercises, the seller pays the difference. "
                  "That is why sellers must post margin, and why a sold option can lose much more than the premium received."},
-                {"type": "callout", "tone": "tip", "title": "Time works against the buyer", "html": "An option loses value as expiry gets closer if the index doesn't move. This decay is called <b>theta</b>. Try the payoff builder on the Options page to see it."},
+                {"type": "callout", "tone": "tip", "title": "Time works against the buyer", "html": "An option loses value as expiry gets closer if the index doesn't move. This decay is called <b>theta</b>. Try the practice payoff builder on the Options page (it uses made-up numbers, not today's prices) to see it."},
                 {"type": "quiz", "question": "You buy a 24,000 call for a premium of 150. Where must Nifty be at expiry for you to break even?", "options": ["23,850", "24,000", "24,150"],
                  "answer": 2, "explain": "Strike plus premium: 24,000 + 150 = 24,150. Below that, the call doesn't earn back what you paid."},
                 {"type": "callout", "tone": "warning", "title": "Most option buyers lose the premium", "html": SEBI},

@@ -62,5 +62,5 @@ const LEGAL = (() => {
       <nav class="legal-nav" aria-label="Legal">${Object.entries(PAGES).map(([k, [t]]) => k === h ? `<b>${t}</b>` : `<a href="#${k}">${t}</a>`).join('')}</nav></article>`;
     document.title = title + ' · InsideMarket';
   }
-  return {isLegal, view};
+  return {isLegal, view, FNO};
 })();

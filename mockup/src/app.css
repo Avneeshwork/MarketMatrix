@@ -506,6 +506,7 @@ table.legs2 tr.off td{opacity:.45}
 .obctl label{display:flex;gap:6px;align-items:center}
 .obctl input[type=range]{width:120px}
 .obsum{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.riskbar{margin:0 0 16px;padding:10px 14px;border-radius:10px;border:1px solid #f0c9a0;background:#fdf3e7;color:#5c3708;font-size:13.5px;line-height:1.5}.riskbar a{color:inherit;text-decoration:underline}
 .obnote{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:#fdf3e7;color:#7a4a0c;font-size:13px}
 @media (max-width:760px){
   table.legs2 thead{display:none}

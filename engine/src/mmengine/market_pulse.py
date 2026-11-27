@@ -1,4 +1,4 @@
-"""The dashboard's four verdict cards: Trend, Participation, Fear, Big money.
+"""The dashboard's four description cards: Trend, Participation, Fear, FII futures.
 
 Research 121: platforms lead with a word, not a paragraph. Each card here is
 a word from a fixed rule over one figure, plus what its gauge needs to draw
@@ -7,7 +7,9 @@ pictures on the page and explanations only behind an info button
 (ADR-082), so `info` is a fixed definition of the rule with no numbers filled
 in. Trend and Participation use published rules (research 122, ADR-083):
 Faber's 10-month average, and the share of stocks above their 200-day average
-against StockCharts' 50% line. Fear and Big money thresholds are still ours.
+against StockCharts' 50% line. Fear and FII futures thresholds are still ours.
+Each word describes what has happened by its rule; none is a forecast (SEBI
+review, owner 2026-11-27: no predictive claims, no bullish/bearish wording).
 The four are not added into one score. None of it has passed the gate.
 """
 
@@ -44,10 +46,8 @@ MONEY_ZONES = (25.0, 75.0)
 INFO = {
     "trend": "Faber's rule (Journal of Wealth Management, 2007; tested on US stocks from "
     "1900): the last month-end close of Nifty 50 against the mean of the last 10 month-end "
-    "closes. Above: Uptrend. Below: Downtrend. It changes only at a month's end. Brock, "
-    "Lakonishok & LeBaron (1992) found returns after a fall below a moving average negative "
-    "and more volatile; Gunasekarage & Power (2001) found such rules predictive in India, "
-    "1990-2000. The badge is the daily fall from the 52-week high: 10-20% is a Correction, "
+    "closes. Above: Uptrend. Below: Downtrend. It changes only at a month's end. It "
+    "describes the past and does not forecast. The badge is the daily fall from the 52-week high: 10-20% is a Correction, "
     "20% or more a Bear market, by convention. The line is 24 month-ends with the 10-month "
     "average dashed. On 2016-2026 Nifty it changed word twice a year. Research 122.",
     "participation": "The share of NSE stocks closing above their own 200-day average "
@@ -55,20 +55,20 @@ INFO = {
     "mean of new highs / (highs + lows) x 100). Both at 50 or above: Broad. Both below "
     "50: Narrow. Otherwise Mixed. StockCharts: the 50% line works best with the 200-day "
     "share. The tag uses StockCharts' levels for the 50-day share: under 30 Washed out, "
-    "over 70 Stretched. Zaremba et al. (2021) found breadth predicts market returns in 64 "
-    "countries. Research 122.",
+    "over 70 Stretched. It describes the past and does not forecast. Research 122.",
     "fear": "India VIX is NSE's 30-day implied volatility of Nifty options: what traders pay "
     "for protection. The dial ranks today's close against the previous year's closes. Above "
     "the 70th percentile: Elevated. Under the 30th: Calm. Else Normal.",
     "money": "Of every 100 Nifty and Bank Nifty futures contracts foreign institutions hold, "
     "how many are bets on a rise. The tick marks their median over the past year; the line is the last 60 sessions. Ranked "
-    "against that year: under the 25th percentile More bearish than usual, above the 75th "
-    "More bullish than usual, else Usual. From NSE's end-of-day participant-wise open interest.",
+    "against that year: under the 25th percentile Fewer longs than usual, above the 75th "
+    "More longs than usual, else Usual. From NSE's end-of-day participant-wise open interest. "
+    "It describes positions held, not what they will do next.",
 }
 
 NOTE = (
     "Each word comes from the rule in its info button. Trend and Participation use published "
-    "rules (Faber 2007; StockCharts); the Fear and Big money thresholds are ours. The four "
+    "rules (Faber 2007; StockCharts); the Fear and FII futures thresholds are ours. The four "
     "are not added into one score, and none is a guarantee. Context, not a signal."
 )
 
@@ -226,14 +226,14 @@ def money_card(positioning: Mapping[str, Any]) -> dict[str, Any] | None:
         return None
     rank = float(fii["percentile"])
     if rank < MONEY_ZONES[0]:
-        word, direction, tone = "More bearish than usual", DOWN, BAD
+        word, direction, tone = "Fewer longs than usual", DOWN, NEUTRAL
     elif rank > MONEY_ZONES[1]:
-        word, direction, tone = "More bullish than usual", UP, GOOD
+        word, direction, tone = "More longs than usual", UP, NEUTRAL
     else:
         word, direction, tone = "Usual", FLAT, NEUTRAL
     return _card(
         "money",
-        "Big money",
+        "FII futures",
         word,
         direction,
         tone,
