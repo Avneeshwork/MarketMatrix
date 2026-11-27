@@ -187,6 +187,26 @@ def parse_newsdata(body: bytes, today: date, keep_days: int = NEWSDATA_KEEP_DAYS
     return out
 
 
+# Headlines that pass on someone's buy/sell call, target or trade idea are dropped (owner, 2026-11-27,
+# SEBI review item 1): an unregistered site must not republish recommendations under its own name.
+# The same pattern is in mockup/src/app.js (ADVICE) so headlines already stored are hidden too.
+ADVICE = re.compile(
+    r"\b(?:buy|sell(?![- ]?off)|accumulate|stocks? to (?:watch|bet on)|to watch|stocks? in focus|top picks?|picks?"
+    r"|targets?|stop[- ]?loss|trading (?:plan|strategy|ideas?|calls?)|should you|multibagger|recommend\w*"
+    r"|bullish on|bearish on|book profits?|technical calls?)\b",
+    re.IGNORECASE,
+)
+
+
+def is_advice(title: str) -> bool:
+    """True for a headline that reads as a recommendation or trade idea."""
+    return bool(ADVICE.search(title))
+
+
+def no_advice(items: Iterable[Mapping[str, str]]) -> list[dict[str, str]]:
+    return [dict(i) for i in items if not is_advice(i.get("title", ""))]
+
+
 def _norm(title: str) -> str:
     return re.sub(r"[^a-z0-9 ]", "", title.lower())[:80]
 
@@ -240,7 +260,7 @@ def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today:
     prev = dict(old or {})
     used_today = int(spent_today(today))
     budget = max(0, min(budget, DAILY_CREDIT_CAP - used_today))
-    # every headline we fetch is shown (owner, 2026-11-22): no topic filter, only de-duplication and the 7-day window
+    # every headline we fetch is shown (owner, 2026-11-22) except buy/sell calls and trade ideas (owner, 2026-11-27): see ADVICE
     market: list[dict[str, str]] = []
     first = ask({"category": "business", "q": "sensex OR nifty"})
     market += first or []
@@ -254,7 +274,7 @@ def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today:
         pages += 1
     seen = {_norm(t) for t in avoid}
     earlier = [i for i in (prev.get("items") or []) if i.get("day", "") >= oldest]
-    items = dedupe((market or []) + earlier, seen, MARKET_KEEP)
+    items = dedupe(no_advice((market or []) + earlier), seen, MARKET_KEEP)
     companies: dict[str, list[dict[str, str]]] = {}
     old_co = prev.get("companies") or {}
     # company searches (one credit each) only when asked and when they fit under today's cap
@@ -262,7 +282,7 @@ def headlines(watch: Mapping[str, str], old: Mapping[str, Any] | None, *, today:
     for sym, name in watch.items():
         got = ask({"qInTitle": f'"{name}"'}) if search else None
         keep = [i for i in old_co.get(sym, []) if i.get("day", "") >= oldest]
-        merged = dedupe((got or []) + keep, set(), COMPANY_KEEP)
+        merged = dedupe(no_advice((got or []) + keep), set(), COMPANY_KEEP)
         if merged:
             companies[sym] = merged
     record_spent(today, spent)

@@ -507,7 +507,7 @@ function viewStocks() {
   const SECS = R ? [...new Set(SCR_ALL.map(s => s.sector).filter(Boolean))].sort() : Object.keys(PROF).sort();
   const fields = R ? RANGES_R : ['pe', 'pb', 'roe', 'roce', 'de', 'dy', 'mcap', 'price', 'r1y', 'chg', 'g3y', 'del'];
   app.innerHTML = `
-  <div class="page-h"><div><h1>All stocks</h1><p>Pick your own filters. Nothing here is a recommendation: you set every condition, we only show the numbers.</p></div>
+  <div class="page-h"><div><h1>All stocks</h1><p class="keep">Pick your own filters. Nothing here is a recommendation: you set every condition, we only show the numbers.</p></div>
     <button class="btn ghost ftoggle" id="ftog" aria-expanded="false" aria-controls="filters">Filters</button></div>
   <div class="scr">
     <aside class="card filters" id="filters" data-open="false" aria-label="Filters">
@@ -654,6 +654,10 @@ function drawNewsPulse() {
 
 /* NewsData.io headlines: headline, source, date, link only; shown only when the build had a key */
 const ndCredit = () => `<a class="credit" href="https://newsdata.io" target="_blank" rel="noopener">Powered by NewsData.io</a>`;
+/* headlines that pass on a buy/sell call, target or trade idea are never shown (same pattern as ADVICE in engine news.py) */
+const ADVICE = /\b(?:buy|sell(?![- ]?off)|accumulate|stocks? to (?:watch|bet on)|to watch|stocks? in focus|top picks?|picks?|targets?|stop[- ]?loss|trading (?:plan|strategy|ideas?|calls?)|should you|multibagger|recommend\w*|bullish on|bearish on|book profits?|technical calls?)\b/i;
+const noAdvice = items => (items || []).filter(i => !ADVICE.test(i.title || ''));
+const newsNote = () => `<p class="newsnote">Headlines are from third-party publishers via NewsData.io and link to the original. InsideMarket has not checked them and does not endorse any view in them.</p>`;
 const headItem = i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">${esc(i.title)}</a><small>${esc(i.source || '')}${i.source ? ' · ' : ''}${dlabel(Date.parse(i.day + 'T00:00:00Z'), true)}</small></li>`;
 /* a headline list that shows `n` and opens to all of them in place (no scrolling box) */
 const moreList = (id, items, n) => `<ul class="newslist" id="${id}">${items.map((i, k) => headItem(i).replace('<li>', k < n ? '<li>' : '<li hidden>')).join('')}</ul>${items.length > n ? `<button class="chip more-news" data-more="${id}" type="button">Show all ${items.length} headlines</button>` : ''}`;
@@ -666,13 +670,13 @@ function newsWrap(left, right) {
   return `<div class="c12 newswrap"><div class="col left">${left.join('')}</div><div class="col right">${right}</div></div>`;
 }
 function headlinesCard(n = 10, cls = 'c6') {
-  const h = NEWS && NEWS.headlines; if (!h || !h.available || !(h.items || []).length) return '';
+  const h = NEWS && NEWS.headlines, items = h && h.available ? noAdvice(h.items) : []; if (!items.length) return '';
   const home = n <= 3;
-  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div>${home ? `<ul class="newslist">${h.items.slice(0, n).map(headItem).join('')}</ul>${h.items.length > n ? `<div class="cardlink"><a href="#market" data-news-all>All news →</a></div>` : ''}` : moreList('hl' + n, h.items, n)}</section>`;
+  return `<section class="card ${cls}" id="headlines${n}"><div class="card-h"><h2>Market headlines</h2>${ndCredit()}</div>${home ? `<ul class="newslist">${items.slice(0, n).map(headItem).join('')}</ul>${newsNote()}${items.length > n ? `<div class="cardlink"><a href="#market" data-news-all>All news →</a></div>` : ''}` : moreList('hl' + n, items, n) + newsNote()}</section>`;
 }
 function companyHeadlines(sym) {
-  const h = NEWS && NEWS.headlines, list = h && h.available && h.companies && h.companies[sym];
-  return list && list.length ? `<section class="card c12 sec" id="s-news" data-t="News"><div class="card-h"><h2>In the news</h2>${ndCredit()}</div>${moreList('coNews', list, 5)}</section>` : '';
+  const h = NEWS && NEWS.headlines, list = noAdvice(h && h.available && h.companies && h.companies[sym]);
+  return list.length ? `<section class="card c12 sec" id="s-news" data-t="News"><div class="card-h"><h2>In the news</h2>${ndCredit()}</div>${moreList('coNews', list, 5)}${newsNote()}</section>` : '';
 }
 function companyNewsLine(sym) {
   const c = NEWS && NEWS.companies && NEWS.companies[sym]; if (!c) return '';
@@ -1419,7 +1423,6 @@ const FIIFUT = [[9, 31], [10, 30], [11, 32], [12, 29], [13, 31], [16, 33], [17, 
 /* payoff-math:start */
 const PM = (() => {
   const ncdf = x => { const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + .3275911 * z), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-z * z); return x >= 0 ? .5 * (1 + y) : .5 * (1 - y); };  // erf-based, erf(x/√2)
-  const npdf = x => Math.exp(-.5 * x * x) / Math.sqrt(2 * Math.PI);
   /* Black-76 on the underlying level S (used as the forward), discount 1 */
   function b76(S, K, T, v, right) {
     if (T <= 0 || v <= 0) return Math.max(right === 'CE' ? S - K : K - S, 0);
@@ -1452,31 +1455,27 @@ const PM = (() => {
     return {maxProfit: up > 1e-6 ? Infinity : Math.max(...wide.ys), maxLoss: up < -1e-6 || dn > 1e-6 ? -Infinity : Math.min(...wide.ys),
       maxProfitDown: dn < -1e-6};
   }
-  /* probability of profit at `days`: S lognormal around S0 with vol `sigma` (annual) over `days` */
-  function pop(legs, S0, sigma, days, ivShift = 0) {
-    const T = Math.max(days, .5) / 365, sd = sigma * Math.sqrt(T), n = 400; let p = 0;
-    for (let i = 0; i < n; i++) { const z = -5 + 10 * (i + .5) / n, S = S0 * Math.exp(-.5 * sd * sd + sd * z); if (pnl(legs, S, days, ivShift) > 0) p += npdf(z) * 10 / n; }
-    return Math.min(1, Math.max(0, p));
-  }
   /* position Greeks today, in rupees: Δ per 1 point, Γ per point², Θ per day, ν per 1 vol point */
   function greeks(legs, S0, days = 0, ivShift = 0) {
     const h = Math.max(1, S0 * 1e-3), f = (S, d = days, iv = ivShift) => pnl(legs, S, d, iv);
     return {delta: (f(S0 + h) - f(S0 - h)) / (2 * h), gamma: (f(S0 + h) - 2 * f(S0) + f(S0 - h)) / (h * h),
       theta: f(S0, days + 1) - f(S0), vega: (f(S0, days, ivShift + .01) - f(S0)) };
   }
-  return {b76, value, legPnl, pnl, curve, breakevens, extremes, pop, greeks, ncdf};
+  return {b76, value, legPnl, pnl, curve, breakevens, extremes, greeks, ncdf};
 })();
 /* payoff-math:end */
 
-const OB = {u: null, terms: null, legs: [], ivShift: 0, tgt: 0, span: 8};
-function obTerms(o) {
-  const U = optState.k === 'nifty' ? 'NIFTY' : 'BANKNIFTY';
-  if (OB.u === U && OB.terms) return Promise.resolve(OB.terms);
-  const fromChain = () => [{expiry: o.expiry || '', days: o.days, forward: o.fwd, atm: o.atm, lot: o.lot,
-    rows: o.rows.map(r => [r.k, r.cP, r.cIV, r.pP, r.pIV])}];
-  return (REAL ? getJSON(`/v1/options/${U}-terms.json`) : Promise.resolve(null)).then(j => {
-    OB.u = U; OB.terms = j && j.ok && j.terms.length ? j.terms : fromChain(); OB.legs = []; return OB.terms;
-  });
+const OB = {terms: null, legs: [], ivShift: 0, tgt: 0, span: 8};
+/* The builder never uses market prices (SEBI review item 2, owner 2026-11-27): it runs on a made-up index so it
+   stays education, not a trade idea on today's chain. Prices are Black-76 at a flat 14% IV. */
+const OB_EX = {spot: 24000, iv: .14, lot: 75, step: 100, days: [7, 14, 35]};
+function obTerms() {
+  if (OB.terms) return Promise.resolve(OB.terms);
+  const {spot, iv, lot, step, days} = OB_EX, today = Date.parse(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+  OB.terms = days.map(d => ({expiry: new Date(today + d * 864e5).toISOString().slice(0, 10), days: d, forward: spot, atm: spot, lot,
+    rows: Array.from({length: 41}, (_, i) => spot + (i - 20) * step).map(k => [k, PM.b76(spot, k, d / 365, iv, 'CE'), iv, PM.b76(spot, k, d / 365, iv, 'PE'), iv])}));
+  OB.legs = [];
+  return Promise.resolve(OB.terms);
 }
 const obStep = t => t.rows.length > 1 ? t.rows[1][0] - t.rows[0][0] : 50;
 const obRow = (t, k) => t.rows.find(r => r[0] === k) || t.rows.reduce((a, r) => Math.abs(r[0] - k) < Math.abs(a[0] - k) ? r : a, t.rows[0]);
@@ -1505,12 +1504,12 @@ function obPreset(name) {
 }
 function viewBuilder(o) {
   const box = $('#oView'); box.innerHTML = '<section class="card c12"><div class="skel" style="height:300px"></div></section>';
-  obTerms(o).then(() => { if (!OB.legs.length) obPreset('Long straddle'); drawBuilder(o); });
+  obTerms().then(() => { if (!OB.legs.length) obPreset('Long straddle'); drawBuilder(o); });
 }
 function drawBuilder(o) {
   const box = $('#oView'); if (!box || optState.tab !== 'build') return;
   const T = OB.terms, legs = OB.legs, live = legs.filter(l => l.on), t0 = T[0], S0 = t0.forward, first = live.length ? Math.min(...live.map(l => l.days)) : t0.days;
-  const at = Math.round(OB.tgt * first), atmRow = obRow(t0, t0.atm ?? S0), sigma = ((atmRow[2] ?? atmRow[4] ?? .15) + OB.ivShift), sd = S0 * sigma * Math.sqrt(Math.max(first, .5) / 365);
+  const at = Math.round(OB.tgt * first), sigma = OB_EX.iv + OB.ivShift, sd = S0 * sigma * Math.sqrt(Math.max(first, .5) / 365);
   const exps = T.map((t, i) => [i, `${dayLong(t.expiry)} · ${t.days}d`]);
   const legRow = (l, i) => { const t = T[l.ti]; return `<tr data-leg="${i}" class="${l.on ? '' : 'off'}">
       <td data-l="Use"><input type="checkbox" data-f="on"${l.on ? ' checked' : ''} aria-label="Include this leg"></td>
@@ -1525,18 +1524,18 @@ function drawBuilder(o) {
   let sum = '';
   if (live.length) {
     const ex = PM.extremes(live, S0, first, OB.ivShift), bes = PM.breakevens(PM.curve(live, S0 * .7, S0 * 1.3, first, OB.ivShift, 600));
-    const net = live.reduce((a, l) => a - l.side * l.px * l.units, 0), g = PM.greeks(live, S0, at, OB.ivShift), pp = PM.pop(live, S0, sigma, first, OB.ivShift);
+    const net = live.reduce((a, l) => a - l.side * l.px * l.units, 0), g = PM.greeks(live, S0, at, OB.ivShift);
     const k = (l, v, cls = '') => `<div><dt>${l}</dt><dd class="num ${cls}">${v}</dd></div>`;
     sum = `<dl class="kpi obsum">${k('Max profit', ex.maxProfit === Infinity ? 'Unlimited' : rs(ex.maxProfit, 0), 'up')}${k('Max loss', ex.maxLoss === -Infinity ? 'Unlimited' : rs(ex.maxLoss, 0), 'down')}
       ${k(net >= 0 ? 'Net credit' : 'Net debit', rs(Math.abs(net), 0))}${k('Breakevens', bes.length ? bes.map(b => fmt(b, 0)).join(' · ') : '—')}
-      ${k(term('Chance of profit', 'At the first expiry, if the index moves like a lognormal walk with the at-the-money implied volatility. A model figure, not a forecast.'), pc(pp * 100, 0))}
       ${k('Δ / Γ', `${rs(g.delta, 0)} / ${fmt(g.gamma, 2)}`)}${k('Θ per day', rs(g.theta, 0), tone(g.theta))}${k('ν per 1% IV', rs(g.vega, 0))}</dl>`;
   }
-  box.innerHTML = `<section class="card c12 builder"><div class="card-h"><h2>Strategy builder</h2><span class="muted" style="font-size:12px">${o.name} · spot ${fmt(S0, 2)} · lot ${t0.lot || '—'}</span></div>
+  box.innerHTML = `<section class="card c12 builder"><div class="card-h"><h2>Strategy builder</h2><span class="muted" style="font-size:12px">Example index at ${fmt(S0, 0)} · IV ${pc(OB_EX.iv * 100, 0)} · lot ${t0.lot} · made-up numbers</span></div>
+    <p class="obnote">Practice only. This uses a made-up index, not today's market, so you can see how option positions behave. It is not a trade idea.</p>
     <div class="obgrid"><div class="obleft">
       <div class="presets">${Object.keys(OPRESETS).map(n => `<button class="chip" data-pre="${esc(n)}" type="button">${n}</button>`).join('')}</div>
       <div class="tbl-wrap"><table class="legs2"><thead><tr><th></th><th>Side</th><th>Type</th><th>Expiry</th><th>Strike</th><th>Lots</th><th>Entry ₹</th><th>IV</th><th></th></tr></thead><tbody>${legs.map(legRow).join('')}</tbody></table></div>
-      <div class="obbtns"><button class="btn ghost" id="obAdd" type="button">+ Add leg</button><button class="chip" id="obClear" type="button">Clear</button><span class="muted" style="font-size:12px">Tip: on the Chain tab, tap a price to add that leg.</span></div>
+      <div class="obbtns"><button class="btn ghost" id="obAdd" type="button">+ Add leg</button><button class="chip" id="obClear" type="button">Clear</button></div>
       ${sum}
     </div><div class="obright">
       <div class="obctl"><label>Target date <input type="range" id="obT" min="0" max="${first}" step="1" value="${at}"><b id="obTlab">${at ? `T+${at}d` : 'Today'}</b></label>
@@ -1546,7 +1545,7 @@ function drawBuilder(o) {
       <div class="keys" style="margin-top:6px"><span><i style="background:#24272B"></i>At first expiry (${dayLong(T[live.length ? live.reduce((m, l) => T[l.ti].days < T[m].days ? l.ti : m, live[0].ti) : 0].expiry)})</span><span><i style="background:#2B5CA6"></i>${at ? `T+${at} days` : 'Today'}</span></div>
       <div class="tbl-wrap" style="margin-top:12px"><table class="stack"><thead><tr><th>Leg</th><th>Entry</th><th>Value at target</th><th>P&amp;L at spot</th></tr></thead><tbody>${live.map(l => { const v = PM.value(l, S0, at, OB.ivShift), p = PM.legPnl(l, S0, at, OB.ivShift); return `<tr><td>${l.side > 0 ? 'Buy' : 'Sell'} ${l.lots}× ${l.type === 'FUT' ? 'FUT' : fmt(l.k, 0) + ' ' + l.type} · ${dlabel(Date.parse(T[l.ti].expiry + 'T00:00:00Z'))}</td><td>${rs(l.px)}</td><td>${rs(v)}</td><td class="${tone(p)}">${rs(p, 0)}</td></tr>`; }).join('')}</tbody></table></div>
     </div></div>
-    <p class="credit">For learning how option positions behave. Prices are the last close; Black-76 values legs before their expiry. Not a recommendation.</p></section>`;
+    <p class="credit">Made-up numbers for learning how option positions behave: an example index at ${fmt(OB_EX.spot, 0)} with ${pc(OB_EX.iv * 100, 0)} implied volatility, not real prices. Black-76 values legs before their expiry. Not a recommendation.</p></section>`;
   stackLabels(box);
   if (live.length) {
     const lo = S0 * (1 - OB.span / 100), hi = S0 * (1 + OB.span / 100), a = PM.curve(live, lo, hi, first, OB.ivShift, 200), b = PM.curve(live, lo, hi, at, OB.ivShift, 200);
@@ -1673,11 +1672,10 @@ function optView(o) {
     box.innerHTML = card(`${fmt(rows.length, 0)} strikes${optState.range ? ` <span class="muted" style="font-weight:400;font-size:13px">of ${o.rows.length}</span>` : ''}`, `
       <div class="tbl-wrap"><table class="chain"><thead><tr><th colspan="${3 + act.length}" class="side c">Calls</th><th></th><th colspan="${3 + act.length}" class="side p">Puts</th></tr>
       <tr><th>OI</th><th class="ivc">IV</th>${act.map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th>Price</th><th class="k">Strike</th><th>Price</th>${[...act].reverse().map(g => `<th class="g" data-tip="${esc(g[2])}" aria-label="${esc(g[2])}">${g[1]}</th>`).join('')}<th class="ivc">IV</th><th>OI</th></tr></thead>
-      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : pc(r.cIV * 100)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px addable${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}" data-add="CE:${r.k}" data-tip="Add a buy ${fmt(r.k, 0)} call to the strategy builder">${nar(rs(r.cP), r.cP)}</td>
-        <td class="k">${fmt(r.k, 0)}</td><td class="px addable${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}" data-add="PE:${r.k}" data-tip="Add a buy ${fmt(r.k, 0)} put to the strategy builder">${nar(rs(r.pP), r.pP)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : pc(r.pIV * 100)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
+      <tbody>${rows.map(r => `<tr class="${r.k === o.atm ? 'atm' : ''}">${oiCell(r.cOI, 'c', r.cT)}<td class="ivc ${r.cT ? '' : 'untraded'}${r.k < o.fwd ? ' itm' : ''}">${r.cIV == null ? '—' : pc(r.cIV * 100)}</td>${act.map(g => gcell(g, 'c', r)).join('')}<td class="px${r.cT ? '' : ' untraded'}${r.k < o.fwd ? ' itm' : ''}">${nar(rs(r.cP), r.cP)}</td>
+        <td class="k">${fmt(r.k, 0)}</td><td class="px${r.pT ? '' : ' untraded'}${r.k > o.fwd ? ' itm' : ''}">${nar(rs(r.pP), r.pP)}</td>${[...act].reverse().map(g => gcell(g, 'p', r)).join('')}<td class="ivc ${r.pT ? '' : 'untraded'}${r.k > o.fwd ? ' itm' : ''}">${r.pIV == null ? '—' : pc(r.pIV * 100)}</td>${oiCell(r.pOI, 'p', r.pT)}</tr>`).join('')}</tbody></table></div>
       <div class="chain-k"><span><i class="itm"></i>In the money</span><span><i class="atm"></i>At the money</span>${o.real ? '<span class="untraded">Dimmed: no trade today, settlement price</span>' : ''}<span>OI in contracts (L = lakh)</span></div>`, 'c12',
       `<div class="chain-tools">${segBtns('og', GK.map(g => [g[0], g[1]]), '')}${rangeBtns}</div>`);
-    box.querySelectorAll('[data-add]').forEach(td => td.onclick = () => { const [type, k] = td.dataset.add.split(':'); obTerms(o).then(() => { OB.legs.push(obLeg(0, type, +k, 1)); optState.tab = 'build'; app.querySelectorAll('[data-ot]').forEach(x => x.setAttribute('aria-pressed', x.dataset.ot === 'build')); optView(o); }); });
     box.querySelectorAll('[data-og]').forEach(b => { b.setAttribute('aria-pressed', optState.gk.has(b.dataset.og)); b.dataset.tip = GK.find(g => g[0] === b.dataset.og)[2]; b.setAttribute('aria-label', b.dataset.tip); b.onclick = () => { optState.gk.has(b.dataset.og) ? optState.gk.delete(b.dataset.og) : optState.gk.add(b.dataset.og); optView(o); }; });
   } else if (t === 'oi') {
     const rows = near(o.rows), tc = o.rows.reduce((a, r) => a + (r.cOI || 0), 0), tp = o.rows.reduce((a, r) => a + (r.pOI || 0), 0);
@@ -1806,6 +1804,7 @@ async function route() {
   const h = location.hash.slice(1) || 'home', seq = ++routeSeq;
   const isLearn = h === 'learn' || h.startsWith('learn/');
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : isLearn ? 'learn' : h)));
+  if (LEGAL.isLegal(h)) { LEGAL.view(app, h); window.scrollTo(0, 0); return; }  // disclaimer, privacy, terms, contact: static text
   if (isLearn) {  // lessons come from /v1/learn/*, not the market data API
     try { await LEARN.view(app, h); } catch (e) { if (seq === routeSeq) app.innerHTML = '<div class="card empty-learn">Could not load lessons. Please try again.</div>'; }
     if (seq !== routeSeq) return;
@@ -1866,7 +1865,7 @@ let stamping = false;
 function stampAll() {
   if (stamping) return;
   const hh = location.hash.slice(1);
-  if (hh === 'learn' || hh.startsWith('learn/')) return;  // lessons carry no market-data stamps
+  if (hh === 'learn' || hh.startsWith('learn/') || LEGAL.isLegal(hh)) return;  // lessons and legal pages carry no market-data stamps
   stamping = true;
   /* one stamp per page, next to its heading (Home: under the index tiles) */
   const pageK = (location.hash.slice(1) || 'home') === 'options' ? 'opt' : 'px';

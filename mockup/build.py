@@ -3,7 +3,7 @@
 
     python3 mockup/build.py [--fragment OUT_DIR]
 
-src/shell.html + src/{app,blocks,learn}.css + src/{blocks,learn,app}.js  ->  mockup/index.html
+src/shell.html + src/{app,blocks,learn}.css + src/{blocks,learn,legal,app}.js  ->  mockup/index.html
 The page has a Content Security Policy that only allows its own hashed
 script and stylesheet, plus Google Fonts (self-hosted in production).
 --fragment also writes a head-less copy used for the hosted preview.
@@ -24,7 +24,7 @@ def sha(s: str) -> str:
 def main() -> None:
     # blocks.js and learn.js define LB and LEARN, which app.js (a strict IIFE) uses.
     css = "\n".join((SRC / f).read_text() for f in ("app.css", "blocks.css", "learn.css"))
-    js = "\n".join((SRC / f).read_text() for f in ("blocks.js", "learn.js", "app.js"))
+    js = "\n".join((SRC / f).read_text() for f in ("blocks.js", "learn.js", "legal.js", "app.js"))
     shell = (SRC / "shell.html").read_text()
     fonts = (f'<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
              f'<link rel="stylesheet" href="{FONTS}">')

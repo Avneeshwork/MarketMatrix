@@ -55,6 +55,11 @@ News comes only from sources whose terms allow it: PIB press releases (title and
 link) and GDELT counts and tone (never headlines). See `docs/news-sources.md`
 for the terms checked and the sources left out (RBI, SEBI, NSE filings).
 
+The footer on every page says InsideMarket is not registered with SEBI as an
+Investment Adviser or Research Analyst, and links to the Disclaimer, Privacy,
+Terms and Contact pages (`mockup/src/legal.js`; set `CONTACT_EMAIL` there). The
+options strategy builder runs on a made-up index, never on market prices.
+
 ## Run it on your own computer
 
 1. Make a Backblaze application key just for this site: bucket `eulerdata`, prefix `nse/`, **Read Only**.

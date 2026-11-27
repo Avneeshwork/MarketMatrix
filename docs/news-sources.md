@@ -57,3 +57,13 @@ Caution, from their own pages on 2026-11-22: the free plan is "For testing &
 personal projects" and the API licence is "for personal or internal business
 purposes" (https://newsdata.io/pricing , https://newsdata.io/terms). A public,
 ad-supported site would need a paid plan.
+
+## Buy/sell headlines are dropped (owner, 2026-11-27)
+
+InsideMarket is not registered with SEBI as an Investment Adviser or Research
+Analyst, so it must not pass on other people's recommendations under its own
+name. Any headline that reads as a buy/sell call, target, stop-loss, "stocks to
+watch", "picks" or a trading plan is dropped (`ADVICE` in
+`engine/src/mmengine/news.py`, mirrored in `mockup/src/app.js` so headlines
+already stored are hidden too). Every headline list carries a note that the
+headlines are third-party, linked to the original, and not endorsed.

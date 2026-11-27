@@ -330,6 +330,12 @@ footer p{margin:0;max-width:95ch}
 .page-h .upd{margin-top:6px}
 .upd.smp{color:var(--warn,#9a6b00)}
 .fine{max-width:1240px;margin:24px auto 20px;font-size:12px;color:var(--muted);text-align:center}
+.fine p{margin:0 auto 8px;max-width:90ch;line-height:1.5}.fine b{color:var(--ink);font-weight:600}
+.fine nav{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 16px}.fine nav a{color:var(--muted);text-decoration:underline}
+.legal{max-width:760px;margin:0 auto;padding:28px}.legal h1{margin:0 0 14px;font-size:28px}.legal h2{font-size:17px;margin:22px 0 6px}
+.legal p,.legal li{line-height:1.6;color:var(--ink)}.legal ul{padding-left:20px}.legal li{margin:0 0 6px}
+.legal-upd{color:var(--muted)!important;font-size:13px;margin-top:22px}
+.legal-nav{display:flex;flex-wrap:wrap;gap:6px 16px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}
 .pill.warn{background:#f6ead0}.pill.acc{background:#dfe8f6}
 .pulse{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
 .pc{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg,transparent)}
@@ -348,7 +354,9 @@ footer p{margin:0;max-width:95ch}
 .kpi small{font-size:12px}
 @media (max-width:520px){.two{grid-template-columns:1fr}.glist li{grid-template-columns:1fr 1fr auto}.glist li small{display:none}}
 /* lean pages: titles, numbers and pictures; the explanation stays behind the ⓘ terms */
-.card-h .sub,.page-h p,.facts,.note,.hero-text p,.cta-card p,.cta-card ul,.rg p{display:none}
+.card-h .sub,.page-h p,.note,.hero-text p,.cta-card p,.cta-card ul,.rg p{display:none}
+/* disclaimers always show (SEBI review, 2026-11-27): .facts lines and a page heading's .keep line */
+.page-h p.keep{display:block}
 .upd{font-size:11px;color:var(--faint,#9aa0a6);font-weight:400}
 .gtip{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:var(--ink);color:#fff;font:400 12.5px/1.5 var(--text);text-align:left;letter-spacing:0;text-transform:none;border-radius:8px;padding:6px 10px;opacity:0;transition:opacity .08s;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .gtip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
@@ -445,6 +453,7 @@ tr.me td{background:var(--marker)}
 .newslist{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .newslist li{display:grid;gap:2px;font-size:14px;line-height:1.35}
 .newslist a{color:var(--ink);font-weight:600}
+.newsnote{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.4}
 .newslist small{font-size:11.5px;color:var(--faint)}
 .tag.src{font-size:11px}
 .credit{font-size:11px;color:var(--faint);margin:10px 0 0;display:inline-block}
@@ -497,7 +506,7 @@ table.legs2 tr.off td{opacity:.45}
 .obctl label{display:flex;gap:6px;align-items:center}
 .obctl input[type=range]{width:120px}
 .obsum{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
-td.addable{cursor:copy}td.addable:hover{outline:2px solid var(--accent);outline-offset:-2px}
+.obnote{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:#fdf3e7;color:#7a4a0c;font-size:13px}
 @media (max-width:760px){
   table.legs2 thead{display:none}
   table.legs2 tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;padding:10px;border-bottom:1px solid var(--line)}

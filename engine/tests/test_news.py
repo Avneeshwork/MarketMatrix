@@ -211,3 +211,25 @@ def test_daily_cap_stops_company_searches():
     out = news.headlines({"RELIANCE": "Reliance", "TCS": "TCS"}, None, today=date(2026, 11, 24), key="k", get=_fake_get(calls), gap=0)
     assert len(calls) <= 3 and not any("qInTitle" in c for c in calls)
     assert out["credits_today"] <= news.DAILY_CREDIT_CAP
+
+
+def test_advice_headlines_are_dropped():
+    calls = [
+        "Stocks To Buy: Nagaraj Shetti Of HDFC Securities Picks These Two Shares For Short-Term",
+        "Jefferies Names 10 Stocks To Buy As India Defies A 20-Year Earnings Trend",
+        "Stocks to watch: Urban Company, Leela Palaces, Waaree Renewable, KPI Green",
+        "Trading Plan: Can Nifty 50 defend 25,800, Bank Nifty hold above 63,000?",
+        "Buy Infosys, target Rs 1,900: Motilal Oswal",
+        "Sell Paytm with a stop loss at 820",
+        "GIFT Nifty down 71 pts; IGI, Tata firms among top stocks in focus",
+    ]
+    facts = [
+        "GIFT Nifty loses steam: Can Rs 11,474 crore of institutional buying keep Dalal Street's rally alive?",
+        "Markets sell-off deepens as FIIs pull out Rs 4,000 crore",
+        "Reliance Industries promoters increase holdings: Check details",
+        "Europe's biggest technology company SAP is planning to cut 10,000 jobs",
+    ]
+    assert all(news.is_advice(t) for t in calls)
+    assert not any(news.is_advice(t) for t in facts)
+    rows = [{"title": t, "url": f"https://x/{k}", "day": "2026-11-27"} for k, t in enumerate(calls + facts)]
+    assert [r["title"] for r in news.no_advice(rows)] == facts
