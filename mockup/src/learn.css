@@ -68,13 +68,17 @@
 .hl-start{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:12px;background:linear-gradient(135deg,#eef3fb,#f6f1fb);text-decoration:none;color:var(--ink,#24272B);border:1px solid var(--line,#e2e4e8)}
 .hl-start b{font-size:20px;line-height:1.25}
 .hl-start:hover{border-color:var(--accent,#2B5CA6)}
-.hl-list{display:grid;gap:10px}
+/* full lesson cards on Home: fill the width (auto-fit stretches 3 cards across), 16:9 covers */
+.hl-cards{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.hl-cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hl-cards .lcard-art{aspect-ratio:16/9}
+.hl-cards .lcard-art img{object-position:top center}
 /* related strip on Market / Options / Sectors */
 .learn-related{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;margin:0 0 16px;border:1px dashed var(--line,#e2e4e8);border-radius:10px;font-size:14px}
 .learn-related .lr-k{display:flex;align-items:center;gap:6px;font-weight:600;margin-right:4px}
 .learn-related a{padding:3px 10px;border-radius:99px;background:var(--sunk,#f5f6f8);text-decoration:none;color:var(--accent,#2B5CA6)}
 .learn-related a:hover{background:#eef3fb}
 @media (max-width:900px){.lesson.has-toc{grid-template-columns:minmax(0,1fr)}.toc{display:none}.home-learn .hl-grid{grid-template-columns:1fr}}
-@media (max-width:600px){.learn-hero{flex-direction:column;align-items:flex-start}.learn-stat{text-align:left}.lesson-nav{grid-template-columns:1fr}.lesson-nav .next{grid-column:1}.lgrid{grid-template-columns:1fr}}
+@media (max-width:600px){.hl-cards.two{grid-template-columns:1fr}.learn-hero{flex-direction:column;align-items:flex-start}.learn-stat{text-align:left}.lesson-nav{grid-template-columns:1fr}.lesson-nav .next{grid-column:1}.lgrid{grid-template-columns:1fr}}
 .lnote{font-size:13px;color:var(--muted,#5d636b);margin:0}
 .ltopic h2 .lnote{font-weight:500}

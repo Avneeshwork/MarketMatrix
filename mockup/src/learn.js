@@ -142,11 +142,11 @@ const LEARN = (() => {
     const first = start.find(l => !p.done[l.slug]) || start[0];
     const featured = L.filter(l => l.featured && l !== first);
     const newest = [...L].sort((a, b) => (b.published_at || '').localeCompare(a.published_at || ''));
-    const pick = [...featured, ...newest].filter((l, i, a) => l !== first && a.indexOf(l) === i).slice(0, first ? 3 : 4);
+    const pick = [...featured, ...newest].filter((l, i, a) => l !== first && a.indexOf(l) === i).slice(0, first ? 2 : 4);
     return `<section class="card c12 home-learn" data-upd="none">
       <div class="card-h"><div><h2>Learn</h2><div class="sub">Short, free lessons that explain what you see on this site</div></div></div>
-      <div class="hl-grid">${first ? `<a class="hl-start" href="#learn/${esc(first.slug)}"><span class="eyebrow">${start.length > 1 && p.done[start[0].slug] ? 'Next in Start here' : 'Start here'}</span><b>${esc(first.title)}</b>${first.summary ? `<span>${esc(first.summary)}</span>` : ''}<span class="lnote">${first.minutes} min read</span></a>` : ''}
-        <div class="hl-list">${pick.map(l => cardHTML(idx, l, {compact: true})).join('')}</div></div>
+      ${first ? `<div class="hl-grid"><a class="hl-start" href="#learn/${esc(first.slug)}"><span class="eyebrow">${start.length > 1 && p.done[start[0].slug] ? 'Next in Start here' : 'Start here'}</span><b>${esc(first.title)}</b>${first.summary ? `<span>${esc(first.summary)}</span>` : ''}<span class="lnote">${first.minutes} min read</span></a>` : ''}
+        ${pick.length ? `<div class="lgrid hl-cards${first ? ' two' : ''}">${pick.map(l => cardHTML(idx, l)).join('')}</div>` : ''}${first ? '</div>' : ''}
       <div class="cardlink"><a href="#learn">All ${L.length} lessons →</a></div></section>`;
   }
   /* Fill the Home card after the page draws (index may still be loading). */
