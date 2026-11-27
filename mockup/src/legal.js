@@ -2,7 +2,7 @@
    Static text, no data fetch. The footer in shell.html links to all four. */
 const LEGAL = (() => {
   /* the public contact address; empty until the owner picks one (never a personal address) */
-  const CONTACT_EMAIL = '';
+  const CONTACT_EMAIL = 'avneeshworkspace@gmail.com';
   const UPDATED = '27 Nov 2026';
   const mail = CONTACT_EMAIL ? `<a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>` : '<b>coming soon</b> (we are setting up a contact address)';
   const NOT_REG = 'InsideMarket is not registered with SEBI as an Investment Adviser or a Research Analyst.';
