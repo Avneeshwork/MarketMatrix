@@ -1,0 +1,49 @@
+/* Lesson body: shared by the site and the admin preview. Uses the site's tokens when present. */
+.lesson-body{--lb-ink:var(--ink,#24272B);--lb-mute:var(--mute,#5d636b);--lb-line:var(--line,#e2e4e8);--lb-soft:var(--soft,#f5f6f8);--lb-acc:var(--acc,#2B5CA6);max-width:720px;font-size:17px;line-height:1.7;color:var(--lb-ink)}
+.lesson-body>*{margin:0 0 1.1em}
+.lesson-body h2{font-size:1.45em;line-height:1.3;margin:1.6em 0 .5em;scroll-margin-top:80px}
+.lesson-body h3{font-size:1.15em;line-height:1.35;margin:1.3em 0 .4em;scroll-margin-top:80px}
+.lesson-body a{color:var(--lb-acc);text-underline-offset:2px}
+.lesson-body code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:var(--lb-soft);padding:.1em .35em;border-radius:4px}
+.lesson-body ul,.lesson-body ol{padding-left:1.4em}
+.lesson-body li{margin:.3em 0}
+.lesson-body figure{margin:1.5em 0}
+.lesson-body figcaption{font-size:.85em;color:var(--lb-mute);margin-top:.5em;text-align:center}
+.lb-img img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:10px;border:1px solid var(--lb-line)}
+.lb-img.wide img{width:100%}
+.lb-video{position:relative}
+.lb-video iframe,.lb-video video,.lb-play{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#111}
+.lb-play{position:relative;padding:0;cursor:pointer;overflow:hidden}
+.lb-play img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.lb-playicon{position:absolute;inset:0;margin:auto;width:68px;height:68px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;display:grid;place-items:center}
+.lb-playicon svg{width:30px;height:30px;margin-left:4px}
+.lb-play:hover .lb-playicon,.lb-play:focus-visible .lb-playicon{background:var(--lb-acc)}
+.lb-callout{display:flex;gap:12px;padding:14px 16px;border-radius:10px;border:1px solid var(--lb-line);background:var(--lb-soft)}
+.lb-callout>svg{flex:0 0 22px;width:22px;height:22px;margin-top:3px}
+.lb-callout p{margin:.2em 0 0}
+.lb-callout.lb-tip{background:#eef6ee;border-color:#cfe5cf}.lb-callout.lb-tip>svg{color:#2f7d32}
+.lb-callout.lb-note{background:#eef3fb;border-color:#d3e0f3}.lb-callout.lb-note>svg{color:var(--lb-acc)}
+.lb-callout.lb-warning{background:#fdf3e7;border-color:#f1dcc0}.lb-callout.lb-warning>svg{color:#b3600b}
+.lb-callout.lb-key{background:#f6f1fb;border-color:#e2d6f0}.lb-callout.lb-key>svg{color:#6c3fa0}
+.lb-quote{border-left:4px solid var(--lb-acc);padding:.2em 0 .2em 1em;font-size:1.08em;color:var(--lb-ink)}
+.lb-quote p{margin:0}.lb-quote cite{display:block;margin-top:.4em;font-size:.85em;color:var(--lb-mute);font-style:normal}
+.lb-quote cite::before{content:"— "}
+.lb-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.lb-table table{border-collapse:collapse;width:100%;font-size:.92em}
+.lb-table th,.lb-table td{border-bottom:1px solid var(--lb-line);padding:8px 10px;text-align:left;vertical-align:top}
+.lb-table th{background:var(--lb-soft);font-weight:600}
+.lb-formula{background:var(--lb-soft);border:1px solid var(--lb-line);border-radius:10px;padding:14px 16px;text-align:center}
+.lb-formula code{background:none;font-size:1.05em;white-space:pre-wrap}
+.lb-file{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--lb-line);border-radius:10px;text-decoration:none;color:var(--lb-ink)!important;max-width:420px}
+.lb-file svg{width:26px;height:26px;color:var(--lb-acc)}.lb-file small{display:block;color:var(--lb-mute)}
+.lb-file:hover{border-color:var(--lb-acc)}
+.lb-hr{border:0;border-top:1px solid var(--lb-line);margin:2em 0}
+.lb-quiz{border:1px solid var(--lb-line);border-radius:10px;padding:14px 16px}
+.lb-quiz .q{margin:0 0 10px}
+.lb-quiz .opts{display:grid;gap:8px}
+.lb-quiz .opts button{font:inherit;font-size:.95em;text-align:left;padding:9px 12px;border:1px solid var(--lb-line);border-radius:8px;background:#fff;color:var(--lb-ink);cursor:pointer}
+.lb-quiz .opts button:hover:not(:disabled){border-color:var(--lb-acc)}
+.lb-quiz .opts button.right{border-color:#2f7d32;background:#eef6ee}
+.lb-quiz .opts button.wrong{border-color:#b3261e;background:#fbeceb}
+.lb-quiz .why{margin:10px 0 0;font-size:.95em}
+@media (max-width:600px){.lesson-body{font-size:16px}}

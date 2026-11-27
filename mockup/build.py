@@ -3,7 +3,7 @@
 
     python3 mockup/build.py [--fragment OUT_DIR]
 
-src/shell.html + src/app.css + src/app.js  ->  mockup/index.html
+src/shell.html + src/{app,blocks,learn}.css + src/{blocks,learn,app}.js  ->  mockup/index.html
 The page has a Content Security Policy that only allows its own hashed
 script and stylesheet, plus Google Fonts (self-hosted in production).
 --fragment also writes a head-less copy used for the hosted preview.
@@ -22,13 +22,17 @@ def sha(s: str) -> str:
 
 
 def main() -> None:
-    css, js, shell = (SRC / "app.css").read_text(), (SRC / "app.js").read_text(), (SRC / "shell.html").read_text()
+    # blocks.js and learn.js define LB and LEARN, which app.js (a strict IIFE) uses.
+    css = "\n".join((SRC / f).read_text() for f in ("app.css", "blocks.css", "learn.css"))
+    js = "\n".join((SRC / f).read_text() for f in ("blocks.js", "learn.js", "app.js"))
+    shell = (SRC / "shell.html").read_text()
     fonts = (f'<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
              f'<link rel="stylesheet" href="{FONTS}">')
 
     def full(body: str) -> str:
         csp = (f"default-src 'none'; script-src '{sha(js)}'; connect-src 'self'; style-src '{sha(css)}' https://fonts.googleapis.com; "
-               "style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data:; base-uri 'none'; form-action 'none'")
+               "style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src data: 'self' https://i.ytimg.com; media-src 'self'; "
+               "frame-src https://www.youtube-nocookie.com https://player.vimeo.com; base-uri 'none'; form-action 'none'")
         return ('<!doctype html><html lang="en-IN"><head><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
                 f'<title>{TITLE}</title><meta name="description" content="End-of-day Indian market dashboard, stock screener and company pages. Educational, not investment advice.">'
