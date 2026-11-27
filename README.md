@@ -63,6 +63,10 @@ for the terms checked and the sources left out (RBI, SEBI, NSE filings).
 
 Needs Python 3.12 or newer. The server listens on this machine only. Cards still on sample data say so.
 
+## Commands
+
+`make help` lists everyday commands: `make status` (is the site up?), `make start` / `make stop` / `make restart` (the site keeps running after Terminal closes), `make logs`, `make build` and `make deploy-page` (rebuild the page, then restart), `make admin`, `make test`. `make data` is the slow full rebuild that the 19:30 weekday job already runs.
+
 ## Lessons
 
 The Learn pages show lessons written in a small admin panel.
