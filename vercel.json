@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo no install step",
+  "buildCommand": "mkdir -p vercel-static && cp mockup/robots.txt vercel-static/",
+  "outputDirectory": "vercel-static",
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{serve.py,mockup/index.html,mockup/robots.txt,engine/src/mmengine/**/*.py}",
+      "memory": 1024,
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index?p=/$1" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "X-Robots-Tag", "value": "noai, noimageai" }
+      ]
+    }
+  ]
+}

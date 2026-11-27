@@ -81,3 +81,23 @@ The Learn pages show lessons written in a small admin panel.
 3. Write lessons from blocks (text, headings, images, videos, callouts, tables, quizzes and more), or import one from PDF, Word, Markdown, HTML, a Google Docs link or a .zip. Publish, and the site shows it within two minutes.
 
 Lessons and their media live only in the bucket, under `insidemarket/learn/`. The site reads the published ones with the same key.
+
+
+## Going live on Vercel
+
+`api/index.py` is one Python function that serves the whole site the way
+`serve.py` does on the Mac: the page with today's data inside it, `/v1/*.json`,
+lessons and lesson images. It reads the nightly build from the private bucket
+(`eulerdata/insidemarket/public/bundle.tar.gz`) on a cold start and reloads
+when a newer build lands (checked at most every 5 minutes). `vercel.json` sends
+every path to it and sets the production headers.
+
+1. In Vercel, import `Avneeshwork/MarketMatrix`. Framework preset: Other. Leave
+   the build settings as they are; `vercel.json` sets them.
+2. Settings → Environment Variables (Production): `MM_B2_KEY_ID` and
+   `MM_B2_APP_KEY`, the same values as in `.env`. Never commit them.
+3. Deploy. The first visit after a quiet spell takes about 10 seconds while the
+   data loads; later visits are instant.
+
+The data still comes from the 19:30 weekday build on the Mac, which uploads to
+the bucket; Vercel only reads it.
