@@ -401,7 +401,7 @@ function viewHome() {
       <span class="eyebrow">Market pulse · ${MKT.date}</span>
       <h1>${esc(MKT.verdict[0])}<span class="hl">${esc(MKT.verdict[1])}</span>${esc(MKT.verdict[2])}</h1>
       <p>Everything the Indian market did today, in plain words and clear charts. Then dig into any of ${STOCKS.length} ${REAL ? '' : 'sample '}stocks with your own filters.</p>
-      <div class="hero-cta"><a class="btn" href="#stocks">Explore all stocks</a><a class="btn ghost" href="#stock-reliance">Open a company page</a></div>
+      <div class="hero-cta"><a class="btn" href="#stocks">Explore all stocks</a><a class="btn ghost" href="#learn">Learn stock market</a></div>
     </div>
     <div class="card">
       <div class="card-h"><div>
