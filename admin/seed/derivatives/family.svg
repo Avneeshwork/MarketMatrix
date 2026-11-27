@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Inter, sans-serif">
+<rect width="1600" height="900" fill="#FBFBFC"/>
+<text x="800" y="90" text-anchor="middle" font-size="44" font-weight="700" fill="#24272B">One underlying, four kinds of contract</text>
+<text x="800" y="140" text-anchor="middle" font-size="26" fill="#5D636B">A derivative's value comes from something else: the underlying</text>
+<rect x="560" y="200" width="480" height="150" rx="22" fill="#EEF3FB" stroke="#2B5CA6" stroke-width="3"/>
+<text x="800" y="262" text-anchor="middle" font-size="34" font-weight="700" fill="#2B5CA6">Underlying</text>
+<text x="800" y="310" text-anchor="middle" font-size="24" fill="#24272B">Nifty 50 · a stock · gold · USD/INR</text>
+<g stroke="#9AA0A8" stroke-width="3" fill="none" marker-end="url(#a)">
+<path d="M700 352 C 600 430, 300 430, 230 520"/><path d="M770 352 C 740 430, 640 450, 610 520"/>
+<path d="M830 352 C 860 430, 960 450, 990 520"/><path d="M900 352 C 1000 430, 1300 430, 1370 520"/></g>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0 10 5 0 10z" fill="#9AA0A8"/></marker></defs>
+<g font-size="24" fill="#24272B">
+<rect x="60" y="530" width="340" height="270" rx="18" fill="#fff" stroke="#E2E4E8" stroke-width="2"/>
+<text x="230" y="590" text-anchor="middle" font-size="32" font-weight="700">Forward</text>
+<text x="230" y="645" text-anchor="middle">A private deal to buy</text><text x="230" y="680" text-anchor="middle">or sell later at a</text><text x="230" y="715" text-anchor="middle">price fixed today</text>
+<text x="230" y="770" text-anchor="middle" fill="#5D636B" font-size="21">Not traded on an exchange</text>
+<rect x="440" y="530" width="340" height="270" rx="18" fill="#fff" stroke="#E2E4E8" stroke-width="2"/>
+<text x="610" y="590" text-anchor="middle" font-size="32" font-weight="700" fill="#2F7D32">Future</text>
+<text x="610" y="645" text-anchor="middle">A standard forward</text><text x="610" y="680" text-anchor="middle">traded on NSE, settled</text><text x="610" y="715" text-anchor="middle">every day</text>
+<text x="610" y="770" text-anchor="middle" fill="#5D636B" font-size="21">Obligation for both sides</text>
+<rect x="820" y="530" width="340" height="270" rx="18" fill="#fff" stroke="#E2E4E8" stroke-width="2"/>
+<text x="990" y="590" text-anchor="middle" font-size="32" font-weight="700" fill="#6C3FA0">Option</text>
+<text x="990" y="645" text-anchor="middle">The right, not the</text><text x="990" y="680" text-anchor="middle">duty, to buy (call) or</text><text x="990" y="715" text-anchor="middle">sell (put) at a strike</text>
+<text x="990" y="770" text-anchor="middle" fill="#5D636B" font-size="21">Buyer pays a premium</text>
+<rect x="1200" y="530" width="340" height="270" rx="18" fill="#fff" stroke="#E2E4E8" stroke-width="2"/>
+<text x="1370" y="590" text-anchor="middle" font-size="32" font-weight="700" fill="#A05A0C">Swap</text>
+<text x="1370" y="645" text-anchor="middle">Two sides exchange</text><text x="1370" y="680" text-anchor="middle">cash flows, e.g. fixed</text><text x="1370" y="715" text-anchor="middle">for floating interest</text>
+<text x="1370" y="770" text-anchor="middle" fill="#5D636B" font-size="21">Mostly used by banks</text></g>
+<text x="800" y="860" text-anchor="middle" font-size="20" fill="#9AA0A8">InsideMarket · educational illustration</text>
+</svg>

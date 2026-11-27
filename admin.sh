@@ -2,8 +2,8 @@
 # Open the lessons admin on this computer only: http://127.0.0.1:8081
 #   ./admin.sh                 start it (asks you to set a password the first time)
 #   ./admin.sh --set-password  change the admin password
-# Needs MM_LEARN_KEY_ID / MM_LEARN_APP_KEY in .env: a Backblaze key for bucket
-# eulerdata limited to the prefix insidemarket/learn/ (read and write).
+# Lessons use the site's B2 key and live under insidemarket/learn/;
+# MM_LEARN_KEY_ID/MM_LEARN_APP_KEY are optional, for a separate key.
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -x .venv/bin/python ] || { echo "Run ./run.sh once first to set up .venv."; exit 1; }

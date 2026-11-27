@@ -5,8 +5,8 @@
     ./admin.sh                                       # then open http://127.0.0.1:8081
 
 It listens on this computer only (127.0.0.1) and is never part of the public
-site. Lessons and media are saved to Backblaze B2 under insidemarket/learn/
-with a key limited to that prefix (MM_LEARN_KEY_ID / MM_LEARN_APP_KEY in .env).
+site. Lessons use the site's B2 key and live under insidemarket/learn/;
+MM_LEARN_KEY_ID/MM_LEARN_APP_KEY are optional, for a separate key.
 
 Security:
 - password checked against an scrypt hash; 5 wrong tries lock sign-in for 10 minutes

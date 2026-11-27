@@ -8,9 +8,11 @@ under one prefix, by default ``insidemarket/learn/``:
     public/lessons/<slug>.json    one published lesson, blocks in order
     media/<sha256>.<ext>          images, video files and PDFs, named by content
 
-Only the admin panel writes, with its own key (``MM_LEARN_KEY_ID`` /
-``MM_LEARN_APP_KEY``) that should be limited to this prefix. The public site
-only ever reads ``public/`` and ``media/`` with the site's read-only key.
+Lessons use the site's B2 key and live under ``insidemarket/learn/``: the admin
+panel writes with the same key the builds use to upload to ``insidemarket/``
+(``MM_STORE_KEY_ID`` / ``MM_STORE_APP_KEY``, else ``MM_B2_KEY_ID`` /
+``MM_B2_APP_KEY``). ``MM_LEARN_KEY_ID`` / ``MM_LEARN_APP_KEY`` are optional, for
+a separate key. The public site only ever reads ``public/`` and ``media/``.
 
 ``MM_LEARN_DIR`` swaps the bucket for a local folder, for tests only.
 """
@@ -141,14 +143,27 @@ def _local() -> DirBackend | None:
     return DirBackend(Path(value).expanduser()) if value else None
 
 
+def write_key() -> tuple[str, str]:
+    """The key the admin writes with: MM_LEARN_* if set (optional, a separate key),
+    else the site's own B2 key, the one the builds upload to insidemarket/ with
+    (MM_STORE_*, else MM_B2_*)."""
+    for kid_env, app_env in ((WRITE_KEY_ID_ENV, WRITE_APP_KEY_ENV),
+                             ("MM_STORE_KEY_ID", "MM_STORE_APP_KEY"),
+                             ("MM_B2_KEY_ID", "MM_B2_APP_KEY")):
+        kid, app = os.environ.get(kid_env, "").strip(), os.environ.get(app_env, "").strip()
+        if kid and app:
+            return kid, app
+    return "", ""
+
+
 def write_backend() -> Backend:
     local = _local()
     if local:
         return local
-    key_id = os.environ.get(WRITE_KEY_ID_ENV, "").strip()
-    app_key = os.environ.get(WRITE_APP_KEY_ENV, "").strip()
+    key_id, app_key = write_key()
     if not (key_id and app_key):
-        raise RuntimeError(f"Set {WRITE_KEY_ID_ENV} and {WRITE_APP_KEY_ENV} (a B2 key limited to the learn/ prefix) in .env")
+        raise RuntimeError("Set MM_B2_KEY_ID and MM_B2_APP_KEY (the site's B2 key) in .env; "
+                           f"{WRITE_KEY_ID_ENV} / {WRITE_APP_KEY_ENV} are optional, for a separate key")
     return B2Backend(key_id, app_key)
 
 

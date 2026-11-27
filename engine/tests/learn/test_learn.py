@@ -236,3 +236,33 @@ def test_imported_blocks_survive_cleaning():
 def test_slug_index_is_reserved_for_the_catalogue():
     lesson = B.clean_lesson({"title": "Index", "blocks": [{"type": "text", "html": "x"}]})
     assert lesson["slug"] == "index-lesson"
+
+
+# ------------------------------------------------------------ write key
+_KEYS = ("MM_LEARN_DIR", "MM_LEARN_KEY_ID", "MM_LEARN_APP_KEY", "MM_STORE_KEY_ID", "MM_STORE_APP_KEY", "MM_B2_KEY_ID", "MM_B2_APP_KEY")
+
+
+def test_write_key_falls_back_to_the_sites_b2_key(monkeypatch):
+    from mmengine.learn import store as S
+    for k in _KEYS:
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("MM_B2_KEY_ID", "site-id")
+    monkeypatch.setenv("MM_B2_APP_KEY", "site-app")
+    assert S.write_key() == ("site-id", "site-app")
+    seen = []
+    monkeypatch.setattr(S, "B2Backend", lambda kid, app: seen.append((kid, app)) or "b2")
+    assert S.write_backend() == "b2" and seen == [("site-id", "site-app")]
+    monkeypatch.setenv("MM_STORE_KEY_ID", "store-id")
+    monkeypatch.setenv("MM_STORE_APP_KEY", "store-app")
+    assert S.write_key() == ("store-id", "store-app")
+    monkeypatch.setenv("MM_LEARN_KEY_ID", "learn-id")
+    monkeypatch.setenv("MM_LEARN_APP_KEY", "learn-app")
+    assert S.write_key() == ("learn-id", "learn-app")
+
+
+def test_write_backend_without_any_key_says_which_to_set(monkeypatch):
+    from mmengine.learn import store as S
+    for k in _KEYS:
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(RuntimeError, match="MM_B2_KEY_ID"):
+        S.write_backend()
