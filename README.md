@@ -89,8 +89,9 @@ Lessons and their media live only in the bucket, under `insidemarket/learn/`. Th
 `serve.py` does on the Mac: the page with today's data inside it, `/v1/*.json`,
 lessons and lesson images. It reads the nightly build from the private bucket
 (`eulerdata/insidemarket/public/bundle.tar.gz`) on a cold start and reloads
-when a newer build lands (checked at most every 5 minutes). `vercel.json` sends
-every path to it and sets the production headers.
+when a newer build lands (checked at most every 5 minutes). `vercel.json` builds
+it with `@vercel/python` and sends every path to it; the function sets the
+production headers.
 
 1. In Vercel, import `Avneeshwork/MarketMatrix`. Framework preset: Other. Leave
    the build settings as they are; `vercel.json` sets them.
