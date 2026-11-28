@@ -108,7 +108,9 @@ class BucketStore:
             endpoint_url=self.config.endpoint_url,
             aws_access_key_id=_keys()[0],
             aws_secret_access_key=_keys()[1],
-            config=Config(connect_timeout=15, read_timeout=300, retries={"max_attempts": 6, "mode": "standard"}),
+            # fail fast and retry: this Mac's connection stalls now and then, and a 300 s wait per attempt
+            # turned one stall into a 35-60 minute hang that killed the run (2026-11-28)
+            config=Config(connect_timeout=10, read_timeout=60, retries={"max_attempts": 10, "mode": "adaptive"}),
         )
 
     # every key lives under the store's own folder, e.g. eulerdata/insidemarket/

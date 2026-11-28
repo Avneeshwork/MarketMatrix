@@ -524,7 +524,7 @@ def build(out: Path | None = None, *, skip_download: bool = False) -> dict[str, 
             return path.read_bytes() if path.exists() else read_fresh(relative)
 
         def listing() -> list[str]:
-            found = set(landing_reader.available("participant_oi", "**/*.csv", stale_ok=True))
+            found = set(landing_reader.available("participant_oi", "**/*.csv"))  # current listing, not a saved one
             root = landing_reader.LANDING_ROOT / "nse"
             found |= {p.relative_to(root).as_posix() for p in (root / "participant_oi").rglob("*.csv")}
             return sorted(found)

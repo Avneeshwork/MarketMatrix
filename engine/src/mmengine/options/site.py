@@ -32,7 +32,9 @@ def _day_of(path: str) -> str:
 
 def fo_days(limit: int = 400) -> list[tuple[str, str]]:
     """(day, landing-relative path) of landed F&O bhavcopies, newest first."""
-    found = landing_reader.available("fo", FO_PATTERN, stale_ok=True)
+    # the current listing, not a saved one: the build ran on a listing saved at 20 Nov and missed
+    # four landed F&O days (2026-11-28). stale_ok is for screens only.
+    found = landing_reader.available("fo", FO_PATTERN)
     by_day = {_day_of(p): p for p in found}
     return [(d, by_day[d]) for d in sorted(by_day, reverse=True)[:limit]]
 

@@ -70,3 +70,19 @@ def test_refresh_rebuilds_when_bucket_is_ahead(monkeypatch) -> None:
 def test_cm_key_gives_the_trading_day() -> None:
     m = scheduled.CM_KEY.search("nse/cm/2026/11/2026-11-27_udiff.zip")
     assert m and m.group(3) == "2026-11-27"
+
+
+def test_build_reads_current_fo_listing_not_a_saved_one(monkeypatch) -> None:
+    from mmengine.ingest import landing_reader
+    from mmengine.options import site
+
+    seen = {}
+
+    def available(tree, pattern="**/*", *, allow_cloud=True, stale_ok=False):
+        seen["stale_ok"] = stale_ok
+        return ["nse/fo/2026/11/2026-11-27_udiff.zip", "nse/fo/2026/11/2026-11-25_udiff.zip"]
+
+    monkeypatch.setattr(landing_reader, "available", available)
+    days = site.fo_days(5)
+    assert seen["stale_ok"] is False
+    assert days[0][0] == "2026-11-27"
