@@ -8,3 +8,5 @@ mockup/dist/
 .venv/
 vercel-static/
 .vercel/
+.vercel
+.env*
