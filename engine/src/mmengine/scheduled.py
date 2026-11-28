@@ -2,6 +2,7 @@
 
     python -m mmengine.scheduled news   # news only: NewsData.io, PIB, GDELT (company searches at 20:00 only)
     python -m mmengine.scheduled full   # the whole build, after NSE's end-of-day files
+    python -m mmengine.scheduled refresh  # hourly: upload new NSE files, rebuild only if the bucket is ahead
 
 Every run builds in a temporary folder and uploads to eulerdata/insidemarket/
 (statestore); nothing stays on this Mac. Output goes to stdout only.
@@ -14,6 +15,7 @@ LOCK_STALE_S. A lock older than that is treated as left behind by a crash.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import time
@@ -44,7 +46,10 @@ def slots(day: datetime) -> list[tuple[datetime, str]]:
 
 def plan(kind: str, now: datetime) -> tuple[bool, bool]:
     """(run?, company searches?) for a run starting at `now` (local time, IST).
-    A run launchd starts late (the Mac was asleep) is skipped when the next run is under 30 minutes away."""
+    A run launchd starts late (the Mac was asleep) is skipped when the next run is under 30 minutes away.
+    `refresh` has no slot: it always runs, and decides for itself whether there is anything to do."""
+    if kind == "refresh":
+        return True, False
     everything = slots(now - timedelta(days=1)) + slots(now) + slots(now + timedelta(days=1))
     past = [t for t, k in everything if t <= now + timedelta(minutes=1) and k == kind]
     upcoming = [t for t, _ in everything if t > now + timedelta(minutes=1)]
@@ -82,6 +87,41 @@ def release_lock(store: statestore.Store, token: str) -> None:
         store.delete(LOCK)
 
 
+CM_KEY = re.compile(r"cm/(\d{4})/(\d{2})/(\d{4}-\d{2}-\d{2})_udiff\.zip$")
+
+
+def upload_landed_nse() -> None:
+    """Upload NSE files EulerLab's feed downloaded but has not yet mirrored (owner, 2026-11-28).
+    Its own upload step kept failing, which left the bucket a week behind. Adds files only."""
+    import os
+
+    home = Path(os.environ.get("MM_EULERLAB_HOME", str(Path.home() / "EulerLab"))).expanduser()
+    if not (home / "data" / "landing" / "nse").is_dir():
+        print("refresh: no EulerLab landing folder here; skipping the NSE upload")
+        return
+    done = subprocess.run(["uv", "run", "python", "-m", "eulerlab.ingest.sync_cloud", "--only", "nse"],
+                          cwd=home, capture_output=True, text=True, timeout=1800)
+    last = (done.stdout.strip().splitlines() or [""])[-1]
+    print(f"refresh: NSE upload exit {done.returncode}: {last}")
+
+
+def newest_nse_day(today: datetime) -> str | None:
+    """The latest trading day with a bhavcopy in the bucket (nse/cm/YYYY/MM/<day>_udiff.zip)."""
+    from mmengine.storage import store_and_config
+
+    store, config = store_and_config()
+    first = today.replace(day=1)
+    months = {first, (first - timedelta(days=1)).replace(day=1)}
+    days = [m.group(3) for d in months for key in store.list_sizes(f"{config.prefix}cm/{d:%Y/%m}/")
+            if (m := CM_KEY.search(key))]
+    return max(days) if days else None
+
+
+def published_day(store: statestore.Store) -> str | None:
+    meta = statestore.load_public(store).get("meta")
+    return json.loads(meta).get("as_of") if meta else None
+
+
 def run(kind: str, store: statestore.Store | None = None, now: datetime | None = None) -> int:
     import os
 
@@ -91,6 +131,13 @@ def run(kind: str, store: statestore.Store | None = None, now: datetime | None =
         return 0
     os.environ["MM_NEWS_COMPANIES"] = "1" if companies else "0"
     store = store or statestore.BucketStore()
+    if kind == "refresh":
+        upload_landed_nse()
+        newest, shown = newest_nse_day(now or datetime.now()), published_day(store)
+        if not newest or (shown and newest <= shown):
+            print(f"refresh: site already shows {shown}; newest NSE day in the bucket is {newest}; nothing to do")
+            return 0
+        print(f"refresh: bucket has {newest}, site shows {shown}; rebuilding")
     token = take_lock(store, kind)
     waited = 0
     while token is None and waited < LOCK_WAIT_S:  # e.g. 20:00 news while the 19:30 build is still going
@@ -119,7 +166,7 @@ def run(kind: str, store: statestore.Store | None = None, now: datetime | None =
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if args not in (["news"], ["full"]):
+    if args not in (["news"], ["full"], ["refresh"]):
         print(__doc__)
         return 2
     from mmengine.env import load_env

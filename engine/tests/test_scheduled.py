@@ -39,3 +39,34 @@ def test_plan_skips_late_run_close_to_next() -> None:
     assert scheduled.plan("news", datetime(2026, 11, 24, 10, 40)) == (False, False)
     # woke at 10:00: 11:00 is an hour away, so catch up
     assert scheduled.plan("news", datetime(2026, 11, 24, 10, 0)) == (True, False)
+
+
+def test_refresh_always_runs_without_company_searches() -> None:
+    from datetime import datetime
+
+    assert scheduled.plan("refresh", datetime(2026, 11, 28, 8, 55)) == (True, False)
+
+
+def test_refresh_skips_build_when_site_is_current(monkeypatch) -> None:
+    built = []
+    monkeypatch.setattr(scheduled, "upload_landed_nse", lambda: None)
+    monkeypatch.setattr(scheduled, "newest_nse_day", lambda today: "2026-11-27")
+    monkeypatch.setattr(scheduled, "published_day", lambda store: "2026-11-27")
+    monkeypatch.setattr(statestore, "build_in_memory", lambda store, work: built.append(1))
+    assert scheduled.run("refresh", store=statestore.MemoryStore()) == 0
+    assert built == []
+
+
+def test_refresh_rebuilds_when_bucket_is_ahead(monkeypatch) -> None:
+    built = []
+    monkeypatch.setattr(scheduled, "upload_landed_nse", lambda: None)
+    monkeypatch.setattr(scheduled, "newest_nse_day", lambda today: "2026-11-27")
+    monkeypatch.setattr(scheduled, "published_day", lambda store: "2026-11-20")
+    monkeypatch.setattr(statestore, "build_in_memory", lambda store, work: built.append(work) or {"ok": 1})
+    assert scheduled.run("refresh", store=statestore.MemoryStore()) == 0
+    assert len(built) == 1
+
+
+def test_cm_key_gives_the_trading_day() -> None:
+    m = scheduled.CM_KEY.search("nse/cm/2026/11/2026-11-27_udiff.zip")
+    assert m and m.group(3) == "2026-11-27"

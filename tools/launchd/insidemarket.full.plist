@@ -6,7 +6,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/zsh</string><string>-c</string>
-    <string>cd "$HOME/Desktop/MarketMatrix" &amp;&amp; .venv/bin/python -u -m mmengine.scheduled full 2&gt;&amp;1 | /usr/bin/logger -t insidemarket</string>
+    <string>set -o pipefail; cd "$HOME/Desktop/MarketMatrix" &amp;&amp; .venv/bin/python -u -m mmengine.scheduled full 2&gt;&amp;1 | while IFS= read -r l; do print -r -- "$(date '+%F %T') full: $l"; done &gt;&gt; "$HOME/Library/Logs/insidemarket-jobs.log"</string>
   </array>
   <key>StartCalendarInterval</key>
   <array>
@@ -16,6 +16,8 @@
     <dict><key>Weekday</key><integer>4</integer><key>Hour</key><integer>19</integer><key>Minute</key><integer>30</integer></dict>
     <dict><key>Weekday</key><integer>5</integer><key>Hour</key><integer>19</integer><key>Minute</key><integer>30</integer></dict>
   </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/Users/avneesh/.local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
   <key>RunAtLoad</key><false/>
   <key>LowPriorityIO</key><true/>
 </dict>
