@@ -22,7 +22,6 @@ import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -68,10 +67,13 @@ def fresh() -> None:
 
 
 def real_path(path: str, query: str) -> str:
-    """The visitor's path: vercel.json routes /<path> to /api/index.py?p=/<path>."""
+    """The visitor's path: vercel.json routes /<path> to /api/index.py?p=/<path>.
+
+    Everything after "p=" is the path, taken as it is: Vercel hands it over decoded, so a symbol
+    like M&M would otherwise split the query at its "&". serve.respond() decodes the rest."""
     if path.startswith("/api/"):
-        p = parse_qs(query).get("p", ["/"])[0] or "/"
-        return p if p.startswith("/") else "/" + p
+        p = query[2:] if query.startswith("p=") else "/"
+        return p if p.startswith("/") else "/" + (p or "")
     return path or "/"
 
 
