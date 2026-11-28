@@ -215,6 +215,62 @@ PAGE = Page()
 LIMIT = Limiter()
 
 
+TOO_MANY = (HTTPStatus.TOO_MANY_REQUESTS, b'{"error":"Too many requests. Please wait a minute."}', "application/json", None, "no-cache")
+NOT_FOUND = (404, b'{"error":"not found"}', "application/json", None, "no-cache")
+
+
+def respond(method: str, path: str, who: str) -> tuple[int, bytes, str, bytes | None, str]:
+    """One request -> (status, body, content type, gzipped body or None, Cache-Control).
+
+    Shared by the local server below and the Vercel function (api/index.py)."""
+    if method not in ("GET", "HEAD"):
+        return 405, b'{"error":"read only"}', "application/json", None, "no-cache"
+    if path in ("/", "/index.html"):
+        body, gz = PAGE.get()
+        return 200, body, "text/html; charset=utf-8", gz, "no-cache"
+    if path == "/robots.txt":
+        return 200, b"User-agent: *\nDisallow: /\n", "text/plain; charset=utf-8", None, "no-cache"
+    learn = LEARN_JSON.match(path)
+    if learn or path.startswith(LEARN_MEDIA):
+        return _learn(path, learn, who)
+    match = SAFE.match(path)
+    if not match:
+        return NOT_FOUND
+    if not LIMIT.allow(who):
+        return TOO_MANY
+    body = _raw(match.group(1))
+    if body is None:
+        return NOT_FOUND
+    return 200, body, "application/json", gzip.compress(body, 6), "private, max-age=60"
+
+
+def _learn(path: str, match: re.Match | None, who: str) -> tuple[int, bytes, str, bytes | None, str]:
+    """Published lessons and their media, read-only, under the same limits as /v1."""
+    if not LIMIT.allow(who):
+        return TOO_MANY
+    from mmengine.learn.blocks import MEDIA_RE
+
+    reader = learn_reader()
+    try:
+        if match is None:
+            key = "media/" + path[len(LEARN_MEDIA):]
+            got = reader.media(key) if MEDIA_RE.match(key) else None
+            if got is None:
+                return 404, b"not found", "text/plain; charset=utf-8", None, "no-cache"
+            return 200, got[0], got[1], None, MEDIA_CACHE
+        name = match.group(1)
+        doc = reader.index() if name == "index" else reader.lesson(name)
+    except Exception as exc:
+        print(f"lesson read failed: {type(exc).__name__}")
+        return 503, b'{"error":"Lessons are unavailable right now."}', "application/json", None, "no-cache"
+    if doc is None and name == "index":
+        doc = {"lessons": [], "topics": [], "levels": []}  # nothing published yet: the empty state
+    if doc is None:
+        return NOT_FOUND
+    body = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return 200, body, "application/json", gzip.compress(body, 6), "private, max-age=60"
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "InsideMarket"
     sys_version = ""
@@ -238,63 +294,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(payload)
 
-    def do_HEAD(self) -> None:  # noqa: N802
-        self.do_GET()
+    def _handle(self) -> None:
+        status, body, ctype, gz, cache = respond(self.command, self.path.split("?", 1)[0], self.client_address[0])
+        self._send(status, body, ctype, gz=gz, cache=cache)
 
-    def do_GET(self) -> None:  # noqa: N802
-        path = self.path.split("?", 1)[0]
-        if path in ("/", "/index.html"):
-            body, gz = PAGE.get()
-            return self._send(200, body, "text/html; charset=utf-8", gz=gz)
-        if path == "/robots.txt":
-            return self._send(200, b"User-agent: *\nDisallow: /\n", "text/plain; charset=utf-8")
-        learn = LEARN_JSON.match(path)
-        if learn or path.startswith(LEARN_MEDIA):
-            return self._learn(path, learn)
-        match = SAFE.match(path)
-        if not match:
-            return self._send(404, b'{"error":"not found"}', "application/json")
-        if not LIMIT.allow(self.client_address[0]):
-            return self._send(
-                HTTPStatus.TOO_MANY_REQUESTS, b'{"error":"Too many requests. Please wait a minute."}', "application/json"
-            )
-        body = _raw(match.group(1))
-        if body is None:
-            return self._send(404, b'{"error":"not found"}', "application/json")
-        return self._send(200, body, "application/json", gz=gzip.compress(body, 6), cache="private, max-age=60")
-
-    def _learn(self, path: str, match: re.Match | None) -> None:
-        """Published lessons and their media, read-only, under the same limits as /v1."""
-        if not LIMIT.allow(self.client_address[0]):
-            return self._send(
-                HTTPStatus.TOO_MANY_REQUESTS, b'{"error":"Too many requests. Please wait a minute."}', "application/json"
-            )
-        from mmengine.learn.blocks import MEDIA_RE
-
-        reader = learn_reader()
-        try:
-            if match is None:
-                key = "media/" + path[len(LEARN_MEDIA):]
-                got = reader.media(key) if MEDIA_RE.match(key) else None
-                if got is None:
-                    return self._send(404, b"not found", "text/plain; charset=utf-8")
-                return self._send(200, got[0], got[1], cache=MEDIA_CACHE)
-            name = match.group(1)
-            doc = reader.index() if name == "index" else reader.lesson(name)
-        except Exception as exc:
-            print(f"lesson read failed: {type(exc).__name__}")
-            return self._send(503, b'{"error":"Lessons are unavailable right now."}', "application/json")
-        if doc is None and name == "index":
-            doc = {"lessons": [], "topics": [], "levels": []}  # nothing published yet: the empty state
-        if doc is None:
-            return self._send(404, b'{"error":"not found"}', "application/json")
-        body = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        return self._send(200, body, "application/json", gz=gzip.compress(body, 6), cache="private, max-age=60")
-
-    def do_POST(self) -> None:  # noqa: N802
-        self._send(405, b'{"error":"read only"}', "application/json")
-
-    do_PUT = do_DELETE = do_PATCH = do_POST  # noqa: N815
+    do_GET = do_HEAD = do_POST = do_PUT = do_DELETE = do_PATCH = _handle  # noqa: N815
 
 
 def run_build(root: Path | None) -> None:
