@@ -1801,11 +1801,34 @@ const API = (() => {
 const pathFor = h => '/v1/' + (h.startsWith('stock-') ? 'company/' + h.slice(6) : h);
 const skeleton = () => `<div class="skel-wrap"><div class="skel" style="height:38px;width:40%"></div><div class="skel" style="height:220px"></div><div class="skel" style="height:160px"></div></div>`;
 let routeSeq = 0;
+/* Demo numbers are for working on this computer only (owner, 2026-11-28): the public site never shows them.
+   Without real data it says so instead. */
+const DEMO_OK = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const NO_DATA = '<section class="card nodata"><h1>Market data is temporarily unavailable</h1><p>We could not load today\u2019s figures. Please try again in a few minutes. Lessons and the disclaimer still work: <a href="#learn">Learn</a> · <a href="#disclaimer">Disclaimer</a></p></section>';
+if (REAL) { const b = document.querySelector('.nav a[data-v="brief"]'); if (b) b.remove(); }  // the brief is still sample text
+/* weekdays (NSE holidays aside) between the data's close and the latest close that should exist by now */
+function missedSessions(asOf) {
+  if (!asOf) return 0;
+  const p = {}; new Intl.DateTimeFormat('en-GB', {timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+  let d = Date.UTC(+p.year, +p.month - 1, +p.day);
+  const wk = t => { const w = new Date(t).getUTCDay(); return w > 0 && w < 6; };
+  if (!(wk(d) && +p.hour * 60 + +p.minute >= 20 * 60)) { d -= 864e5; while (!wk(d)) d -= 864e5; }  // today's files land after about 8 PM IST
+  let n = 0;
+  for (let t = Date.parse(asOf + 'T00:00:00Z') + 864e5; t <= d; t += 864e5) if (wk(t)) n++;
+  return n;
+}
+function staleNote() {
+  const asOf = REAL && REAL.meta && REAL.meta.as_of, n = missedSessions(asOf);
+  if (!n) return '';
+  return `<p class="stalebar" role="status"><b>These figures are from the close on ${dayLong(asOf)}.</b> Newer NSE data has not reached us yet (${n} trading day${n > 1 ? 's' : ''} behind, NSE holidays aside), so this is not today\u2019s market.</p>`;
+}
 async function route() {
   const h = location.hash.slice(1) || 'home', seq = ++routeSeq;
   const isLearn = h === 'learn' || h.startsWith('learn/');
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.v === (h.startsWith('stock-') ? 'stocks' : isLearn ? 'learn' : h)));
-  if (LEGAL.isLegal(h)) { LEGAL.view(app, h); window.scrollTo(0, 0); return; }  // disclaimer, privacy, terms, contact: static text
+  if (LEGAL.isLegal(h)) { LEGAL.view(app, h); window.scrollTo(0, 0); return; }
+  if (h === 'brief' && REAL) { location.replace('#home'); return; }
+  if (!REAL && !DEMO_OK && !isLearn) { app.innerHTML = NO_DATA; window.scrollTo(0, 0); return; }  // disclaimer, privacy, terms, contact: static text
   if (isLearn) {  // lessons come from /v1/learn/*, not the market data API
     try { await LEARN.view(app, h); } catch (e) { if (seq === routeSeq) app.innerHTML = '<div class="card empty-learn">Could not load lessons. Please try again.</div>'; }
     if (seq !== routeSeq) return;
@@ -1821,6 +1844,7 @@ async function route() {
   else if (h === 'options') viewOptions();
   else if (h === 'brief' && !REAL) viewBrief();  // the brief is still sample text: hidden on real data
   else viewHome();
+  app.insertAdjacentHTML('afterbegin', staleNote());
   const rel = document.getElementById('learnRel');
   if (rel) LEARN.mountRelated(rel, [h === 'sectors' ? 'sectors' : h === 'options' ? 'options' : 'market']);
   window.scrollTo(0, 0);
