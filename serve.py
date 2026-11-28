@@ -30,6 +30,7 @@ from collections import defaultdict, deque
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent
 MOCKUP = ROOT / "mockup"
@@ -225,6 +226,7 @@ def respond(method: str, path: str, who: str) -> tuple[int, bytes, str, bytes | 
     Shared by the local server below and the Vercel function (api/index.py)."""
     if method not in ("GET", "HEAD"):
         return 405, b'{"error":"read only"}', "application/json", None, "no-cache"
+    path = unquote(path)  # symbols such as M&M arrive as M%26M; SAFE still allows only [A-Za-z0-9_&-]
     if path in ("/", "/index.html"):
         body, gz = PAGE.get()
         return 200, body, "text/html; charset=utf-8", gz, "no-cache"
