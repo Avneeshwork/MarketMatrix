@@ -87,6 +87,25 @@ def release_lock(store: statestore.Store, token: str) -> None:
         store.delete(LOCK)
 
 
+NET_WAITS = (15, 30, 60, 120, 240, 480)  # seconds between tries: about 16 minutes in all
+
+
+def patient(step: Any, what: str) -> Any:
+    """Run `step`, riding out a network drop: this Mac's DNS fails for minutes at a time (2026-11-28),
+    longer than botocore's own quick retries. Errors that are not about reaching the network still raise."""
+    from botocore.exceptions import ConnectionError as BotoConnectionError
+
+    for wait in (*NET_WAITS, None):
+        try:
+            return step()
+        except (BotoConnectionError, OSError) as exc:
+            if wait is None:
+                raise
+            print(f"{what}: network unavailable ({type(exc).__name__}); trying again in {wait} s")
+            time.sleep(wait)
+    return None
+
+
 CM_KEY = re.compile(r"cm/(\d{4})/(\d{2})/(\d{4}-\d{2}-\d{2})_udiff\.zip$")
 
 
@@ -133,17 +152,18 @@ def run(kind: str, store: statestore.Store | None = None, now: datetime | None =
     store = store or statestore.BucketStore()
     if kind == "refresh":
         upload_landed_nse()
-        newest, shown = newest_nse_day(now or datetime.now()), published_day(store)
+        newest = patient(lambda: newest_nse_day(now or datetime.now()), "refresh")
+        shown = patient(lambda: published_day(store), "refresh")
         if not newest or (shown and newest <= shown):
             print(f"refresh: site already shows {shown}; newest NSE day in the bucket is {newest}; nothing to do")
             return 0
         print(f"refresh: bucket has {newest}, site shows {shown}; rebuilding")
-    token = take_lock(store, kind)
+    token = patient(lambda: take_lock(store, kind), kind)
     waited = 0
     while token is None and waited < LOCK_WAIT_S:  # e.g. 20:00 news while the 19:30 build is still going
         time.sleep(60)
         waited += 60
-        token = take_lock(store, kind)
+        token = patient(lambda: take_lock(store, kind), kind)
     if token is None:
         print(f"InsideMarket {kind}: another run still holds the lock after {waited // 60} minutes; skipping")
         return 0
@@ -157,7 +177,7 @@ def run(kind: str, store: statestore.Store | None = None, now: datetime | None =
             import serve  # the same build ./run.sh does
 
             work = serve.run_build
-        result = statestore.build_in_memory(store, work)
+        result = patient(lambda: statestore.build_in_memory(store, work), kind)
         print(f"InsideMarket {kind}: done {result}")
         return 0
     finally:

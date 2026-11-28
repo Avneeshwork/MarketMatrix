@@ -86,3 +86,26 @@ def test_build_reads_current_fo_listing_not_a_saved_one(monkeypatch) -> None:
     days = site.fo_days(5)
     assert seen["stale_ok"] is False
     assert days[0][0] == "2026-11-27"
+
+
+def test_patient_rides_out_a_network_drop(monkeypatch) -> None:
+    from botocore.exceptions import EndpointConnectionError
+
+    monkeypatch.setattr(scheduled.time, "sleep", lambda s: None)
+    calls = []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) < 3:
+            raise EndpointConnectionError(endpoint_url="https://b2")
+        return "ok"
+
+    assert scheduled.patient(flaky, "test") == "ok" and len(calls) == 3
+
+
+def test_patient_does_not_hide_other_errors(monkeypatch) -> None:
+    import pytest
+
+    monkeypatch.setattr(scheduled.time, "sleep", lambda s: None)
+    with pytest.raises(ValueError):
+        scheduled.patient(lambda: (_ for _ in ()).throw(ValueError("bad data")), "test")
