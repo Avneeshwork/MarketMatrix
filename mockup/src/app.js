@@ -878,7 +878,7 @@ function viewCompany(slug) {
     <section class="card c12 sec" id="s-ov"><div class="card-h"><h2>Key numbers</h2><span class="sub">Ratios on trailing 12 months</span></div>
       <dl class="metrics">${[['Market cap', '₹' + fmt(s.mcap, 0) + ' cr'], ['Price / earnings (P/E)', fmt(s.pe, 1)], ['Price / book (P/B)', fmt(s.pb, 1)], ['Dividend yield', fmt(s.dy, 2) + '%'], ['Return on equity (ROE)', fmt(s.roe, 1) + '%'], ['Return on capital (ROCE)', na(s.roce, 1, '%')], ['Debt / equity', na(s.de, 2)], ['Sales growth, 3 years', fmt(s.g3y, 1) + '%/yr'], ['1-year return', `<span class="${tone(s.r1y)}">${sgn(s.r1y, 1, '%')}</span>`], ['Face value', '₹' + s.fv]].map(([k, v]) => `<div><dt>${k}</dt><dd class="num">${v}</dd></div>`).join('')}</dl>
       <div class="r52"><div class="ends"><span>52-week low ₹${fmt(s.lo)}</span><span>52-week high ₹${fmt(s.hi)}</span></div><div class="bar"><i style="left:${pos}%"></i></div><div>Today's close is ${fmt(Math.abs(s.off52), 1)}% below its 52-week high.</div></div>
-      <p class="about">${esc(s.name)} is listed on NSE in the ${esc(s.sector)} sector. A plain-language company profile, built from its annual report and exchange filings, goes here on the live site.</p>
+      <p class="about">${esc(s.name)} is listed on NSE in the ${esc(s.sector)} sector.</p>
     </section>
     <section class="card c12 sec" id="s-ch"><div class="card-h"><div><h2>Price chart</h2><div class="sub">Daily close. Hover or tap the chart to read a date.</div></div>
       <div class="seg" role="group" aria-label="Period">${[['1M', 21], ['6M', 125], ['1Y', 250], ['5Y', 1250]].map(([l, d]) => `<button data-cd="${d}" aria-pressed="${d === 250}">${l}</button>`).join('')}</div></div>
